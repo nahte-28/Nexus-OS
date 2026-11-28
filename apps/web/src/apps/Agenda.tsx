@@ -240,20 +240,23 @@ function Overview({ onAdd }: { onAdd: (tab: 'Deadlines' | 'Afspraken') => void }
   return (
     <>
       <div className="flex flex-wrap items-center gap-2">
-        <h2 className="min-w-0 flex-1 text-lg font-semibold">Je week</h2>
-        <div role="group" aria-label="Weergave" className="flex rounded-md border border-nx-border text-sm">
-          {(['lijst', 'rooster'] as const).map((v) => (
-            <button key={v} type="button" aria-pressed={view === v} className={`px-2 py-1 ${view === v ? 'bg-nx-surface-2 font-medium' : ''}`} onClick={() => chooseView(v)}>
-              {v === 'lijst' ? 'Lijst' : 'Rooster'}
-            </button>
-          ))}
+        {/* The title keeps its width (never wraps); on a phone the controls move to the next line. */}
+        <h2 className="flex-1 whitespace-nowrap text-lg font-semibold">Je week</h2>
+        <div className="flex flex-wrap items-center gap-2">
+          <div role="group" aria-label="Weergave" className="flex rounded-md border border-nx-border text-sm">
+            {(['lijst', 'rooster'] as const).map((v) => (
+              <button key={v} type="button" aria-pressed={view === v} className={`px-2 py-1 ${view === v ? 'bg-nx-surface-2 font-medium' : ''}`} onClick={() => chooseView(v)}>
+                {v === 'lijst' ? 'Lijst' : 'Rooster'}
+              </button>
+            ))}
+          </div>
+          <button type="button" className={button} onClick={() => onAdd('Afspraken')}>
+            + Afspraak
+          </button>
+          <button type="button" className={primaryButton} onClick={() => onAdd('Deadlines')}>
+            + Deadline
+          </button>
         </div>
-        <button type="button" className={button} onClick={() => onAdd('Afspraken')}>
-          + Afspraak
-        </button>
-        <button type="button" className={primaryButton} onClick={() => onAdd('Deadlines')}>
-          + Deadline
-        </button>
       </div>
       <LinkedCalendars />
       <InviteInbox />
