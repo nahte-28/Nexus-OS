@@ -7,6 +7,9 @@ const SKIP = ['KlasHub']
 
 for (const theme of ['focus', 'pulse'] as const) {
   test(`every app opens without errors and passes the accessibility check (${theme})`, async ({ page }) => {
+    // This walks through every app (40+) with an axe scan each; on desktop it takes about two
+    // minutes on CI, right at the default limit, so a slower runner failed it. Give it room.
+    test.setTimeout(240_000)
     const errors = trackErrors(page)
     await startWithEverything(page)
     // Focus is light, Pulse dark: both need enough contrast. The theme stays until a profile changes it.
