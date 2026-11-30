@@ -5,7 +5,8 @@ import { writeStorage } from '../state/storage'
 import { applyAccent } from './accents'
 
 const STORAGE_KEY = 'nexus.theme'
-const THEME_COLORS: Record<ThemeId, string> = { focus: '#e5e9e5', pulse: '#0c1310' }
+/** The background of each theme (--nx-bg in index.css), for the browser bar and theme swatches. */
+export const THEME_COLORS: Record<ThemeId, string> = { focus: '#e5e9e5', pulse: '#0c1310' }
 
 interface ThemeContextValue {
   theme: ThemeId
