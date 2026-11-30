@@ -978,8 +978,10 @@ function Shortcuts({ onOpenApp }: { onOpenApp: OpenApp }) {
   const apps = useVisibleApps()
   return (
     <Card title="Snelkoppelingen">
-      {/* Scrolls inside the card: a long list of apps does not make the row taller. */}
-      <ul className="grid h-[calc(100%-1.5rem)] min-h-16 grid-cols-[repeat(auto-fill,minmax(5.5rem,1fr))] content-start gap-1 overflow-y-auto [contain:size]">
+      {/* Scrolls inside the card: a long list of apps does not make the row taller. The bottom edge
+          fades out, so a row that is cut off reads as "scroll for more"; the padding at the end lets
+          the last row scroll clear of the fade. */}
+      <ul className="grid h-[calc(100%-1.5rem)] min-h-16 grid-cols-[repeat(auto-fill,minmax(5.5rem,1fr))] content-start gap-1 overflow-y-auto pb-6 [contain:size] [mask-image:linear-gradient(to_bottom,black_calc(100%-1.5rem),transparent)]">
         {apps.map((app) => (
           <li key={app.id}>
             <button type="button" onClick={() => onOpenApp(app.id)} className="flex w-full flex-col items-center gap-1 rounded-lg p-2 text-xs hover:bg-nx-surface-2">
