@@ -75,6 +75,14 @@ export function Window({ win, focused }: Props) {
   }, [win.z])
   useEffect(() => () => window.clearTimeout(closeTimer.current?.timer), [])
 
+  // A window that comes to the front (opened, restored, chosen in the taskbar) takes the keyboard
+  // focus, unless focus already sits inside it, so Tab continues in the window you are looking at.
+  useEffect(() => {
+    const node = el.current
+    if (!focused || win.minimized || !node || node.contains(document.activeElement)) return
+    node.focus({ preventScroll: true })
+  }, [focused, win.minimized])
+
   // Maximize, restore and snapping glide from the old place to the new one (FLIP, transform only).
   const box = useRef<DOMRect | null>(null)
   const placed = useRef({ rect: win.rect, maximized: win.maximized })
@@ -186,6 +194,7 @@ export function Window({ win, focused }: Props) {
         ref={el}
         role="dialog"
         aria-label={win.title}
+        tabIndex={-1}
         hidden={hidden}
         aria-hidden={win.minimized || closing || undefined}
         inert={win.minimized || closing}
@@ -195,7 +204,7 @@ export function Window({ win, focused }: Props) {
         data-max={win.maximized}
         data-leaving={closing ? 'close' : win.minimized ? 'minimize' : undefined}
         data-from={fromTaskbar ? 'taskbar' : undefined}
-        className={`nx-window nx-appwindow absolute flex flex-col overflow-hidden border ${win.maximized ? 'rounded-none' : 'rounded-xl'}`}
+        className={`nx-window nx-appwindow absolute flex flex-col overflow-hidden border outline-none ${win.maximized ? 'rounded-none' : 'rounded-xl'}`}
       >
         <header
           onPointerDown={startDrag('move')}
