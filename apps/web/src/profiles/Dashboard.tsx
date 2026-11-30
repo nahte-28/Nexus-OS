@@ -246,7 +246,8 @@ function Card({ children, title }: { children: ReactNode; title?: string }) {
   )
 }
 
-const linkButton = 'text-sm font-medium text-nx-accent hover:underline'
+// On touch screens a text link gets a 40px tall row, so it is easy to hit with a thumb.
+const linkButton = 'text-sm font-medium text-nx-accent hover:underline pointer-coarse:inline-flex pointer-coarse:min-h-10 pointer-coarse:items-center'
 
 /** The width of an element in pixels, kept up to date; null until it is measured. */
 function useWidth(ref: RefObject<HTMLElement | null>): number | null {
@@ -691,8 +692,8 @@ function AgendaWeek({ rows, now, onOpenApp }: { rows: number; now: number; onOpe
           const isToday = day === today
           const title = isToday ? 'Vandaag' : day === days[1] ? 'Morgen' : new Date(day).toLocaleDateString('nl-BE', { weekday: 'short', day: 'numeric', month: 'short' })
           return (
-            <li key={day} aria-label={title} className={`flex min-h-0 flex-col overflow-hidden rounded-xl border p-2 ${isToday ? 'border-nx-accent bg-nx-accent/10' : 'border-nx-border'}`}>
-              <button type="button" onClick={() => onOpenApp('agenda')} className={`mb-1 text-left text-sm font-semibold first-letter:uppercase ${isToday ? 'text-nx-accent' : ''}`}>
+            <li key={day} aria-label={title} className={`relative flex min-h-0 flex-col overflow-hidden rounded-xl border p-2 ${isToday ? 'border-nx-accent bg-nx-accent/10' : 'border-nx-border'}`}>
+              <button type="button" onClick={() => onOpenApp('agenda')} className={`mb-1 text-left text-sm font-semibold first-letter:uppercase after:absolute after:inset-0 after:rounded-xl ${isToday ? 'text-nx-accent' : ''}`}>
                 {title}
               </button>
               {entries.length === 0 ? (
@@ -927,7 +928,7 @@ function QuickNote() {
           className="min-h-16 flex-1 resize-none rounded-lg border border-nx-border bg-nx-surface p-2 text-sm"
         />
         <div className="flex items-center gap-2">
-          <button type="button" disabled={!text.trim()} onClick={save} className="rounded-lg bg-nx-accent px-3 py-1 text-sm font-medium text-nx-accent-text disabled:opacity-40">
+          <button type="button" disabled={!text.trim()} onClick={save} className="rounded-lg bg-nx-accent px-3 py-1 text-sm font-medium text-nx-accent-text disabled:opacity-40 pointer-coarse:min-h-10">
             Notitie bewaren
           </button>
           {saved && <span className="text-xs text-nx-muted">Bewaard in Notities</span>}
