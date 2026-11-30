@@ -7,6 +7,8 @@ import {
   linkedEvents,
   type AgendaEntry,
   columnsFor,
+  compactEmpty,
+  quietRows,
   dayTimeline,
   type TimedEntry,
   fillGaps,
@@ -52,6 +54,7 @@ import { notesStore } from '../state/notesStore'
 import { useNotes } from '../state/useNotes'
 import { profilesStore, useProfiles } from './store'
 import { AboutMe } from './AboutMe'
+import { useEmptyWidgets } from './emptyWidgets'
 import { PROFILE_ICONS, reasonText } from './ui'
 
 type OpenApp = (id: AppId) => void
@@ -292,6 +295,8 @@ function useFillGaps(): [boolean, (on: boolean) => void] {
 
 const ROW_MIN = '9rem'
 const ROW_MIN_PX = 144
+/** A row where every widget is empty is only as high as its content, at least this. */
+const QUIET_MIN = '5.5rem'
 /** Rows grow with the screen up to this height; more room than that is for more widgets. */
 const ROW_MAX_PX = 380
 const GAP_PX = 12
@@ -322,6 +327,7 @@ function useRoomBelow(ref: RefObject<HTMLElement | null>, deps: unknown[]): numb
   }, [ref, ...deps])
   return room
 }
+const NONE: ReadonlySet<WidgetId> = new Set()
 const small = 'rounded-md border border-nx-border bg-nx-surface px-2 py-0.5 text-xs hover:bg-nx-surface-2 disabled:opacity-40'
 
 /**
@@ -350,16 +356,29 @@ function WidgetGrid({ compact, editing, now, onOpenApp }: { compact: boolean; ed
   const onDevice = widgetsOnDevice(active, device)
   const shown = widgetsOn(onDevice, appSwitches)
   const cols = phone ? 1 : columnsFor(width ?? (typeof window === 'undefined' ? 1200 : window.innerWidth))
+  // Empty widgets shrink to one low row, except while you arrange the dashboard: then you see the
+  // sizes you set.
+  const emptyNow = useEmptyWidgets(now)
+  const empty = editing ? NONE : emptyNow
   const packed = packWidgets(
-    shown.map((id) => ({ id, size: sizeOf(layout, id, active.id) })),
+    compactEmpty(
+      shown.map((id) => ({ id, size: sizeOf(layout, id, active.id) })),
+      empty,
+    ),
     cols,
   )
   const placements = fill && cols > 1 ? fillGaps(packed, cols) : packed
   const rows = rowsOf(placements)
+  const quiet = quietRows(placements, empty)
+  const quietCount = quiet.filter(Boolean).length
   const list = useRef<HTMLUListElement>(null)
   const room = useRoomBelow(list, [editing, preview, rows, width])
-  // On a computer the rows share the height of the screen, so the dashboard fills it.
-  const rowHeight = room === null ? null : Math.round(Math.min(ROW_MAX_PX, Math.max(ROW_MIN_PX, (room - GAP_PX * (rows - 1)) / Math.max(1, rows))))
+  // On a computer the rows share the height of the screen, so the dashboard fills it. Rows keep
+  // the height they would have with every widget at its own size: empty widgets only make the
+  // dashboard shorter, they do not make the other widgets taller.
+  const rowsAsSet = quietCount === 0 ? rows : rowsOf(packWidgets(shown.map((id) => ({ id, size: sizeOf(layout, id, active.id) })), cols))
+  const rowHeight = room === null ? null : Math.round(Math.min(ROW_MAX_PX, Math.max(ROW_MIN_PX, (room - GAP_PX * (rowsAsSet - 1)) / Math.max(1, rowsAsSet))))
+  const fullRow = phone || rowHeight === null ? `minmax(${ROW_MIN}, auto)` : `minmax(${rowHeight}px, auto)`
   const save = (patch: Partial<Pick<Profile, 'widgets' | 'layout' | 'hiddenOn'>>) => profilesStore.updateProfile(active.id, patch)
   const move = (id: WidgetId, to: number) => save({ widgets: moveWidget(active.widgets, shown, id, to) })
   const [undo, setUndo] = useState<Pick<Profile, 'widgets' | 'layout' | 'hiddenOn'> | null>(null)
@@ -402,7 +421,8 @@ function WidgetGrid({ compact, editing, now, onOpenApp }: { compact: boolean; ed
       style={{
         gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`,
         // A widget with more to show than fits makes its row taller; the page then scrolls.
-        gridAutoRows: phone || rowHeight === null ? `minmax(${ROW_MIN}, auto)` : `minmax(${rowHeight}px, auto)`,
+        gridTemplateRows: quiet.map((q) => (q ? `minmax(${QUIET_MIN}, auto)` : fullRow)).join(' ') || undefined,
+        gridAutoRows: fullRow,
       }}
     >
       {placements.map((p) => {
@@ -678,17 +698,21 @@ function AgendaWeek({ rows, now, onOpenApp }: { rows: number; now: number; onOpe
   const input = { calendarEvents: state.calendarEvents, googleEvents: linkedEvents(state), timetable: state.lessons, items: life, reminders }
   const hidden = new Set(calendarSources(state).filter((c) => c.hidden).map((c) => c.id))
   const perDay = Math.max(3, rows * 5)
+  const dayEntries = (day: number) => agendaDay(input, day).filter((e) => !('source' in e && e.source && hidden.has(e.source)))
+  // A narrow widget (the phone) with an empty week says so in one line instead of seven empty days.
+  const weekEmpty = days.every((day) => dayEntries(day).length === 0)
   return (
-    <div className={`${tileClass('main')} flex h-full flex-col overflow-hidden rounded-xl border p-4`}>
+    <div className={`${tileClass('main')} @container flex h-full flex-col overflow-hidden rounded-xl border p-4`}>
       <div className="mb-2 flex items-center justify-between gap-2">
         <WidgetTitle tier="main">Agenda deze week</WidgetTitle>
         <button type="button" className={linkButton} onClick={() => onOpenApp('agenda')}>
           Agenda openen
         </button>
       </div>
-      <ol className="grid min-h-0 flex-1 [grid-auto-rows:100%] grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-2 overflow-hidden">
+      {weekEmpty && <p className="text-sm text-nx-muted @md:hidden">Niets gepland deze week.</p>}
+      <ol className={`${weekEmpty ? 'hidden @md:grid' : 'grid'} min-h-0 flex-1 [grid-auto-rows:100%] grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-2 overflow-hidden`}>
         {days.map((day) => {
-          const entries = agendaDay(input, day).filter((e) => !('source' in e && e.source && hidden.has(e.source)))
+          const entries = dayEntries(day)
           const isToday = day === today
           const title = isToday ? 'Vandaag' : day === days[1] ? 'Morgen' : new Date(day).toLocaleDateString('nl-BE', { weekday: 'short', day: 'numeric', month: 'short' })
           return (

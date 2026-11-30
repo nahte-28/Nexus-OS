@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { columnsFor, defaultSizeOf, fillGaps, moveWidget, packWidgets, parseLayout, resizeBy, rowsOf, setSize, sizeFromDrag, sizeOf, spanOn, widgetAt, widgetTier } from './dashboardLayout'
+import { columnsFor, compactEmpty, quietRows, defaultSizeOf, fillGaps, moveWidget, packWidgets, parseLayout, resizeBy, rowsOf, setSize, sizeFromDrag, sizeOf, spanOn, widgetAt, widgetTier } from './dashboardLayout'
 import { applyRole, defaultDashboard, defaultProfilesState, hideWidgetOn, parseProfilesState, showWidgetOn, widgetsOnDevice, type Profile } from './profiles'
 
 describe('dashboard layout', () => {
@@ -145,5 +145,37 @@ describe('dashboard layout', () => {
     expect(after.profiles.school.widgets).toEqual(['today', 'profile', 'notes'])
     expect(after.profiles.gaming.widgets).toEqual(['gaming'])
     expect(parseProfilesState(JSON.parse(JSON.stringify(after))).profiles.school.widgets).toEqual(['today', 'profile', 'notes'])
+  })
+})
+
+describe('empty widgets', () => {
+  const items = [
+    { id: 'today' as const, size: { w: 6, h: 1 } as const },
+    { id: 'agenda_week' as const, size: { w: 4, h: 2 } as const },
+    { id: 'deadlines' as const, size: { w: 2, h: 2 } as const },
+    { id: 'notes' as const, size: { w: 1, h: 2 } as const },
+  ]
+
+  it('gives an empty widget one row and keeps the others as they are', () => {
+    const out = compactEmpty(items, new Set(['agenda_week', 'today']))
+    expect(out.map((i) => i.size)).toEqual([{ w: 6, h: 1 }, { w: 4, h: 1 }, { w: 2, h: 2 }, { w: 1, h: 2 }])
+    expect(compactEmpty(items, new Set())).toEqual(items)
+  })
+
+  it('marks the rows where every widget is empty', () => {
+    const empty = new Set(['today', 'agenda_week', 'deadlines'] as const)
+    const placed = packWidgets(compactEmpty(items, empty), 6)
+    // Row 0: today. Row 1: the week and deadlines, both empty so one row high. Rows 2-3: notes.
+    expect(placed.map((p) => [p.id, p.y, p.h])).toEqual([['today', 0, 1], ['agenda_week', 1, 1], ['deadlines', 1, 1], ['notes', 2, 2]])
+    expect(quietRows(placed, empty)).toEqual([true, true, false, false])
+    expect(quietRows(placed, new Set(['today', 'agenda_week', 'deadlines', 'notes']))).toEqual([true, true, true, true])
+    expect(quietRows(placed, new Set())).toEqual([false, false, false, false])
+  })
+
+  it('counts a widget that was stretched over more rows in each of them', () => {
+    const placed = fillGaps(packWidgets([{ id: 'notes', size: { w: 1, h: 2 } }, { id: 'clock', size: { w: 1, h: 1 } }], 2), 2)
+    expect(placed.find((p) => p.id === 'clock')?.h).toBe(2)
+    expect(quietRows(placed, new Set(['clock']))).toEqual([false, false])
+    expect(quietRows(placed, new Set(['clock', 'notes']))).toEqual([true, true])
   })
 })

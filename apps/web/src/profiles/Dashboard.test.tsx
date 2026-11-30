@@ -92,6 +92,17 @@ describe('Workspace Studio 2.0 dashboard', () => {
     expect(screen.getByText('Bewaard in Notities')).toBeTruthy()
   })
 
+  it('makes an empty widget one row low, and gives it its own height back while arranging', () => {
+    profilesStore.updateProfile(active().id, { widgets: ['deadlines', 'clock'], layout: {} })
+    render(<Dashboard onOpenApp={() => {}} />)
+    const deadlines = () => document.querySelector<HTMLElement>('[data-widget="deadlines"]')!
+    // Nothing planned: one row instead of the two it has by default.
+    expect(screen.getByText('Niets gepland.')).toBeTruthy()
+    expect(deadlines().style.gridRow).toBe('1 / span 1')
+    fireEvent.click(screen.getByRole('button', { name: 'Indeling aanpassen' }))
+    expect(deadlines().style.gridRow).toBe('1 / span 2')
+  })
+
   it('shows the week of the Agenda, open on the dashboard', () => {
     profilesStore.updateProfile(active().id, { widgets: ['agenda_week'], layout: {} })
     render(<Dashboard onOpenApp={() => {}} />)
