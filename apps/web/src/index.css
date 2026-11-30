@@ -152,7 +152,6 @@ h3 {
 .nx-glass {
   background: var(--nx-surface);
   backdrop-filter: blur(var(--nx-blur));
-  -webkit-backdrop-filter: blur(var(--nx-blur));
   box-shadow: var(--nx-shadow);
 }
 
@@ -164,7 +163,6 @@ h3 {
 .nx-tile-quiet {
   background: color-mix(in srgb, var(--nx-surface) var(--nx-quiet), transparent);
   backdrop-filter: blur(var(--nx-blur));
-  -webkit-backdrop-filter: blur(var(--nx-blur));
 }
 
 /*

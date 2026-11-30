@@ -25,6 +25,14 @@ describe('Werkbank design system', () => {
     expect(offenders).toEqual([])
   })
 
+  it('leaves vendor prefixes for backdrop-filter to the bundler', () => {
+    // Written by hand next to the standard property, the minifier kept only the -webkit- one, and
+    // Chromium (Chrome, Edge, the Windows app) lost every blur: Pulse tiles showed sharp traces.
+    const css = readFileSync(join(ROOT, 'index.css'), 'utf8')
+    expect(css).not.toContain('-webkit-backdrop-filter')
+    expect(css).toContain('backdrop-filter: blur(var(--nx-blur))')
+  })
+
   it('never animates every property', () => {
     const offenders = files(ROOT).filter((f) => readFileSync(f, 'utf8').includes('transition-all'))
     expect(offenders).toEqual([])
