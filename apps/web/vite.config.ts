@@ -1,6 +1,7 @@
 /// <reference types="vitest/config" />
 import { defineConfig, loadEnv, type Plugin } from 'vite'
 import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
@@ -88,6 +89,8 @@ export default defineConfig(({ mode }) => ({
   },
   test: {
     environment: 'jsdom',
+    // api/*.ts load core from api/_core.js, a bundle made by `npm run build`; tests use the source.
+    alias: [{ find: /^\.\/_core\.js$/, replacement: fileURLToPath(new URL('../../packages/core/src/server.ts', import.meta.url)) }],
     setupFiles: ['src/test-setup.ts'],
   },
 }))

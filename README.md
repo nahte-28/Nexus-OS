@@ -139,6 +139,21 @@ De gedeelde sleutel instellen (optioneel), in Vercel bij Settings > Environment 
 
 Daarna opnieuw deployen. De Windows-app gebruikt dezelfde functie op `nexus-os-lime.vercel.app`. Lokaal draait `/api/ai` alleen met `vercel dev`.
 
+### NEXUS AI met Ollama (alleen lokaal)
+
+In NEXUS AI › Wat NEXUS AI mag zien › **Waar NEXUS AI denkt** kies je **Alleen lokaal (Ollama)**. Dan gaan je vragen, en wat NEXUS AI mag zien, niet meer naar `/api/ai` en Claude, maar naar [Ollama](https://ollama.com) op je eigen computer. Daarvoor heb je geen account of sleutel nodig. Het idee komt van [JARVIS](https://github.com/ankitjha67/JARVIS); de code is eigen.
+
+- Zelfde prompt en acties als de server: `packages/core/src/aiTools.ts`, gebruikt door `api/ai.ts` (via `api/_core.js`) en door de app. Elke actie vraagt nog steeds je toestemming.
+- Vertaling naar Ollamas `/api/chat` en terug: `packages/core/src/ollama.ts`. Ollama geeft tool calls geen id, dus NEXUS nummert ze.
+- Alleen een Ollama op deze computer (`127.0.0.1`, `localhost`, `::1`): `localOllamaUrl`. De keuze geldt per apparaat (`nexus.ai.local`).
+
+Eenmalig op je pc:
+1. Installeer Ollama en haal een model op dat tools kan gebruiken: `ollama pull qwen3` (of `llama3.1`).
+2. Ollama aanvaardt standaard alleen `localhost`, `127.0.0.1` en `tauri://`. Zet daarom de omgevingsvariabele **`OLLAMA_ORIGINS`** op `https://nexus-os-lime.vercel.app,http://tauri.localhost` (de website en de Windows-app), via Systeem › Geavanceerde systeeminstellingen › Omgevingsvariabelen, en start Ollama opnieuw. Gebruik geen `*`: dan mag elke website je Ollama gebruiken.
+3. In NEXUS: zet **Alleen lokaal** aan, kies **Verbinding testen** en daarna je model.
+
+De Windows-app laat `http://127.0.0.1:11434` en `http://localhost:11434` toe in zijn CSP (`tauri.conf.json`); een andere poort werkt daar niet.
+
 ## NEXUS voor Claude (MCP-server)
 
 `/api/mcp` is een MCP-server: Claude of een andere assistent met MCP kan er met jouw toestemming in NEXUS werken. Hij kan je agenda bekijken (lessen uit je schoolkalender of lesrooster, deadlines, afspraken en Google Agenda), je notities zoeken en lezen, en notities, deadlines en afspraken toevoegen. Toevoegen gebruikt dezelfde controles als de formulieren en NEXUS AI (`parseDeadline`, `parseAppointment`), en de assistent vraagt per actie je akkoord. Herinneringen staan alleen op het toestel en zijn er dus niet. Logica: `packages/core/src/mcp.ts`; de functie zelf: `api/mcp.ts`.
