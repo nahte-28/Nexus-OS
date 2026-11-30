@@ -3,21 +3,23 @@ import { join, relative } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 // Werkbank Design System 2.0: colours come from the nx-* tokens so Focus and Pulse both work.
-// The Agenda's calendar colours are picked by the user and may use the Tailwind palette.
+// The Agenda's calendar colours are picked by the user and may use the Tailwind palette; they live
+// on their own in apps/calendarColors.ts so the rest of the Agenda is checked like any other file.
 const ROOT = join(__dirname)
-const ALLOWED = new Set(['apps/Agenda.tsx'])
+const ALLOWED = new Set(['apps/calendarColors.ts'])
 
 function files(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
     const path = join(dir, name)
     if (statSync(path).isDirectory()) return files(path)
-    return name.endsWith('.tsx') && !name.endsWith('.test.tsx') ? [path] : []
+    return /\.tsx?$/.test(name) && !/\.test\.tsx?$/.test(name) && !name.endsWith('.d.ts') ? [path] : []
   })
 }
 
 describe('Werkbank design system', () => {
   it('uses status tokens instead of Tailwind palette colours', () => {
-    const palette = /\b(?:bg|text|border|ring|fill|stroke)-(?:red|green|amber|yellow|emerald|rose|orange|lime|sky|blue)-\d{2,3}\b/g
+    // Also catches one-sided borders (border-l-sky-500) and every Tailwind hue.
+    const palette = /\b(?:bg|text|border(?:-[trblxyse])?|ring|fill|stroke|outline|decoration|from|to|via)-(?:red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|slate|gray|zinc|neutral|stone)-\d{2,3}\b/g
     const offenders = files(ROOT)
       .map((f) => relative(ROOT, f))
       .filter((f) => !ALLOWED.has(f))
