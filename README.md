@@ -152,6 +152,21 @@ Eenmalig instellen in Supabase (Authentication › OAuth Server):
 
 Daarna in Claude: Instellingen › Connectors › Aangepaste connector toevoegen › URL `https://nexus-os-lime.vercel.app/api/mcp`. De functies in `api/` laden core als bundel (`api/_core.js`, gemaakt door `scripts/bundle-api-core.mjs` bij `npm run build`; niet in git).
 
+### JARVIS koppelen
+
+[JARVIS](https://github.com/ankitjha67/JARVIS) (MIT) is een persoonlijke assistent die lokaal op Windows draait en MCP-servers kan gebruiken. Zo koppel je hem aan NEXUS; in NEXUS zelf is daar geen code voor nodig.
+
+1. Start JARVIS (`uv run jarvis`) en open **Settings › Capabilities › Connected tool servers (MCP)**.
+2. Naam `nexus`, URL `https://nexus-os-lime.vercel.app/api/mcp`, het vak met sleutels leeg laten, en toevoegen.
+3. JARVIS opent je browser op de inlog van NEXUS (`/oauth/consent`). Log in met je NEXUS-account en kies **Toestaan**. JARVIS bewaart de login versleuteld op je pc.
+
+Wat JARVIS dan mag:
+- **Lezen** (`list_agenda`, `list_deadlines`, `search_notes`, `read_note`): die tools zijn `readOnlyHint: true` en lopen in JARVIS zonder vraag (tier T0).
+- **Toevoegen** (`create_note`, `create_deadline`, `create_appointment`): JARVIS vraagt telkens je akkoord (tier T2). Nadat JARVIS je notities of agenda heeft gelezen, vraagt hij voor elke volgende actie in die run akkoord, omdat die inhoud niet te vertrouwen is.
+- Toegang intrekken doe je in NEXUS AI › Wat NEXUS AI mag zien › Gekoppelde assistenten, of in JARVIS met de prullenbak bij de server.
+
+Technisch past dit: JARVIS registreert zichzelf via dynamische registratie van Supabase, gebruikt PKCE (S256) zonder clientgeheim, en vangt de login op `http://127.0.0.1:47821/oauth/mcp/callback`. Hij stuurt geen `Origin`, dus de controle in `api/mcp.ts` laat hem door. Niet getest: of Supabase dat loopback-adres als terugkeer-URL aanvaardt. Krijg je in de browser een fout over de redirect, meld het dan.
+
 ## Herinneringen en ontwikkelaarstools
 
 **Herinneringen** zijn de eerste automatisering: een melding op een tijdstip, eenmalig, elke dag of elke week, alleen op dit apparaat of ook op je gsm en horloge (versleuteld via NEXUS Connect). Ze staan lokaal in IndexedDB en werken dus offline; ze gaan af zolang NEXUS open is op dat apparaat, en wat gemist werd gaat af bij de volgende start. De Windows-app in het systeemvak is daarom de beste plek. Ook NEXUS AI kan herinneringen plannen.
