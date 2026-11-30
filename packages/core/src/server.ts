@@ -3,3 +3,4 @@ export { handleMcp, MCP_PROTOCOL_VERSIONS, type JsonRpcResponse, type McpData } 
 export { toLifeItem, type LifeItem } from './life'
 export { toNote, type Note } from './notes'
 export { parseProfilesState } from './profiles'
+export { AI_SYSTEM_PROMPT, AI_TOOLS, type AiToolDef } from './aiTools'

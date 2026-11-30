@@ -53,4 +53,24 @@ describe('Assistant', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Terug naar het gesprek' }))
     expect(screen.getByRole('textbox', { name: 'Bericht aan NEXUS AI' })).toBeTruthy()
   })
+
+  it('switches NEXUS AI to Ollama on this computer and says so in the chat', async () => {
+    const { localAiStore } = await import('../ai/local')
+    render(
+      <ThemeProvider>
+        <Assistant />
+      </ThemeProvider>,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Wat NEXUS AI mag zien' }))
+    const local = screen.getByRole('checkbox', { name: /Alleen lokaal/ }) as HTMLInputElement
+    expect(local.checked).toBe(false)
+    fireEvent.click(local)
+    expect(localAiStore.getSnapshot().on).toBe(true)
+    fireEvent.change(screen.getByRole('textbox', { name: 'Adres van Ollama' }), { target: { value: 'http://192.168.0.2:11434' } })
+    expect(screen.getByText(/Alleen een Ollama op deze computer kan/)).toBeTruthy()
+    expect((screen.getByRole('button', { name: 'Verbinding testen' }) as HTMLButtonElement).disabled).toBe(true)
+    fireEvent.click(screen.getByRole('button', { name: 'Terug naar het gesprek' }))
+    expect(screen.getByText(/denkt nu op deze computer/)).toBeTruthy()
+    localAiStore.set({ on: false })
+  })
 })

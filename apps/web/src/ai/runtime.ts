@@ -7,6 +7,7 @@ import { remindersStore } from '../reminders/store'
 import { notesStore } from '../state/notesStore'
 import { loadSupabase } from '../sync/config'
 import { aiContextStore, approvalLog } from './context'
+import { chooseTransport } from './local'
 import { AssistantSession, httpTransport } from './session'
 
 let applyTheme: (theme: ThemeId) => void = () => {}
@@ -17,8 +18,10 @@ export function bindTheme(setTheme: (theme: ThemeId) => void): void {
 }
 
 /** One conversation for the whole app, so closing the window does not lose it. */
+// Each question goes to the NEXUS server (Claude), or to Ollama on this computer when the person
+// chose "alleen lokaal" in NEXUS AI › Wat NEXUS AI mag zien.
 export const assistant = new AssistantSession(
-  httpTransport(apiBase, async () => (await (await loadSupabase())?.auth.getSession())?.data.session?.access_token ?? null),
+  chooseTransport(httpTransport(apiBase, async () => (await (await loadSupabase())?.auth.getSession())?.data.session?.access_token ?? null)),
   () => ({
     notes: notesStore,
     reminders: remindersStore,

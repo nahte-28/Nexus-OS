@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { AiContextSettings, ApprovalHistory } from '../ai/AiPrivacy'
 import { ConnectedAssistants } from '../oauth/ConnectedAssistants'
+import { LocalAiSettings } from '../ai/LocalAiSettings'
+import { localAiStore } from '../ai/local'
 import { OwnKeySettings } from '../ai/OwnKeySettings'
 import { assistant, bindTheme } from '../ai/runtime'
 import type { ChatItem, ToolRequest } from '../ai/session'
@@ -34,7 +36,9 @@ export function Assistant() {
     end.current?.scrollIntoView?.({ block: 'end' })
   }, [state.items.length, state.streaming])
 
-  const signedIn = sync.status !== 'signed-out' && sync.status !== 'unconfigured'
+  const local = useSyncExternalStore(localAiStore.subscribe, localAiStore.getSnapshot).on
+  // With "alleen lokaal" NEXUS AI talks to Ollama on this computer: no account needed.
+  const signedIn = local || (sync.status !== 'signed-out' && sync.status !== 'unconfigured')
   const submit = (text: string) => {
     if (!text.trim() || state.busy) return
     setDraft('')
@@ -74,6 +78,7 @@ export function Assistant() {
         </div>
       ) : view === 'privacy' ? (
         <div className="min-h-0 flex-1 space-y-6 overflow-y-auto p-3">
+          <LocalAiSettings />
           <AiContextSettings />
           <ConnectedAssistants />
           <section className="space-y-2">
@@ -113,6 +118,9 @@ export function Assistant() {
         <div ref={end} />
       </div>
 
+      {local && (
+        <p className="border-t border-nx-border px-3 pt-2 text-xs text-nx-muted">NEXUS AI denkt nu op deze computer, met Ollama. Je vragen gaan niet naar de server.</p>
+      )}
       <form
         className="flex gap-2 border-t border-nx-border p-3"
         onSubmit={(e) => {
