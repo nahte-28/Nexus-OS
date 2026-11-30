@@ -54,8 +54,9 @@ Testing Library, Playwright + axe. `packages/core`: pure TypeScript-logica met t
 
 1. Nieuwe migratie in `supabase/migrations/`, test in `supabase/tests/<naam>.sql`, opgenomen in
    `supabase/tests/run.sh`, stap in `SCHEMA_STEPS` (`packages/core/src/schemaCheck.ts`).
-2. Kopieer de migratie naar `/mnt/project-files/supabase/` en maak `alles-in-een-keer.sql` daar
-   opnieuw (alle migraties, gesorteerd).
+2. `npm run sql:bundle` kopieert alle migraties naar `/mnt/project-files/supabase/` en maakt
+   `alles-in-een-keer.sql` daar opnieuw (alle migraties, gesorteerd). `npm run sql:check` (ook in
+   CI) faalt als een migratie geen stap in `SCHEMA_STEPS` of geen test in `run.sh` heeft.
 3. Geef Ethan expliciete stappen: Supabase › SQL Editor › New query › plakken › Run (bij een
    waarschuwing: "Run without RLS" als hij dat vraagt). Hij mist die stap soms; herhaal ze kort.
 4. Nooit zelf SQL op de productiedatabase uitvoeren of iets destructiefs doen zonder zijn akkoord.
