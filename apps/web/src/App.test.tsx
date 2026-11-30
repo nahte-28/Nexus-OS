@@ -70,6 +70,20 @@ describe('App shell', () => {
     expect(screen.queryByRole('dialog', { name: 'Notities' })).toBeNull()
   })
 
+  it('puts the keyboard focus in the window that comes to the front', async () => {
+    mockViewport(false)
+    renderApp()
+    for (const name of ['Notities', 'Rekenmachine']) {
+      fireEvent.click(screen.getByRole('button', { name: 'Start' }))
+      fireEvent.click(await screen.findByRole('menuitem', { name }))
+    }
+    const calc = screen.getByRole('dialog', { name: 'Rekenmachine' })
+    await waitFor(() => expect(calc.contains(document.activeElement)).toBe(true))
+    fireEvent.keyDown(window, { key: '²', code: 'Backquote', altKey: true })
+    const notes = screen.getByRole('dialog', { name: 'Notities' })
+    await waitFor(() => expect(notes.contains(document.activeElement)).toBe(true))
+  })
+
   it('switches, minimizes and closes windows with the keyboard', async () => {
     mockViewport(false)
     renderApp()
