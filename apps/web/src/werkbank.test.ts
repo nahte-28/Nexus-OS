@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { THEME_COLORS } from './theme/ThemeContext'
 
 // Werkbank Design System 2.0: colours come from the nx-* tokens so Focus and Pulse both work.
 // The Agenda's calendar colours are picked by the user and may use the Tailwind palette.
@@ -28,5 +29,12 @@ describe('Werkbank design system', () => {
   it('never animates every property', () => {
     const offenders = files(ROOT).filter((f) => readFileSync(f, 'utf8').includes('transition-all'))
     expect(offenders).toEqual([])
+  })
+
+  it('keeps the theme colours in code the same as --nx-bg in index.css', () => {
+    const css = readFileSync(join(ROOT, 'index.css'), 'utf8')
+    const bg = (selector: string) => css.slice(css.indexOf(selector)).match(/--nx-bg:\s*(#[0-9a-f]{6})/i)?.[1]
+    expect(bg("[data-theme='focus']")).toBe(THEME_COLORS.focus)
+    expect(bg("[data-theme='pulse']")).toBe(THEME_COLORS.pulse)
   })
 })

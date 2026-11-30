@@ -5,6 +5,7 @@ import { addMarketItem, removeMarketItem, useMarket } from '../marketplace/store
 import { useProfiles } from '../profiles/store'
 import { openApp } from '../shell/openApp'
 import { ACCENTS } from '../theme/accents'
+import { THEME_COLORS } from '../theme/ThemeContext'
 import { Tabs } from '../ui/Tabs'
 
 const small = 'rounded-md border border-nx-border px-2 py-1 text-xs hover:bg-nx-surface-2 disabled:opacity-50'
@@ -80,7 +81,7 @@ export function Marketplace() {
               return (
                 <li key={item.id} className="flex flex-col gap-2 rounded-lg border border-nx-border p-3">
                   <div className="flex items-start gap-2">
-                    {item.kind === 'theme' && <span aria-hidden className="mt-1 size-5 shrink-0 rounded-full border-4" style={{ background: ACCENTS[item.accent][item.theme][0], borderColor: item.theme === 'pulse' ? '#0c1310' : '#e5e9e5' }} />}
+                    {item.kind === 'theme' && <span aria-hidden className="mt-1 size-5 shrink-0 rounded-full border-4" style={{ background: ACCENTS[item.accent][item.theme][0], borderColor: THEME_COLORS[item.theme] }} />}
                     <div className="min-w-0">
                       <p className="font-medium">{item.title}</p>
                       <p className="text-xs text-nx-muted">
