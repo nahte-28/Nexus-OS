@@ -84,7 +84,9 @@ Testing Library, Playwright + axe. `packages/core`: pure TypeScript-logica met t
 
 ## Tips voor de ontwikkelomgeving
 
-- Nieuwe container: eerst `npm ci`.
+- Nieuwe container: eerst `npm ci`. In een Claude-cloudsessie doet `.claude/hooks/session-start.sh` dat
+  automatisch (alleen als package.json of package-lock.json veranderde); `.claude/settings.json`
+  staat typecheck, tests, build, e2e en gewone git-commando's toe zonder vraag (niet `git push`).
 - Vreemde Vitest-glob-fouten: verwijder `node_modules/.vitest-cache`.
 - Playwright in de cloud-sandbox: browser staat in `/opt/pw-browsers/chromium`; ontbreekt hij,
   draai e2e met een tijdelijke config met `use.launchOptions.executablePath` daarop.
