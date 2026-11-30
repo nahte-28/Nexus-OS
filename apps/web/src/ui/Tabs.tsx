@@ -1,4 +1,4 @@
-import { useRef, type KeyboardEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 
 /** One tab: a plain string is both its id and its label. */
 export type TabItem<T extends string> = T | { id: T; label: ReactNode }
@@ -44,8 +44,46 @@ export function Tabs<T extends string>({
     refs.current[next]?.focus()
   }
   const strip = variant === 'bar' ? 'shrink-0 overflow-x-auto border-b border-nx-border px-3 py-2' : 'flex-wrap'
+  const box = useRef<HTMLDivElement>(null)
+  // A bar wider than its window (Agenda on a phone) scrolls sideways: the edge with more tabs
+  // behind it fades out, and the active tab is scrolled into view.
+  const [more, setMore] = useState({ left: false, right: false })
+  const measure = () => {
+    const el = box.current
+    if (!el || variant !== 'bar') return
+    const left = el.scrollLeft > 1
+    const right = el.scrollLeft + el.clientWidth < el.scrollWidth - 1
+    setMore((m) => (m.left === left && m.right === right ? m : { left, right }))
+  }
+  useEffect(() => {
+    const el = box.current
+    const tab = refs.current[ids.indexOf(value)]
+    if (el && tab && variant === 'bar') {
+      if (tab.offsetLeft < el.scrollLeft) el.scrollLeft = tab.offsetLeft - 12
+      else if (tab.offsetLeft + tab.offsetWidth > el.scrollLeft + el.clientWidth) el.scrollLeft = tab.offsetLeft + tab.offsetWidth - el.clientWidth + 12
+    }
+    measure()
+  }, [value]) // only when the active tab changes
+  useEffect(() => {
+    if (variant !== 'bar') return
+    window.addEventListener('resize', measure)
+    return () => window.removeEventListener('resize', measure)
+  }, [variant]) // measure reads only refs
+  const fade = 'transparent, black 1.5rem'
+  const mask =
+    more.left || more.right
+      ? `linear-gradient(to right, ${more.left ? fade : 'black, black'}, ${more.right ? 'black calc(100% - 1.5rem), transparent' : 'black'})`
+      : undefined
   return (
-    <div role="tablist" aria-label={label} onKeyDown={onKeyDown} className={`flex gap-1 ${strip} ${className}`}>
+    <div
+      ref={box}
+      role="tablist"
+      aria-label={label}
+      onKeyDown={onKeyDown}
+      onScroll={variant === 'bar' ? measure : undefined}
+      style={mask ? { maskImage: mask, WebkitMaskImage: mask } : undefined}
+      className={`flex gap-1 ${strip} ${className}`}
+    >
       {tabs.map((t, i) => {
         const id = idOf(t)
         const on = id === value
