@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState, useSyncExternalStore } from 'react'
+import { DOT, EDGE } from './calendarColors'
 import {
   ACCENT_IDS,
   agendaDay,
@@ -333,8 +334,8 @@ function readView(): AgendaView {
 function blockClass(e: AgendaEntry, look: Map<string, CalendarSource>): string {
   const color = 'source' in e && e.source ? look.get(e.source)?.color : undefined
   if (color) return `${EDGE[color]} bg-nx-surface-2`
-  if (e.kind === 'deadline') return 'border-l-red-500 bg-nx-danger/10'
-  if (e.kind === 'reminder') return 'border-l-amber-500 bg-nx-warning/10'
+  if (e.kind === 'deadline') return 'border-l-nx-danger bg-nx-danger/10'
+  if (e.kind === 'reminder') return 'border-l-nx-warning bg-nx-warning/10'
   return 'border-l-nx-accent bg-nx-surface-2'
 }
 
@@ -435,26 +436,6 @@ function WeekGrid({ input, shown, look, projects, now, birthdays }: {
   )
 }
 
-const DOT: Record<CalendarColor, string> = {
-  blue: 'bg-sky-500',
-  green: 'bg-emerald-500',
-  amber: 'bg-amber-500',
-  red: 'bg-red-500',
-  purple: 'bg-violet-500',
-  teal: 'bg-teal-500',
-  pink: 'bg-pink-500',
-  gray: 'bg-slate-400',
-}
-const EDGE: Record<CalendarColor, string> = {
-  blue: 'border-l-sky-500',
-  green: 'border-l-emerald-500',
-  amber: 'border-l-amber-500',
-  red: 'border-l-red-500',
-  purple: 'border-l-violet-500',
-  teal: 'border-l-teal-500',
-  pink: 'border-l-pink-500',
-  gray: 'border-l-slate-400',
-}
 
 function setLook(id: string, patch: Partial<CalendarLook>, current: CalendarSource): void {
   profilesStore.update((s) => ({ ...s, calendarLook: { ...s.calendarLook, [id]: { color: current.color, hidden: current.hidden, notify: current.notify, ...patch } } }))

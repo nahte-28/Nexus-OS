@@ -30,9 +30,9 @@ export interface CanvasEditors {
 type Selected = { lane: 'trigger' } | { lane: 'conditions' | 'actions'; index: number } | null
 
 const LANES: Array<{ lane: Lane; title: string; hint: string; tone: string }> = [
-  { lane: 'trigger', title: 'Wanneer', hint: 'Sleep een trigger hierheen om de huidige te vervangen.', tone: 'border-l-sky-500' },
-  { lane: 'conditions', title: 'Alleen als', hint: 'Alle voorwaarden moeten waar zijn.', tone: 'border-l-amber-500' },
-  { lane: 'actions', title: 'Doe dit', hint: 'Van boven naar onder, één voor één.', tone: 'border-l-emerald-500' },
+  { lane: 'trigger', title: 'Wanneer', hint: 'Sleep een trigger hierheen om de huidige te vervangen.', tone: 'border-l-nx-info' },
+  { lane: 'conditions', title: 'Alleen als', hint: 'Alle voorwaarden moeten waar zijn.', tone: 'border-l-nx-warning' },
+  { lane: 'actions', title: 'Doe dit', hint: 'Van boven naar onder, één voor één.', tone: 'border-l-nx-success' },
 ]
 
 const setDrag = (e: DragEvent, d: Dragged) => {
