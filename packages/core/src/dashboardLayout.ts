@@ -206,3 +206,23 @@ export function fillGaps(placements: Placement[], columns: number): Placement[] 
 export function widgetAt(placements: Placement[], col: number, row: number): WidgetId | null {
   return placements.find((p) => col >= p.x && col < p.x + p.w && row >= p.y && row < p.y + p.h)?.id ?? null
 }
+
+/**
+ * Widgets with nothing to show yet (no lessons, no notes, an empty week) take one row instead of
+ * their own height, so an empty dashboard is not a wall of empty boxes. The stored size stays;
+ * as soon as there is something to show, the widget has its own height again.
+ */
+export function compactEmpty<T extends { id: WidgetId; size: WidgetSize }>(items: T[], empty: ReadonlySet<WidgetId>): T[] {
+  return items.map((item) => (empty.has(item.id) && item.size.h > 1 ? { ...item, size: { ...item.size, h: 1 } } : item))
+}
+
+/**
+ * Per row of the grid: true when every widget in that row is empty. Such a row can be as low as
+ * its content instead of taking its share of the screen; rows with something in them get that room.
+ */
+export function quietRows(placements: Placement[], empty: ReadonlySet<WidgetId>): boolean[] {
+  return Array.from({ length: rowsOf(placements) }, (_, row) => {
+    const inRow = placements.filter((p) => row >= p.y && row < p.y + p.h)
+    return inRow.length > 0 && inRow.every((p) => empty.has(p.id))
+  })
+}
