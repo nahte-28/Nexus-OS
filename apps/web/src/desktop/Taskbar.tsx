@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import type { AppId } from '@nexus/core'
 import { getApp } from '../apps/registry'
 import { BellIcon, CloudIcon, UpdateIcon } from '../apps/icons'
@@ -26,6 +26,14 @@ export const TASKBAR_HEIGHT = 48
 export function Taskbar({ onOpenApp, onSearch }: { onOpenApp: (id: AppId) => void; onSearch: (query?: string) => void }) {
   const { state, dispatch } = useWindows()
   const [startOpen, setStartOpen] = useState(false)
+  const startButton = useRef<HTMLButtonElement>(null)
+  // Closing the menu (Escape, a click outside) hands focus back to Start when it was in the menu,
+  // so a keyboard user carries on where they were instead of at the top of the page.
+  const closeStart = () => {
+    const inMenu = document.activeElement?.closest('[data-startmenu]')
+    setStartOpen(false)
+    if (inMenu || document.activeElement === document.body) startButton.current?.focus()
+  }
   const focused = state.windows.find((w) => w.id === state.focusedId && !w.minimized)
 
   return (
@@ -35,7 +43,10 @@ export function Taskbar({ onOpenApp, onSearch }: { onOpenApp: (id: AppId) => voi
     >
       <button
         type="button"
+        ref={startButton}
         aria-label="Start"
+        aria-haspopup="menu"
+        aria-controls={startOpen ? 'nx-startmenu' : undefined}
         aria-expanded={startOpen}
         onClick={() => setStartOpen((v) => !v)}
         className={`grid size-9 shrink-0 place-items-center rounded-md ${startOpen ? 'bg-nx-accent text-nx-accent-text' : 'text-nx-text hover:bg-nx-surface-2 hover:text-nx-accent'}`}
@@ -75,7 +86,7 @@ export function Taskbar({ onOpenApp, onSearch }: { onOpenApp: (id: AppId) => voi
       <StatusZone onOpenApp={onOpenApp} />
       {startOpen && (
         <StartMenu
-          onClose={() => setStartOpen(false)}
+          onClose={closeStart}
           onSearch={onSearch}
           onOpenApp={(id) => {
             onOpenApp(id)

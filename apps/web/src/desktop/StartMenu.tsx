@@ -79,6 +79,7 @@ export function StartMenu({ onClose, onOpenApp, onSearch }: Props) {
   return (
     <div
       ref={ref}
+      data-startmenu
       onKeyDown={onMenuKeyDown}
       className="nx-window nx-enter-menu absolute bottom-full left-2 mb-2 flex h-[min(42rem,calc(100dvh-4.5rem))] w-[min(36rem,calc(100vw-1rem))] flex-col overflow-hidden rounded-xl border border-nx-border"
     >
@@ -115,7 +116,7 @@ export function StartMenu({ onClose, onOpenApp, onSearch }: Props) {
       </div>
 
       {/* The search box sits above the menu: a menu may only hold menu items and their groups. */}
-      <div role="menu" aria-label="Startmenu" className="flex min-h-0 flex-1 flex-col">
+      <div id="nx-startmenu" role="menu" aria-label="Startmenu" className="flex min-h-0 flex-1 flex-col">
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-3">
           {q ? (
             <>
