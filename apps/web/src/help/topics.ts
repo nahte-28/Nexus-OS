@@ -448,6 +448,7 @@ export const HELP: Record<AppId, HelpTopic> = {
       'Zoek bovenaan op een app of een woord.',
       'Loopt er iets mis, gebruik dan "Probleem melden".',
       'Met de module Launcher (Instellingen › Apps aan/uit) toont Ctrl+K ook Recent, Vastgezet (Alt+P) en opdrachten zoals "Herinnering zetten", die vooraf zeggen wat ze doen.',
+      'Typ in de Launcher gewoon een zin, zoals "herinner me morgen om 9u aan de bib", "deadline verslag vrijdag" of "open de agenda". NEXUS vult de opdracht in; je kijkt ze na en kiest Uitvoeren.',
     ],
   },
 }

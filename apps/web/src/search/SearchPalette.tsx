@@ -5,6 +5,7 @@ import {
   isPinned,
   LAUNCHER_COMMANDS,
   launcherResults,
+  quickCommand,
   previewCommand,
   SEARCH_KIND_LABELS,
   searchAll,
@@ -52,6 +53,8 @@ export function SearchPalette({ onClose, onOpenApp, initialQuery = '' }: { onClo
   const [active, setActive] = useState(0)
   const [tab, setTabState] = useState<LauncherTab>(readTab)
   const [command, setCommand] = useState<LauncherCommand | null>(null)
+  // Values a snelle opdracht filled in, for the command form.
+  const [prefill, setPrefill] = useState<CommandValues | undefined>(undefined)
   const [status, setStatus] = useState<string | null>(null)
   const listRef = useRef<HTMLUListElement>(null)
   const apps = useVisibleApps()
@@ -73,6 +76,14 @@ export function SearchPalette({ onClose, onOpenApp, initialQuery = '' }: { onClo
   const friendsOn = useFeature('friends') && appIds.has('friends')
   const messages = useMessageSearch(query, { team: teamsOn, dm: friendsOn })
 
+  // Snelle opdrachten: only commands this profile shows, never anything that runs without Uitvoeren.
+  const quick = useMemo(() => {
+    if (!launcher) return null
+    const found = quickCommand(query, Date.now(), apps.map((a) => ({ id: a.id, title: a.title })))
+    if (found?.kind === 'command' && !commands.some((c) => c.id === found.id)) return null
+    return found
+  }, [launcher, query, apps, commands])
+
   const results = useMemo(() => {
     const local = searchAll(query, {
       apps: apps.map((a) => ({ id: a.id, title: a.title })),
@@ -85,8 +96,10 @@ export function SearchPalette({ onClose, onOpenApp, initialQuery = '' }: { onClo
     // Berichten come after the rest: they are found in the background a moment later.
     const found = [...local, ...messages]
     if (!launcher) return found
-    return [...found, ...launcherResults(query, commands)].sort((a, b) => b.score - a.score || a.title.localeCompare(b.title, 'nl')).slice(0, 50)
-  }, [query, apps, appIds, notes, files, life, reminders, launcher, commands, messages])
+    const sorted = [...found, ...launcherResults(query, commands)].sort((a, b) => b.score - a.score || a.title.localeCompare(b.title, 'nl')).slice(0, 50)
+    // A sentence like "herinner me morgen om 9u aan de bib" comes first, filled in.
+    return quick ? [quickRef(quick), ...sorted] : sorted
+  }, [query, apps, appIds, notes, files, life, reminders, launcher, commands, messages, quick])
 
   /** A recent or pinned item that still exists and may be shown in this profile. */
   const exists = useMemo(() => {
@@ -139,12 +152,27 @@ export function SearchPalette({ onClose, onOpenApp, initialQuery = '' }: { onClo
   }
 
   const choose = (r: LauncherRef) => {
+    if (quick && r.id === QUICK_ID) {
+      if (quick.kind === 'open') {
+        onOpenApp(quick.app)
+        onClose()
+        return
+      }
+      const c = commands.find((x) => x.id === quick.id)
+      if (c) {
+        setStatus(null)
+        setPrefill(quick.values)
+        setCommand(c)
+      }
+      return
+    }
     // A message is not kept under Recent: it is found again by searching.
     if (launcher && r.kind !== 'message') launcherStore.opened(r)
     if (r.kind === 'command') {
       const c = commands.find((x) => x.id === r.id)
       if (c) {
         setStatus(null)
+        setPrefill(undefined)
         setCommand(c)
       }
       return
@@ -159,7 +187,7 @@ export function SearchPalette({ onClose, onOpenApp, initialQuery = '' }: { onClo
     else if (e.key === 'ArrowDown') setActive((current + 1) % Math.max(flat.length, 1))
     else if (e.key === 'ArrowUp') setActive((current - 1 + flat.length) % Math.max(flat.length, 1))
     else if (e.key === 'Enter' && flat[current]) choose(flat[current])
-    else if (launcher && e.altKey && e.key.toLowerCase() === 'p' && flat[current]) launcherStore.togglePin(flat[current])
+    else if (launcher && e.altKey && e.key.toLowerCase() === 'p' && flat[current] && flat[current].id !== QUICK_ID) launcherStore.togglePin(flat[current])
     else if (browsing && e.key === 'Tab' && !e.shiftKey && e.ctrlKey) setTab(LAUNCHER_TABS[(LAUNCHER_TABS.indexOf(tab) + 1) % LAUNCHER_TABS.length])
     else return
     e.preventDefault()
@@ -195,6 +223,7 @@ export function SearchPalette({ onClose, onOpenApp, initialQuery = '' }: { onClo
         {command ? (
           <CommandForm
             command={command}
+            initial={prefill}
             onBack={() => setCommand(null)}
             onClose={onClose}
             onDone={(message, open) => {
@@ -267,7 +296,7 @@ export function SearchPalette({ onClose, onOpenApp, initialQuery = '' }: { onClo
               <div className="flex flex-wrap items-center justify-between gap-2 border-t border-nx-border px-3 py-1.5 text-xs text-nx-muted">
                 <span>↑↓ kiezen · Enter openen · Alt+P vastzetten</span>
                 <span className="flex gap-1">
-                  {selected && (
+                  {selected && selected.id !== QUICK_ID && (
                     <button type="button" className="rounded-md border border-nx-border px-2 py-0.5 hover:bg-nx-surface-2" onClick={() => launcherStore.togglePin(selected)}>
                       {isPinned(saved, selected) ? 'Losmaken' : 'Vastzetten'}
                     </button>
@@ -287,6 +316,15 @@ export function SearchPalette({ onClose, onOpenApp, initialQuery = '' }: { onClo
   )
 }
 
+const QUICK_ID = 'snelle-opdracht'
+
+/** The snelle opdracht as the first result: an app to open, or a command to check and confirm. */
+function quickRef(q: NonNullable<ReturnType<typeof quickCommand>>): SearchResult {
+  return q.kind === 'open'
+    ? { kind: 'app', id: QUICK_ID, title: q.summary, detail: 'Snelle opdracht', app: q.app, score: Number.MAX_SAFE_INTEGER }
+    : { kind: 'command', id: QUICK_ID, title: q.summary, detail: 'Snelle opdracht · Enter om na te kijken', app: LAUNCHER_COMMANDS.find((c) => c.id === q.id)?.app ?? 'settings', score: Number.MAX_SAFE_INTEGER }
+}
+
 const localNow = (t: number) => {
   const d = new Date(t)
   d.setMinutes(d.getMinutes() - d.getTimezoneOffset())
@@ -294,10 +332,24 @@ const localNow = (t: number) => {
 }
 
 /** A command's inputs, the preview of what it will do, and Uitvoeren. */
-function CommandForm({ command, onBack, onClose, onDone }: { command: LauncherCommand; onBack: () => void; onClose: () => void; onDone: (message: string, open?: AppId) => void }) {
-  const [values, setValues] = useState<CommandValues>(() =>
-    Object.fromEntries(command.inputs.map((i) => [i.name, i.type === 'datetime' ? localNow(Date.now() + 60 * 60_000) : i.type === 'choice' ? (i.choices?.[0]?.value ?? '') : ''])),
-  )
+function CommandForm({
+  command,
+  initial,
+  onBack,
+  onClose,
+  onDone,
+}: {
+  command: LauncherCommand
+  /** Values a snelle opdracht filled in; the person still checks them and confirms. */
+  initial?: CommandValues
+  onBack: () => void
+  onClose: () => void
+  onDone: (message: string, open?: AppId) => void
+}) {
+  const [values, setValues] = useState<CommandValues>(() => ({
+    ...Object.fromEntries(command.inputs.map((i) => [i.name, i.type === 'datetime' ? localNow(Date.now() + 60 * 60_000) : i.type === 'choice' ? (i.choices?.[0]?.value ?? '') : ''])),
+    ...initial,
+  }))
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const run = async () => {

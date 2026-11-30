@@ -223,6 +223,27 @@ describe('App shell', () => {
     setFeature('launcher', false)
   })
 
+  it('fills in a snelle opdracht from a plain sentence, and runs it only after Uitvoeren', async () => {
+    mockViewport(false)
+    setFeature('launcher', true)
+    renderApp()
+    fireEvent.keyDown(document, { key: 'k', ctrlKey: true })
+    const box = await screen.findByRole('combobox', { name: 'Zoek overal' })
+    fireEvent.change(box, { target: { value: 'herinner me morgen om 9u aan de bib' } })
+    const first = within(screen.getByRole('listbox', { name: 'Resultaten' })).getAllByRole('option')[0]
+    expect(first.textContent).toContain('Herinnering "de bib"')
+    fireEvent.keyDown(box, { key: 'Enter' })
+    const form = screen.getByRole('form', { name: 'Herinnering zetten' })
+    expect((within(form).getByLabelText(/Waaraan/) as HTMLInputElement).value).toBe('de bib')
+    expect((within(form).getByLabelText(/Wanneer/) as HTMLInputElement).value).toMatch(/T09:00$/)
+    fireEvent.click(within(form).getByRole('button', { name: 'Terug' }))
+
+    fireEvent.change(screen.getByRole('combobox', { name: 'Zoek overal' }), { target: { value: 'open de rekenmachine' } })
+    fireEvent.keyDown(screen.getByRole('combobox', { name: 'Zoek overal' }), { key: 'Enter' })
+    expect(await screen.findByRole('dialog', { name: 'Rekenmachine' })).toBeTruthy()
+    setFeature('launcher', false)
+  })
+
   it('explains that sync is local-only until an account is connected', () => {
     mockViewport(false)
     renderApp()
