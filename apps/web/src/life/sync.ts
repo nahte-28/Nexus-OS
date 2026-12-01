@@ -1,5 +1,5 @@
 import type { Session, SupabaseClient } from '@supabase/supabase-js'
-import { lifeConflictCopy, syncOnce, toLifeItem, type LifeItem, type PullResult, type RemoteStore } from '@nexus/core'
+import { lifeConflictCopy, SeenVersions, syncOnce, toLifeItem, type LifeItem, type PullResult, type RemoteStore } from '@nexus/core'
 import { logEvent } from '../devtools/log'
 import { refreshChannels, registerChannel, reportSync } from '../offline/channels'
 import { lifeStore, type LifeStore } from './store'
@@ -104,6 +104,8 @@ export function startLifeSync(client: SupabaseClient | null, store: LifeStore = 
   let running: Promise<void> | null = null
   let again = false
   let debounce: ReturnType<typeof setTimeout> | undefined
+  // Versions this device already pushed or pulled: coming back in the re-read margin is no conflict.
+  const seen = new SeenVersions()
 
   const sync = (): Promise<void> => {
     if (!session || !navigator.onLine) return Promise.resolve()
@@ -114,7 +116,7 @@ export function startLifeSync(client: SupabaseClient | null, store: LifeStore = 
     running = (async () => {
       try {
         await store.ready
-        const report = await syncOnce(store, remote, { conflictCopy: (loser, winner) => lifeConflictCopy(loser, winner) })
+        const report = await syncOnce(store, remote, { conflictCopy: (loser, winner) => lifeConflictCopy(loser, winner), seen })
         lifeSyncProblem.set(null)
         if (report.pushed || report.applied) logEvent('sync', `Agenda: ${report.pushed} verstuurd, ${report.applied} binnengehaald`)
         if (report.copies > 0) {

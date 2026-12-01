@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { syncOnce, type LocalStore, type PullResult, type RemoteStore, type SyncRecord } from './sync'
+import { SeenVersions, syncOnce, type LocalStore, type PullResult, type RemoteStore, type SyncRecord } from './sync'
 
 interface Rec extends SyncRecord {
   text: string
@@ -179,5 +179,64 @@ describe('syncOnce with conflict copies', () => {
     pc.edit('a', 'twee', 6)
     expect((await syncOnce(pc, server, opts)).copies).toBe(0)
     expect(pc.all()).toHaveLength(1)
+  })
+})
+
+/** Like the real notes and agenda tables: every pull also re-reads the last few writes (OVERLAP_MS). */
+class OverlapServer extends FakeServer {
+  constructor(private overlap = 5) {
+    super()
+  }
+  override async pull(cursor: string | null): Promise<PullResult<Rec>> {
+    return super.pull(cursor ? String(Math.max(0, Number(cursor) - this.overlap)) : null)
+  }
+}
+
+describe('syncOnce with conflict copies and a server that re-reads recent writes', () => {
+  const copy = (loser: Rec, winner: Rec): Rec | null => (loser.text === winner.text ? null : { id: `kopie-${loser.updatedAt}`, text: `${loser.text} (kopie)`, updatedAt: 1000, deletedAt: null })
+  const opts = () => ({ conflictCopy: copy, seen: new SeenVersions() })
+
+  it('makes no copy of your own earlier version when you keep typing', async () => {
+    const server = new OverlapServer()
+    const pc = new Device()
+    const o = opts()
+    pc.edit('a', 'mening', 1)
+    await syncOnce(pc, server, o)
+    pc.edit('a', 'mening van', 2)
+    await syncOnce(pc, server, o)
+    pc.edit('a', 'mening van chatgpt', 3)
+    const report = await syncOnce(pc, server, o)
+    expect(report.copies).toBe(0)
+    expect(pc.all().map((r) => r.text)).toEqual(['mening van chatgpt'])
+    expect([...server.rows.values()].map((r) => r.rec.text)).toEqual(['mening van chatgpt'])
+  })
+
+  it('makes no copy of a version this device already pulled', async () => {
+    const server = new OverlapServer()
+    const phone = new Device()
+    const pc = new Device()
+    const po = opts()
+    phone.edit('a', 'van de gsm', 1)
+    await syncOnce(phone, server, opts())
+    await syncOnce(pc, server, po)
+    pc.edit('a', 'verder op de pc', 2)
+    expect((await syncOnce(pc, server, po)).copies).toBe(0)
+  })
+
+  it('still keeps a copy when another device really changed it meanwhile', async () => {
+    const server = new OverlapServer()
+    const phone = new Device()
+    const pc = new Device()
+    const po = opts()
+    const pho = opts()
+    pc.edit('a', 'begin', 1)
+    await syncOnce(pc, server, po)
+    await syncOnce(phone, server, pho)
+    phone.edit('a', 'gsm', 5)
+    await syncOnce(phone, server, pho)
+    pc.edit('a', 'pc', 9)
+    const report = await syncOnce(pc, server, po)
+    expect(report.copies).toBe(1)
+    expect(pc.all().map((r) => r.text).sort()).toEqual(['gsm (kopie)', 'pc'])
   })
 })

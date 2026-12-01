@@ -52,18 +52,25 @@ export interface SyncOptions<T extends SyncRecord> {
    * record (own id) that keeps `loser`, or null when nothing worth keeping was lost.
    */
   conflictCopy?: (loser: T, winner: T) => T | null
+  /**
+   * Versions this device already pushed or pulled. One of those coming back is the server's
+   * re-read margin, not another device's edit, so it never makes a conflict copy.
+   */
+  seen?: SeenVersions
 }
 
 /** One full sync round: push local changes, then pull and merge everything newer. */
 export async function syncOnce<T extends SyncRecord>(local: LocalStore<T>, remote: RemoteStore<T>, options: SyncOptions<T> = {}): Promise<SyncReport> {
-  if (options.conflictCopy && local.dirtyIds().length > 0) return syncWithCopies(local, remote, options.conflictCopy)
+  if (options.conflictCopy && local.dirtyIds().length > 0) return syncWithCopies(local, remote, options.conflictCopy, options.seen)
   const dirty = new Set(local.dirtyIds())
   const byId = new Map(local.all().map((r) => [r.id, r]))
   const outgoing = [...dirty].map((id) => byId.get(id)).filter((r): r is T => r !== undefined)
 
   if (outgoing.length > 0) await remote.push(outgoing)
+  for (const r of outgoing) options.seen?.add(r.id, r.updatedAt)
 
   const { records, cursor } = await remote.pull(local.cursor())
+  for (const r of records) options.seen?.add(r.id, r.updatedAt)
 
   // Re-read after the network round trips: the user may have edited meanwhile.
   const current = new Map(local.all().map((r) => [r.id, r]))
@@ -87,7 +94,12 @@ export async function syncOnce<T extends SyncRecord>(local: LocalStore<T>, remot
  * then moves the cursor past this device's own uploads. Nothing is stored until both pulls
  * worked, so a failed round leaves the conflict to be found again next time.
  */
-async function syncWithCopies<T extends SyncRecord>(local: LocalStore<T>, remote: RemoteStore<T>, conflictCopy: (loser: T, winner: T) => T | null): Promise<SyncReport> {
+async function syncWithCopies<T extends SyncRecord>(
+  local: LocalStore<T>,
+  remote: RemoteStore<T>,
+  conflictCopy: (loser: T, winner: T) => T | null,
+  seen?: SeenVersions,
+): Promise<SyncReport> {
   const first = await remote.pull(local.cursor())
   const dirty = new Set(local.dirtyIds())
   const before = new Map(local.all().map((r) => [r.id, r]))
@@ -96,7 +108,10 @@ async function syncWithCopies<T extends SyncRecord>(local: LocalStore<T>, remote
   for (const incoming of first.records) {
     const mine = winners.get(incoming.id) ?? before.get(incoming.id)
     const winner = newer(mine, incoming)
-    if (mine && dirty.has(mine.id) && mine.updatedAt !== incoming.updatedAt) {
+    // A version this device already had (its own upload, or one it pulled before) is the
+    // server's re-read margin coming back, not someone else's edit.
+    const known = seen?.has(incoming.id, incoming.updatedAt) ?? false
+    if (mine && dirty.has(mine.id) && mine.updatedAt !== incoming.updatedAt && !known) {
       const copy = winner === incoming ? conflictCopy(mine, incoming) : conflictCopy(incoming, mine)
       if (copy) copies.push(copy)
     }
@@ -107,7 +122,9 @@ async function syncWithCopies<T extends SyncRecord>(local: LocalStore<T>, remote
   const outgoing = [...dirty].filter((id) => !winners.has(id)).map((id) => before.get(id)).filter((r): r is T => r !== undefined)
   const uploads = [...outgoing, ...copies]
   if (uploads.length > 0) await remote.push(uploads)
+  for (const r of uploads) seen?.add(r.id, r.updatedAt)
   const second = await remote.pull(first.cursor)
+  for (const r of [...first.records, ...second.records]) seen?.add(r.id, r.updatedAt)
 
   // Re-read after the network round trips: the user may have edited meanwhile.
   const current = new Map(local.all().map((r) => [r.id, r]))
@@ -130,4 +147,27 @@ async function syncWithCopies<T extends SyncRecord>(local: LocalStore<T>, remote
   })
   await local.commit({ upserts: [...upserts.values()], cleanIds, cursor: second.cursor })
   return { pushed: uploads.length, pulled: first.records.length + second.records.length, applied: upserts.size, copies: copies.length }
+}
+
+/**
+ * Versions this device already knows: ones it pushed itself and ones it pulled. The server
+ * re-reads its last writes on every pull (a margin for late commits), so such a version can come
+ * back while the record is being edited again. Seeing it again is not a conflict with another
+ * device; only a version nobody here had is. Kept in memory and bounded: the re-read margin is
+ * seconds, not days.
+ */
+export class SeenVersions {
+  private readonly versions = new Map<string, number>()
+  constructor(private readonly limit = 5000) {}
+
+  has(id: string, updatedAt: number): boolean {
+    return this.versions.has(`${id}\u0000${updatedAt}`)
+  }
+
+  add(id: string, updatedAt: number): void {
+    const key = `${id}\u0000${updatedAt}`
+    this.versions.delete(key)
+    this.versions.set(key, updatedAt)
+    if (this.versions.size > this.limit) this.versions.delete(this.versions.keys().next().value as string)
+  }
 }
