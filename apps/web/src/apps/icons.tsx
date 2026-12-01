@@ -133,6 +133,14 @@ export const SparkIcon = (p: SVGProps<SVGSVGElement>) => (
   </svg>
 )
 
+/** A personal assistant on the computer: a screen with a voice wave. */
+export const AssistantPcIcon = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base} {...p}>
+    <rect x="3" y="4" width="18" height="12" rx="2" />
+    <path d="M8 21h8M12 16v5M8 10h1l1-2 2 4 1.5-3 1 1H16" />
+  </svg>
+)
+
 export const AlarmIcon = (p: SVGProps<SVGSVGElement>) => (
   <svg {...base} {...p}>
     <circle cx="12" cy="13" r="8" />
