@@ -5,6 +5,7 @@ use tauri::{AppHandle, Manager, WindowEvent};
 mod browser;
 mod deeplink;
 mod discord;
+mod jarvis;
 mod session;
 mod shortcut;
 mod signature;
@@ -42,6 +43,8 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             update::check_update,
             deeplink::deep_link_take,
+            jarvis::jarvis_state,
+            jarvis::jarvis_start,
             update::install_update,
             web::open_in_browser_command,
             browser::browser_open,

@@ -265,6 +265,15 @@ export const HELP: Record<AppId, HelpTopic> = {
       'Klok is een module: je zet ze aan of uit in Instellingen › Apps aan/uit.',
     ],
   },
+  jarvis: {
+    summary: 'JARVIS: de persoonlijke assistent op je pc starten vanuit NEXUS.',
+    tips: [
+      'Werkt in de Windows-app (en de Linux-app): vul één keer de map van je JARVIS-installatie in en kies JARVIS starten. JARVIS opent zijn eigen venster.',
+      'NEXUS start alleen "uv run jarvis" in die map, en alleen als daar het JARVIS-project staat.',
+      'Koppel JARVIS aan NEXUS via Settings › Capabilities in JARVIS, met de URL https://nexus-os-lime.vercel.app/api/mcp.',
+      'JARVIS is een module: je zet ze aan of uit in Instellingen › Apps aan/uit.',
+    ],
+  },
   calculator: {
     summary: 'Rekenmachine: rekenen met haakjes, procenten en een komma.',
     tips: [

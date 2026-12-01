@@ -32,6 +32,7 @@ export const APP_GROUP: Record<AppId, AppGroupId> = {
   knowledge: 'planning',
   spaces: 'planning',
   assistant: 'planning',
+  jarvis: 'systeem',
   teams: 'samen',
   friends: 'samen',
   bridge: 'samen',
