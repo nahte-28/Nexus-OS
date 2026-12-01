@@ -54,6 +54,7 @@ import { notesStore } from '../state/notesStore'
 import { useNotes } from '../state/useNotes'
 import { profilesStore, useProfiles } from './store'
 import { AboutMe } from './AboutMe'
+import { CountUp } from '../ui/CountUp'
 import { useEmptyWidgets } from './emptyWidgets'
 import { PROFILE_ICONS, reasonText } from './ui'
 
@@ -903,7 +904,7 @@ function HabitsWidget({ rows, now, onOpenApp }: { rows: number; now: number; onO
       ) : (
         <>
           <p className="mb-1 text-sm text-nx-muted">
-            {done} van {today.length} gedaan
+            <CountUp value={done} /> van {today.length} gedaan
           </p>
           <ul className="space-y-1 text-sm">
             {today.slice(0, 4 * rows).map((h) => (
@@ -1082,7 +1083,7 @@ function Upcoming({ rows = 1, onOpenApp }: { rows?: number; onOpenApp: OpenApp }
                     <span className="text-xs font-semibold">vandaag</span>
                   ) : (
                     <>
-                      <span className="block text-2xl font-semibold">{days}</span>
+                      <CountUp value={days} className="block text-2xl font-semibold" />
                       <span className="block text-2xs text-nx-muted">{days === 1 ? 'dag' : 'dagen'}</span>
                     </>
                   )}
@@ -1207,11 +1208,17 @@ function FinanceWidget({ onOpenApp }: { onOpenApp: OpenApp }) {
   return (
     <Card title="Financiën">
       <ul className="space-y-1 text-sm">
-        <li>{budget ? `${budget.label}: ${budget.used}% gebruikt deze maand` : 'Nog geen budget ingesteld.'}</li>
+        <li>{budget ? (
+            <>
+              {budget.label}: <CountUp value={budget.used} />% gebruikt deze maand
+            </>
+          ) : (
+            'Nog geen budget ingesteld.'
+          )}</li>
         {soon > 0 && <li>{soon === 1 ? '1 betaling' : `${soon} betalingen`} in de komende 7 dagen</li>}
         {goal && (
           <li>
-            {goal.goal.name}: {goal.percent}% gespaard
+            {goal.goal.name}: <CountUp value={goal.percent} />% gespaard
           </li>
         )}
       </ul>
