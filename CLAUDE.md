@@ -90,6 +90,9 @@ Testing Library, Playwright + axe. `packages/core`: pure TypeScript-logica met t
   staat typecheck, tests, build, e2e en gewone git-commando's toe zonder vraag (niet `git push`).
   `.claude/hooks/guard.mjs` blokkeert schrijven in `changelog.ts` en in geheimbestanden (`.env`,
   `.env.local`, `nexus-update-key.txt`); `.env.example` mag wel.
+- Ponytail (plugin `ponytail@ponytail`, vastgezet op v5.3.3 in `.claude/settings.json`) laat Claude
+  eerst bestaande code hergebruiken en minder schrijven, om tokens te sparen. Uitzetten per sessie:
+  `/ponytail off`. Kostenstatistieken blijven lokaal (`~/.config/ponytail`); vul geen webhook in.
 - Vreemde Vitest-glob-fouten: verwijder `node_modules/.vitest-cache`.
 - Playwright in de cloud-sandbox: browser staat in `/opt/pw-browsers/chromium`; ontbreekt hij,
   draai e2e met een tijdelijke config met `use.launchOptions.executablePath` daarop.
