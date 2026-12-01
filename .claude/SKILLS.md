@@ -10,7 +10,7 @@ repo; install them per machine with the commands at the bottom (checked 2026-11-
 | Task | Use |
 |---|---|
 | New feature or module | superpowers:brainstorming → superpowers:writing-plans → `nexus-architecture` + `nexus-module-builder` → superpowers:test-driven-development |
-| UI, widget, visual change | `nexus-design-system` (+ frontend-design for ideas, web-design-guidelines / ui-ux-pro-max for an audit) |
+| UI, widget, visual change | `nexus-design-system` (+ frontend-design for ideas, web-design-guidelines / ui-ux-pro-max for an audit, unslop in polish mode for AI-looking leftovers) |
 | SQL, RLS, auth, sharing, crypto, `api/` | `nexus-security` (+ supabase, supabase-postgres-best-practices, security-audit for a full audit, built-in /security-review on the diff) |
 | External service, desktop, phone, watch | `nexus-integration` (+ claude-api for NEXUS AI) |
 | Startup, bundle, lists, timers | `nexus-performance` (+ vercel-react-best-practices, client-side rules only) |
@@ -22,7 +22,7 @@ repo; install them per machine with the commands at the bottom (checked 2026-11-
 
 ## By category
 
-**Design**: frontend-design, ui-ux-pro-max, web-design-guidelines → `nexus-design-system`
+**Design**: frontend-design, ui-ux-pro-max, web-design-guidelines, unslop → `nexus-design-system`
 **Frontend**: vercel-react-best-practices, vercel-composition-patterns → `nexus-architecture`, `nexus-performance`
 **Backend**: supabase, supabase-postgres-best-practices → `nexus-security`, `nexus-module-builder`
 **Security**: security-audit, Security Engineer (reference only) → `nexus-security`
@@ -71,6 +71,12 @@ repo; install them per machine with the commands at the bottom (checked 2026-11-
 
 The analysis that used these is in [docs/product-excellence.md](../docs/product-excellence.md).
 
+## Added 2026-12-01 (from Ethan's reels)
+
+| Skill | Use for | Note |
+|---|---|---|
+| unslop (heydamir, CC BY 4.0) | finding and fixing "AI-looking" leftovers on a screen: glows, gradient text, emoji labels, uppercase tracked labels, uneven spacing, shouting copy | **Polish mode only.** Werkbank is the direction: never run its "Direction" step to invent a new character, world, palette or font, and never generate a hero image. Use `references/signs.md` as an audit list and fix what it finds with `nx-*` tokens. Werkbank's own copper traces, `--nx-trace-glow` and the board texture are deliberate, not slop. Copy stays Dutch (nl-BE, sentence case). It overlaps with impeccable; pick one per task. Skip its story video (needs ffmpeg). |
+
 ## Install (per machine, optional)
 
 ```bash
@@ -102,6 +108,7 @@ npx skills add addyosmani/web-quality-skills --skill best-practices
 npx skills add mthines/agent-skills --skill charting
 npx skills add tartinerlabs/skills --skill i18n
 npx skills add anthropics/skills --skill mcp-builder
+npx skills add heydamir/unslop --skill unslop
 ```
 
 In the Claude cloud sessions superpowers, frontend-design and skill-creator are already
