@@ -1,7 +1,7 @@
 import { logEvent } from '../devtools/log'
 import { refreshChannels, registerChannel, reportSync } from '../offline/channels'
 import type { Session, SupabaseClient } from '@supabase/supabase-js'
-import { noteConflictCopy, syncOnce, type Note, type RemoteStore } from '@nexus/core'
+import { noteConflictCopy, SeenVersions, syncOnce, type Note, type RemoteStore } from '@nexus/core'
 import type { NotesStore } from '../state/notesStore'
 
 export type SyncStatus =
@@ -32,6 +32,8 @@ export class SyncEngine {
   private listeners = new Set<() => void>()
   private session: Session | null = null
   private running: Promise<void> | null = null
+  /** Versions this device already pushed or pulled: coming back in the re-read margin is no conflict. */
+  private readonly seen = new SeenVersions()
   private again = false
   private debounce: ReturnType<typeof setTimeout> | undefined
   private cleanups: Array<() => void> = []
@@ -163,7 +165,7 @@ export class SyncEngine {
     this.set({ status: 'syncing', error: null })
     try {
       await this.store.ready
-      const report = await syncOnce(this.store, this.remote!, { conflictCopy: (loser, winner) => noteConflictCopy(loser, winner) })
+      const report = await syncOnce(this.store, this.remote!, { conflictCopy: (loser, winner) => noteConflictCopy(loser, winner), seen: this.seen })
       this.set({ status: 'synced', lastSyncedAt: Date.now(), pending: this.store.dirtyIds().length })
       if (report.copies > 0) {
         const n = report.copies
