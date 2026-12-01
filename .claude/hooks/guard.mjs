@@ -3,6 +3,7 @@
 // Blocks two things the project rules forbid (CLAUDE.md):
 //  - new lines in apps/web/src/about/changelog.ts (one file per PR in about/entries/ instead)
 //  - writing to secret files (.env, .env.local, ..., nexus-update-key.txt); .env.example stays editable
+//  - hand edits of package-lock.json (npm writes it; a hand edit breaks npm ci in CI and the session hook)
 // Exit code 2 blocks the tool call and shows stderr to Claude.
 import { readFileSync } from 'node:fs';
 import { basename } from 'node:path';
@@ -17,6 +18,13 @@ export function check(filePath) {
       'changelog.ts krijgt geen nieuwe regels meer (Ethan, 2026-11-27). ' +
       'Maak een eigen bestand apps/web/src/about/entries/<datum>-<korte-naam>.ts ' +
       '(export default { date, title, items } satisfies ChangelogEntry).'
+    );
+  }
+
+  if (name === 'package-lock.json') {
+    return (
+      'package-lock.json schrijft npm zelf. Pas package.json aan en draai npm install ' +
+      '(of npm install <pakket>@<versie>); bij een merge-conflict: npm install na het oplossen van package.json.'
     );
   }
 
