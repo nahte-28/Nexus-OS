@@ -1,0 +1,173 @@
+import { capRecording, parseSpeechSettings, resampleTo16k, speakable, toMono, type SpeechEngine, type SpeechSettings } from '@nexus/core'
+import { isDesktopApp } from '../platform/desktop'
+import { readStorage, writeStorage } from '../state/storage'
+
+/**
+ * Spraak in NEXUS AI. Listening: Whisper on this computer (desktop app, apps/desktop/src-tauri/src/
+ * speech.rs) or the browser's own recognition. Reading aloud: the computer's own voices
+ * (speechSynthesis), never a cloud service. A setting of this device.
+ */
+
+const KEY = 'nexus.ai.speech'
+
+function read(): SpeechSettings {
+  try {
+    return parseSpeechSettings(JSON.parse(readStorage(KEY) ?? 'null'))
+  } catch {
+    return parseSpeechSettings(null)
+  }
+}
+
+let current = read()
+const listeners = new Set<() => void>()
+
+export const speechStore = {
+  getSnapshot: () => current,
+  subscribe(listener: () => void) {
+    listeners.add(listener)
+    return () => listeners.delete(listener)
+  },
+  set(patch: Partial<SpeechSettings>) {
+    current = { ...current, ...patch }
+    writeStorage(KEY, JSON.stringify(current))
+    listeners.forEach((l) => l())
+  },
+}
+
+type RecognitionCtor = new () => {
+  lang: string
+  continuous: boolean
+  interimResults: boolean
+  onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }> }) => void) | null
+  onerror: ((e: { error: string }) => void) | null
+  onend: (() => void) | null
+  start(): void
+  stop(): void
+}
+
+function browserRecognition(): RecognitionCtor | null {
+  const w = globalThis as unknown as { SpeechRecognition?: RecognitionCtor; webkitSpeechRecognition?: RecognitionCtor }
+  return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null
+}
+
+/**
+ * The engine that works right now, or null with the reason. Whisper needs the desktop app; the
+ * browser's recognition sends your voice to its maker, so it is off in "alleen lokaal".
+ */
+export function usableEngine(settings: SpeechSettings, localOnly: boolean): { engine: SpeechEngine | null; why?: string } {
+  const browser = browserRecognition() !== null
+  if (settings.engine === 'whisper' && isDesktopApp) return { engine: 'whisper' }
+  if (localOnly) return { engine: null, why: isDesktopApp ? undefined : 'In "Alleen lokaal" kan spraak alleen met Whisper in de Windows-app.' }
+  if (browser) return { engine: 'browser' }
+  return { engine: null, why: isDesktopApp ? 'Kies Whisper in de spraakinstellingen.' : 'Deze browser kan niet luisteren. Gebruik Chrome, of de Windows-app met Whisper.' }
+}
+
+async function invoke<T>(command: string, args?: Record<string, unknown>): Promise<T> {
+  const { invoke } = await import('@tauri-apps/api/core')
+  return invoke<T>(command, args)
+}
+
+export const whisper = {
+  status: () => invoke<{ model: boolean; downloading: boolean }>('speech_status'),
+  async download(onProgress: (done: number, total: number) => void): Promise<void> {
+    const { listen } = await import('@tauri-apps/api/event')
+    const stop = await listen<{ done: number; total: number }>('speech-download', (e) => onProgress(e.payload.done, e.payload.total))
+    try {
+      await invoke<void>('speech_download')
+    } finally {
+      stop()
+    }
+  },
+  transcribe: (samples: Float32Array) => invoke<string>('speech_transcribe', { samples: Array.from(samples), language: 'nl' }),
+}
+
+/** A recording in progress; stop() gives the text. */
+export interface Listening {
+  stop(): Promise<string>
+  cancel(): void
+}
+
+/** Records the microphone until stop(), then lets Whisper on this computer write it out. */
+async function listenWithWhisper(): Promise<Listening> {
+  const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+  const recorder = new MediaRecorder(stream)
+  const chunks: Blob[] = []
+  recorder.ondataavailable = (e) => e.data.size > 0 && chunks.push(e.data)
+  const stopped = new Promise<void>((resolve) => (recorder.onstop = () => resolve()))
+  recorder.start()
+  const release = () => stream.getTracks().forEach((t) => t.stop())
+  return {
+    async stop() {
+      recorder.stop()
+      await stopped
+      release()
+      const audio = new AudioContext()
+      try {
+        const buffer = await audio.decodeAudioData(await new Blob(chunks).arrayBuffer())
+        const channels = Array.from({ length: buffer.numberOfChannels }, (_, i) => buffer.getChannelData(i))
+        const samples = capRecording(resampleTo16k(toMono(channels), buffer.sampleRate))
+        return await whisper.transcribe(samples)
+      } finally {
+        void audio.close()
+      }
+    },
+    cancel() {
+      if (recorder.state !== 'inactive') recorder.stop()
+      release()
+    },
+  }
+}
+
+/** The browser's own recognition (Chrome sends the audio to Google). */
+function listenWithBrowser(): Listening {
+  const Recognition = browserRecognition()
+  if (!Recognition) throw new Error('Deze browser kan niet luisteren.')
+  const recognition = new Recognition()
+  recognition.lang = 'nl-BE'
+  recognition.continuous = true
+  recognition.interimResults = false
+  const parts: string[] = []
+  let failure: string | null = null
+  recognition.onresult = (e) => {
+    parts.length = 0
+    for (const result of Array.from(e.results)) parts.push(result[0]?.transcript ?? '')
+  }
+  recognition.onerror = (e) => {
+    failure = e.error === 'not-allowed' ? 'Geef NEXUS toegang tot je microfoon.' : `Luisteren mislukte (${e.error}).`
+  }
+  const ended = new Promise<void>((resolve) => (recognition.onend = () => resolve()))
+  recognition.start()
+  return {
+    async stop() {
+      recognition.stop()
+      await ended
+      if (failure && parts.length === 0) throw new Error(failure)
+      return parts.join(' ').replace(/\s+/g, ' ').trim()
+    },
+    cancel() {
+      recognition.stop()
+    },
+  }
+}
+
+export function startListening(engine: SpeechEngine): Promise<Listening> {
+  return engine === 'whisper' ? listenWithWhisper() : Promise.resolve(listenWithBrowser())
+}
+
+/** Reads text aloud with a Dutch voice of this computer, if there is one. */
+export function speak(text: string): void {
+  const synth = globalThis.speechSynthesis
+  if (!synth) return
+  const words = speakable(text)
+  if (!words) return
+  synth.cancel()
+  const utterance = new SpeechSynthesisUtterance(words)
+  utterance.lang = 'nl-BE'
+  const voices = synth.getVoices()
+  utterance.voice = voices.find((v) => v.lang === 'nl-BE') ?? voices.find((v) => v.lang.startsWith('nl')) ?? null
+  synth.speak(utterance)
+}
+
+export function stopSpeaking(): void {
+  globalThis.speechSynthesis?.cancel()
+}

@@ -1,0 +1,38 @@
+import { describe, expect, it } from 'vitest'
+import { capRecording, parseSpeechSettings, resampleTo16k, speakable, SPEECH_DEFAULTS, toMono, WHISPER_RATE } from './speech'
+
+describe('speech settings', () => {
+  it('defaults to Whisper without reading aloud, and keeps valid choices', () => {
+    expect(parseSpeechSettings(null)).toEqual(SPEECH_DEFAULTS)
+    expect(parseSpeechSettings({ engine: 'browser', readAloud: true })).toEqual({ engine: 'browser', readAloud: true })
+    expect(parseSpeechSettings({ engine: 'cloud', readAloud: 'ja' })).toEqual(SPEECH_DEFAULTS)
+  })
+})
+
+describe('audio for Whisper', () => {
+  it('mixes channels into mono', () => {
+    expect([...toMono([new Float32Array([1, 0]), new Float32Array([0, 1])])]).toEqual([0.5, 0.5])
+    expect(toMono([])).toHaveLength(0)
+  })
+
+  it('resamples 48 kHz to 16 kHz', () => {
+    const second = new Float32Array(48_000).map((_, i) => Math.sin(i / 10))
+    const out = resampleTo16k(second, 48_000)
+    expect(out).toHaveLength(WHISPER_RATE)
+    expect(out[1]).toBeCloseTo(second[3], 5)
+    const same = new Float32Array(10)
+    expect(resampleTo16k(same, WHISPER_RATE)).toBe(same)
+  })
+
+  it('caps a recording at 60 seconds', () => {
+    expect(capRecording(new Float32Array(WHISPER_RATE * 70))).toHaveLength(WHISPER_RATE * 60)
+    expect(capRecording(new Float32Array(10))).toHaveLength(10)
+  })
+})
+
+describe('speakable', () => {
+  it('reads an answer without markdown, links, code or emoji', () => {
+    const md = '## Je dag\n- **Linux** om 9u 📚\n- Zie [de Agenda](https://nexus.example/agenda)\n\n```js\nconsole.log(1)\n```\nKlaar `nu`!'
+    expect(speakable(md)).toBe('Je dag Linux om 9u Zie de Agenda Klaar nu!')
+  })
+})
