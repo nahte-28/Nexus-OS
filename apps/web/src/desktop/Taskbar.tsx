@@ -10,6 +10,7 @@ import { useWindows } from '../state/WindowsContext'
 import { SearchButton } from '../search/SearchButton'
 import { CaptureButton } from '../capture/QuickCaptureHost'
 import { StartMenu } from './StartMenu'
+import { NotificationIsland } from './NotificationIsland'
 import { useMinute } from '../state/useNow'
 import { NexusGlyph } from '../shell/NexusMark'
 import { useVisibleApps } from '../apps/registry'
@@ -83,6 +84,7 @@ export function Taskbar({ onOpenApp, onSearch }: { onOpenApp: (id: AppId) => voi
         })}
       </nav>
 
+      <NotificationIsland onOpenNotifications={() => onOpenApp('notifications')} />
       <StatusZone onOpenApp={onOpenApp} />
       {startOpen && (
         <StartMenu
