@@ -55,6 +55,8 @@ jobs:
           --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@v4
+      # Every migration has a step in SCHEMA_STEPS and a test that run.sh runs (scripts/sql.mjs).
+      - run: node scripts/sql.mjs check
       - run: supabase/tests/run.sh postgresql://postgres:postgres@localhost:5432/postgres
 
   sync:

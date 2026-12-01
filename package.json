@@ -12,7 +12,9 @@
     "build": "node scripts/bundle-api-core.mjs && npm run build -w @nexus/web",
     "preview": "npm run preview -w @nexus/web",
     "test": "npm run test --workspaces --if-present",
-    "typecheck": "npm run typecheck --workspaces --if-present && tsc -p api"
+    "typecheck": "npm run typecheck --workspaces --if-present && tsc -p api",
+    "sql:check": "node scripts/sql.mjs check",
+    "sql:bundle": "node scripts/sql.mjs bundle"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.12.0",
