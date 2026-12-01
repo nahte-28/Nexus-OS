@@ -202,6 +202,27 @@ h3 {
   opacity: 0.22;
 }
 
+/*
+ * Spotlight op tegels (ui/spotlight.ts): met een muis volgt een zachte gloed in de accentkleur je
+ * cursor over een dashboardtegel of favoriet in Start. Een extra achtergrondlaag, dus de koperen
+ * sporen (::before/::after) en de tegelkleur blijven zoals ze zijn. Niet op touch.
+ */
+@media (hover: hover) and (pointer: fine) {
+  .nx-spot:hover {
+    background-image: radial-gradient(
+      220px circle at var(--nx-spot-x, 50%) var(--nx-spot-y, 50%),
+      color-mix(in srgb, var(--nx-accent) var(--nx-spot-strength), transparent),
+      transparent 70%
+    );
+  }
+}
+:root {
+  --nx-spot-strength: 7%;
+}
+[data-theme='pulse'] {
+  --nx-spot-strength: 11%;
+}
+
 /* A strip of the same board inside a panel (the head of Start): only the holes, fainter, no rail. */
 .nx-board {
   background-color: var(--nx-surface-2);
