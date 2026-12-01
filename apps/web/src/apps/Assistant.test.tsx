@@ -73,4 +73,34 @@ describe('Assistant', () => {
     expect(screen.getByText(/denkt nu op deze computer/)).toBeTruthy()
     localAiStore.set({ on: false })
   })
+
+  it('lets you speak a question: the microphone fills in the message', async () => {
+    class Recognition {
+      lang = ''
+      continuous = false
+      interimResults = false
+      onresult: ((e: unknown) => void) | null = null
+      onerror = null
+      onend: (() => void) | null = null
+      start() {}
+      stop() {
+        this.onresult?.({ results: [Object.assign([{ transcript: 'wat staat er morgen' }], { isFinal: true })] })
+        this.onend?.()
+      }
+    }
+    const { speechStore } = await import('../ai/speech')
+    speechStore.set({ engine: 'browser' })
+    vi.stubGlobal('webkitSpeechRecognition', Recognition)
+    render(
+      <ThemeProvider>
+        <Assistant />
+      </ThemeProvider>,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Inspreken' }))
+    expect(await screen.findByText(/Ik luister/)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Stoppen met luisteren' }))
+    await waitFor(() => expect((screen.getByRole('textbox', { name: 'Bericht aan NEXUS AI' }) as HTMLTextAreaElement).value).toBe('wat staat er morgen'))
+    vi.unstubAllGlobals()
+    speechStore.set({ engine: 'whisper' })
+  })
 })

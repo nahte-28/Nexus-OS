@@ -1,0 +1,73 @@
+/**
+ * Spraak in NEXUS AI: talking to NEXUS AI and hearing the answer. Pure helpers: the settings, the
+ * audio shape Whisper needs (16 kHz mono) and text that reads well aloud.
+ */
+
+/** Whisper on this computer (desktop app) or the browser's own recognition (Chrome: Google). */
+export type SpeechEngine = 'whisper' | 'browser'
+
+export interface SpeechSettings {
+  engine: SpeechEngine
+  /** Read NEXUS AI's answers aloud with the computer's own voices. */
+  readAloud: boolean
+}
+
+export const SPEECH_DEFAULTS: SpeechSettings = { engine: 'whisper', readAloud: false }
+export const WHISPER_RATE = 16_000
+export const SPEECH_MAX_SECONDS = 60
+
+export function parseSpeechSettings(raw: unknown): SpeechSettings {
+  const r = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {}
+  return {
+    engine: r.engine === 'browser' ? 'browser' : 'whisper',
+    readAloud: r.readAloud === true,
+  }
+}
+
+/** Averages the channels of a recording into one (mono). */
+export function toMono(channels: Float32Array[]): Float32Array {
+  if (channels.length === 0) return new Float32Array(0)
+  if (channels.length === 1) return channels[0]
+  const out = new Float32Array(channels[0].length)
+  for (const ch of channels) for (let i = 0; i < out.length; i++) out[i] += (ch[i] ?? 0) / channels.length
+  return out
+}
+
+/** Resamples to 16 kHz for Whisper (linear interpolation; plenty for speech). */
+export function resampleTo16k(input: Float32Array, rate: number): Float32Array {
+  if (rate === WHISPER_RATE || input.length === 0) return input
+  const length = Math.max(1, Math.round((input.length * WHISPER_RATE) / rate))
+  const out = new Float32Array(length)
+  const step = rate / WHISPER_RATE
+  for (let i = 0; i < length; i++) {
+    const pos = i * step
+    const left = Math.floor(pos)
+    const right = Math.min(left + 1, input.length - 1)
+    const t = pos - left
+    out[i] = input[left] * (1 - t) + input[right] * t
+  }
+  return out
+}
+
+/** Keeps at most the first [SPEECH_MAX_SECONDS] of a 16 kHz recording. */
+export function capRecording(samples: Float32Array): Float32Array {
+  const max = WHISPER_RATE * SPEECH_MAX_SECONDS
+  return samples.length > max ? samples.slice(0, max) : samples
+}
+
+/** An answer as plain sentences for reading aloud: no markdown, links, code or emoji. */
+export function speakable(markdown: string): string {
+  return markdown
+    .replace(/```[\s\S]*?```/g, ' ')
+    .replace(/`([^`]*)`/g, '$1')
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+    .replace(/https?:\/\/\S+/g, ' ')
+    .replace(/^\s{0,3}#{1,6}\s+/gm, '')
+    .replace(/^\s*[-*+]\s+/gm, '')
+    .replace(/^\s*\d+[.)]\s+/gm, '')
+    .replace(/[*_~>|]/g, '')
+    .replace(/\p{Extended_Pictographic}/gu, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+}

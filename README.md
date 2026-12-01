@@ -139,6 +139,15 @@ De gedeelde sleutel instellen (optioneel), in Vercel bij Settings > Environment 
 
 Daarna opnieuw deployen. De Windows-app gebruikt dezelfde functie op `nexus-os-lime.vercel.app`. Lokaal draait `/api/ai` alleen met `vercel dev`.
 
+### Spraak in NEXUS AI
+
+Microfoon naast Versturen, en "Antwoorden voorlezen" in NEXUS AI › Wat NEXUS AI mag zien › Spraak.
+
+- **Whisper op deze pc** (standaard, Windows- en Linux-app): `apps/desktop/src-tauri/src/speech.rs` gebruikt whisper.cpp via `whisper-rs`. Het model `ggml-base.bin` (142 MB, meertalig) wordt één keer gedownload van de modelpagina van whisper.cpp en gecontroleerd met de SHA-1 uit `models/README.md` van whisper.cpp; het staat in de lokale appmap. De opname (16 kHz mono, hoogstens 60 s) gaat alleen naar de app zelf.
+- **Spraak van de browser**: `SpeechRecognition` (Chrome stuurt de audio naar Google). Staat uit bij "Alleen lokaal".
+- **Voorlezen**: `speechSynthesis` met de stemmen van de computer.
+- Windows-spraak (Windows.Media.SpeechRecognition) werkt niet: die vraagt een MSIX-pakket en dicteren gaat via de cloud van Microsoft.
+
 ### NEXUS AI met Ollama (alleen lokaal)
 
 In NEXUS AI › Wat NEXUS AI mag zien › **Waar NEXUS AI denkt** kies je **Alleen lokaal (Ollama)**. Dan gaan je vragen, en wat NEXUS AI mag zien, niet meer naar `/api/ai` en Claude, maar naar [Ollama](https://ollama.com) op je eigen computer. Daarvoor heb je geen account of sleutel nodig. Het idee komt van [JARVIS](https://github.com/ankitjha67/JARVIS); de code is eigen.

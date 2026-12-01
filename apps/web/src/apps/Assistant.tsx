@@ -2,6 +2,9 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { AiContextSettings, ApprovalHistory } from '../ai/AiPrivacy'
 import { ConnectedAssistants } from '../oauth/ConnectedAssistants'
 import { LocalAiSettings } from '../ai/LocalAiSettings'
+import { SpeechSettings } from '../ai/SpeechSettings'
+import { speak, speechStore, startListening, stopSpeaking, usableEngine, type Listening } from '../ai/speech'
+import { MicIcon } from './icons'
 import { localAiStore } from '../ai/local'
 import { OwnKeySettings } from '../ai/OwnKeySettings'
 import { assistant, bindTheme } from '../ai/runtime'
@@ -37,6 +40,51 @@ export function Assistant() {
   }, [state.items.length, state.streaming])
 
   const local = useSyncExternalStore(localAiStore.subscribe, localAiStore.getSnapshot).on
+  const speech = useSyncExternalStore(speechStore.subscribe, speechStore.getSnapshot)
+  const { engine } = usableEngine(speech, local)
+  const listening = useRef<Listening | null>(null)
+  const [mic, setMic] = useState<'idle' | 'listening' | 'working'>('idle')
+  const [micError, setMicError] = useState<string | null>(null)
+
+  // Read each finished answer aloud once, when the person chose that.
+  const spoken = useRef<string | null>(null)
+  useEffect(() => {
+    const last = state.items[state.items.length - 1]
+    if (!speech.readAloud || state.busy || last?.kind !== 'assistant' || spoken.current === last.id) return
+    spoken.current = last.id
+    speak(last.text)
+  }, [state.items, state.busy, speech.readAloud])
+  useEffect(() => () => {
+    listening.current?.cancel()
+    stopSpeaking()
+  }, [])
+
+  const toggleMic = async () => {
+    setMicError(null)
+    if (mic === 'listening' && listening.current) {
+      const current = listening.current
+      listening.current = null
+      setMic('working')
+      try {
+        const text = await current.stop()
+        if (text) setDraft((d) => (d.trim() ? `${d.trim()} ${text}` : text))
+        else setMicError('Ik hoorde niets. Probeer opnieuw.')
+      } catch (err) {
+        setMicError(err instanceof Error ? err.message : String(err))
+      } finally {
+        setMic('idle')
+      }
+      return
+    }
+    if (!engine || mic !== 'idle') return
+    stopSpeaking()
+    try {
+      listening.current = await startListening(engine)
+      setMic('listening')
+    } catch (err) {
+      setMicError(err instanceof Error && err.name === 'NotAllowedError' ? 'Geef NEXUS toegang tot je microfoon.' : err instanceof Error ? err.message : String(err))
+    }
+  }
   // With "alleen lokaal" NEXUS AI talks to Ollama on this computer: no account needed.
   const signedIn = local || (sync.status !== 'signed-out' && sync.status !== 'unconfigured')
   const submit = (text: string) => {
@@ -79,6 +127,7 @@ export function Assistant() {
       ) : view === 'privacy' ? (
         <div className="min-h-0 flex-1 space-y-6 overflow-y-auto p-3">
           <LocalAiSettings />
+          <SpeechSettings />
           <AiContextSettings />
           <ConnectedAssistants />
           <section className="space-y-2">
@@ -121,6 +170,11 @@ export function Assistant() {
       {local && (
         <p className="border-t border-nx-border px-3 pt-2 text-xs text-nx-muted">NEXUS AI denkt nu op deze computer, met Ollama. Je vragen gaan niet naar de server.</p>
       )}
+      {(mic !== 'idle' || micError) && (
+        <p role="status" className={`border-t border-nx-border px-3 pt-2 text-xs ${micError ? 'text-nx-danger' : 'text-nx-muted'}`}>
+          {micError ?? (mic === 'listening' ? 'Ik luister… Klik nog eens op de microfoon als je klaar bent.' : 'Even uitschrijven…')}
+        </p>
+      )}
       <form
         className="flex gap-2 border-t border-nx-border p-3"
         onSubmit={(e) => {
@@ -144,6 +198,18 @@ export function Assistant() {
           disabled={!signedIn}
           className="min-h-9 min-w-0 flex-1 resize-none rounded-lg border border-nx-border bg-nx-surface-2 px-3 py-2 outline-none placeholder:text-nx-muted"
         />
+        {engine && (
+          <button
+            type="button"
+            className={`${button} shrink-0 ${mic === 'listening' ? 'border-nx-danger text-nx-danger' : ''}`}
+            aria-label={mic === 'listening' ? 'Stoppen met luisteren' : 'Inspreken'}
+            aria-pressed={mic === 'listening'}
+            disabled={!signedIn || mic === 'working'}
+            onClick={() => void toggleMic()}
+          >
+            <MicIcon className="size-4" aria-hidden="true" />
+          </button>
+        )}
         <button type="submit" className={primaryButton} disabled={!signedIn || state.busy || !draft.trim()}>
           Versturen
         </button>

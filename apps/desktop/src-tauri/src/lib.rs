@@ -8,6 +8,7 @@ mod discord;
 mod session;
 mod shortcut;
 mod signature;
+mod speech;
 mod store;
 mod system;
 mod update;
@@ -39,10 +40,14 @@ pub fn run() {
         .manage(browser::BrowserState::default())
         .manage(discord::DiscordState::default())
         .manage(deeplink::DeepLinkState::default())
+        .manage(speech::SpeechState::default())
         .invoke_handler(tauri::generate_handler![
             update::check_update,
             deeplink::deep_link_take,
             update::install_update,
+            speech::speech_status,
+            speech::speech_download,
+            speech::speech_transcribe,
             web::open_in_browser_command,
             browser::browser_open,
             browser::browser_tabs,
