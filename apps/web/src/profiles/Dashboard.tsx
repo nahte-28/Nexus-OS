@@ -55,6 +55,7 @@ import { useNotes } from '../state/useNotes'
 import { profilesStore, useProfiles } from './store'
 import { AboutMe } from './AboutMe'
 import { CountUp } from '../ui/CountUp'
+import { useSpotlight } from '../ui/spotlight'
 import { useEmptyWidgets } from './emptyWidgets'
 import { PROFILE_ICONS, reasonText } from './ui'
 
@@ -239,7 +240,7 @@ function WidgetTitle({ children, tier }: { children: ReactNode; tier: WidgetTier
 function Card({ children, title }: { children: ReactNode; title?: string }) {
   const tier = useContext(TierContext)
   return (
-    <div className={`${tileClass(tier)} h-full overflow-hidden rounded-xl border p-4`}>
+    <div className={`${tileClass(tier)} nx-spot h-full overflow-hidden rounded-xl border p-4`}>
       {title && (
         <div className="mb-2">
           <WidgetTitle tier={tier}>{title}</WidgetTitle>
@@ -341,6 +342,7 @@ function WidgetGrid({ compact, editing, now, onOpenApp }: { compact: boolean; ed
   const { state, active } = useProfiles()
   const box = useRef<HTMLDivElement>(null)
   const width = useWidth(box)
+  useSpotlight(box)
   const [preview, setPreview] = useState<'pc' | 'gsm'>('pc')
   const [fill, setFill] = useFillGaps()
   const [dragging, setDragging] = useState<WidgetId | null>(null)

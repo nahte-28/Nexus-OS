@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react'
+import { useSpotlight } from '../ui/spotlight'
 import { APP_GROUP, APP_GROUPS, type AppId } from '@nexus/core'
 import { useVisibleApps, type AppDefinition } from '../apps/registry'
 import { favoritesStore, useFavorites } from '../controlcenter/store'
@@ -26,6 +27,7 @@ const GROUP_TITLE = new Map(APP_GROUPS.map((g) => [g.id, g.title]))
 export function StartMenu({ onClose, onOpenApp, onSearch }: Props) {
   const [query, setQuery] = useState('')
   const ref = useRef<HTMLDivElement>(null)
+  useSpotlight(ref)
   const inputRef = useRef<HTMLInputElement>(null)
   const visible = useVisibleApps()
   const q = query.trim().toLowerCase()
@@ -195,7 +197,7 @@ export function StartMenu({ onClose, onOpenApp, onSearch }: Props) {
                           aria-label={`${app.title} (favoriet)`}
                           onClick={() => onOpenApp(app.id)}
                           data-trace="bottom"
-                          className="nx-lift flex w-full flex-col items-center gap-1.5 rounded-lg border border-nx-border bg-nx-surface-2 px-1.5 pt-3 pb-2.5 text-xs font-medium hover:border-nx-accent"
+                          className="nx-lift nx-spot flex w-full flex-col items-center gap-1.5 rounded-lg border border-nx-border bg-nx-surface-2 px-1.5 pt-3 pb-2.5 text-xs font-medium hover:border-nx-accent"
                         >
                           <app.icon aria-hidden className="size-6 text-nx-accent" />
                           <span className="w-full truncate text-center">{app.title}</span>
