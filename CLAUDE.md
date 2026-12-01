@@ -88,8 +88,14 @@ Testing Library, Playwright + axe. `packages/core`: pure TypeScript-logica met t
 - Nieuwe container: eerst `npm ci`. In een Claude-cloudsessie doet `.claude/hooks/session-start.sh` dat
   automatisch (alleen als package.json of package-lock.json veranderde); `.claude/settings.json`
   staat typecheck, tests, build, e2e en gewone git-commando's toe zonder vraag (niet `git push`).
-  `.claude/hooks/guard.mjs` blokkeert schrijven in `changelog.ts` en in geheimbestanden (`.env`,
-  `.env.local`, `nexus-update-key.txt`); `.env.example` mag wel.
+  `.claude/hooks/guard.mjs` blokkeert schrijven in `changelog.ts`, `package-lock.json` (dat doet npm)
+  en in geheimbestanden (`.env`, `.env.local`, `nexus-update-key.txt`); `.env.example` mag wel.
+  `.claude/hooks/sql-check.mjs` draait na elke wijziging aan een migratie, SQL-test, `run.sh` of
+  `SCHEMA_STEPS` dezelfde controle als `npm run sql:check`.
+- `/nieuwe-migratie <naam> <doel>` maakt migratie, test, `run.sh`-regel, `SCHEMA_STEPS`-stap en bundel
+  in één keer. De agent `nexus-pr-check` toetst een branch aan de regels hierboven vóór de PR.
+- `.mcp.json` zet context7 klaar (actuele documentatie van React, Vite, TypeScript, Tailwind);
+  Claude Code vraagt één keer of je hem vertrouwt. In de cloud-sandbox is hij niet bereikbaar.
 - Ponytail (plugin `ponytail@ponytail`, vastgezet op v5.3.3 in `.claude/settings.json`) laat Claude
   eerst bestaande code hergebruiken en minder schrijven, om tokens te sparen. Uitzetten per sessie:
   `/ponytail off`. Kostenstatistieken blijven lokaal (`~/.config/ponytail`); vul geen webhook in.
