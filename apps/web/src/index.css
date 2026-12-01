@@ -240,6 +240,60 @@ h3 {
   border-color: transparent;
   box-shadow: none;
 }
+/*
+ * Stroom langs de rand: komt een venster naar voren, dan loopt er één keer een koperen lichtje rond
+ * de rand, zoals stroom over een printspoor, en daarna is het weer rustig. De ring is een masker op
+ * .nx-beam; het lichtje is een draaiende conic-gradient erin (alleen transform en opacity).
+ */
+.nx-beam {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  padding: 2px;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+  animation: nx-beam-fade 1500ms var(--ease-out) forwards;
+}
+.nx-beam > span {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 250%;
+  aspect-ratio: 1;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg 290deg,
+    color-mix(in srgb, var(--nx-accent) 70%, transparent) 335deg,
+    var(--nx-accent) 357deg,
+    transparent 360deg
+  );
+  transform: translate(-50%, -50%) rotate(0deg);
+  animation: nx-beam-run 1500ms var(--ease-in-out) forwards;
+  will-change: transform;
+}
+@keyframes nx-beam-run {
+  to {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
+}
+@keyframes nx-beam-fade {
+  0%,
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nx-beam {
+    display: none;
+  }
+}
 /* Sluiten: zakt een beetje weg en vervaagt, sneller dan openen. */
 .nx-appwindow[data-leaving='close'] {
   opacity: 0;

@@ -206,6 +206,12 @@ export function Window({ win, focused }: Props) {
         data-from={fromTaskbar ? 'taskbar' : undefined}
         className={`nx-window nx-appwindow absolute flex flex-col overflow-hidden border outline-none ${win.maximized ? 'rounded-none' : 'rounded-xl'}`}
       >
+        {/* Current runs once around the edge when the window comes to the front (see .nx-beam). */}
+        {focused && !win.maximized && !closing && (
+          <span aria-hidden className="nx-beam">
+            <span />
+          </span>
+        )}
         <header
           onPointerDown={startDrag('move')}
           onPointerMove={onPointerMove}
