@@ -84,6 +84,7 @@ export const HELP: Record<AppId, HelpTopic> = {
       'NEXUS AI werkt alleen als je aangemeld bent met een toegelaten account.',
       'Met Wat NEXUS AI mag zien zet je per module uit wat de AI mag lezen of veranderen, en zie je elke goedkeuring terug.',
       'Met Ctrl+Alt+Spatie praat je tegen NEXUS AI: hij opent en luistert meteen. Druk nog eens als je klaar bent, dan stuurt hij je vraag. In de Windows- en Linux-app werkt dat ook vanuit elk ander programma. Zet eerst spraak aan bij Wat NEXUS AI mag zien.',
+      'Dicteren in elke app (Windows-app): druk Ctrl+Alt+D in eender welk programma, je hoort een piepje en praat. Druk nog eens: Whisper schrijft het uit op je eigen pc, laat "euh" weg en NEXUS typt de tekst waar je cursor staat. Je klembord blijft onaangeroerd. Kies daarvoor Whisper bij Spraak.',
       'In de Windows- en Linux-app kan NEXUS AI ook je pc bedienen: programma\'s starten, bestanden zoeken en openen, het volume en je vensters regelen. Zet daarvoor "Je pc" aan bij Wat NEXUS AI mag zien. Programma\'s en scripts openen als bestand doet hij nooit.',
     ],
   },

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { capRecording, parseSpeechSettings, resampleTo16k, speakable, SPEECH_DEFAULTS, toMono, WHISPER_RATE } from './speech'
+import { capRecording, cleanDictation, parseSpeechSettings, resampleTo16k, speakable, SPEECH_DEFAULTS, toMono, WHISPER_RATE } from './speech'
 
 describe('speech settings', () => {
   it('defaults to Whisper without reading aloud, and keeps valid choices', () => {
@@ -34,5 +34,26 @@ describe('speakable', () => {
   it('reads an answer without markdown, links, code or emoji', () => {
     const md = '## Je dag\n- **Linux** om 9u 📚\n- Zie [de Agenda](https://nexus.example/agenda)\n\n```js\nconsole.log(1)\n```\nKlaar `nu`!'
     expect(speakable(md)).toBe('Je dag Linux om 9u Zie de Agenda Klaar nu!')
+  })
+})
+
+describe('cleanDictation', () => {
+  it('drops filler sounds and keeps the sentence', () => {
+    expect(cleanDictation(' euh ik kom, ehm, morgen om negen uur.')).toBe('Ik kom morgen om negen uur.')
+    expect(cleanDictation('dat is uhm goed')).toBe('Dat is goed')
+  })
+
+  it('keeps real words that start like a filler', () => {
+    expect(cleanDictation('een hummus en een ehbo-kit')).toBe('Een hummus en een ehbo-kit')
+    expect(cleanDictation('Hmm dat is een uh hele hum')).toBe('Dat is een hele hum')
+  })
+
+  it("removes Whisper's notes and makes one line", () => {
+    expect(cleanDictation('[muziek] hallo\nwereld (gelach)')).toBe('Hallo wereld')
+  })
+
+  it('is empty when nothing was said', () => {
+    expect(cleanDictation('  [stilte] euh ')).toBe('')
+    expect(cleanDictation('...')).toBe('')
   })
 })

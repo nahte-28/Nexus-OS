@@ -4,6 +4,7 @@ use tauri::{AppHandle, Manager, WindowEvent};
 
 mod browser;
 mod deeplink;
+mod dictate;
 mod discord;
 mod jarvis;
 mod pc;
@@ -59,6 +60,7 @@ pub fn run() {
             speech::speech_status,
             speech::speech_download,
             speech::speech_transcribe,
+            dictate::dictate_type,
             web::open_in_browser_command,
             browser::browser_open,
             browser::browser_tabs,
@@ -102,7 +104,7 @@ pub fn run() {
             discord::discord_clear
         ])
         .setup(|app| {
-            // From any program: Ctrl+Shift+Space Snelle notitie, Ctrl+Alt+Space NEXUS AI by voice.
+            // From any program: Ctrl+Shift+Space Snelle notitie, Ctrl+Alt+Space NEXUS AI by voice, Ctrl+Alt+D dictate.
             #[cfg(desktop)]
             shortcut::setup(app, show_main)?;
             // nexus:// links from a browser, a shortcut or another program.
