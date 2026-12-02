@@ -1,6 +1,7 @@
-import { appointmentsOf, nextOccurrence, openDeadlines, parseAppointment, repeatLabel, parseDeadline, parseReminder, REPEAT_LABELS, TARGET_LABELS, PLAN_TASK_MAX_MINUTES, type Note, type TaskToPlan, type ThemeId } from '@nexus/core'
+import { appointmentsOf, matchApps, nextOccurrence, openProblem, parseVolume, PC_FOLDERS, PC_WINDOW_ACTIONS, pickApp, pickWindow, type PcFolder, type PcWindowAction, openDeadlines, parseAppointment, repeatLabel, parseDeadline, parseReminder, REPEAT_LABELS, TARGET_LABELS, PLAN_TASK_MAX_MINUTES, type Note, type TaskToPlan, type ThemeId } from '@nexus/core'
 import { phonesOf, type ConnectEngine } from '../connect/engine'
 import type { LifeStore } from '../life/store'
+import type { PcApi } from '../platform/pc'
 import type { RemindersStore } from '../reminders/store'
 
 /** What the assistant's actions may touch. Passed in, so tests can use fakes. */
@@ -13,6 +14,8 @@ export interface ToolContext {
   now(): number
   /** Inplannen: finds free time for a task and puts the blocks in the Agenda. */
   planTask?(task: TaskToPlan): Promise<{ blocks: Array<{ start: number; end: number }>; short: Array<{ minutes: number }> }>
+  /** The computer, in the desktop app only (pc bedienen). */
+  pc?: PcApi | null
 }
 
 export interface ToolSpec {
@@ -25,6 +28,8 @@ export interface ToolSpec {
   /** An error text when the input cannot be run, else null. */
   validate(input: Record<string, unknown>, ctx: ToolContext): string | null
   run(input: Record<string, unknown>, ctx: ToolContext): Promise<string>
+  /** False when this device cannot do the action at all; it is then not offered to NEXUS AI. */
+  available?(ctx: ToolContext): boolean
 }
 
 const MAX_NOTE_RESULTS = 10
@@ -37,6 +42,14 @@ function str(value: unknown): string | undefined {
 function when(at: number): string {
   return new Date(at).toLocaleString('nl-BE', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })
 }
+
+function fileName(path: string): string {
+  return path.split(/[\\/]/).filter(Boolean).pop() ?? path
+}
+
+const onPc = (ctx: ToolContext) => Boolean(ctx.pc)
+const withWindows = (ctx: ToolContext) => Boolean(ctx.pc?.windows)
+const NO_PC = 'Dit kan alleen in de Windows- of Linux-app van NEXUS.'
 
 function phones(ctx: ToolContext) {
   return phonesOf(ctx.connect.getSnapshot())
@@ -259,6 +272,141 @@ export const TOOL_SPECS: Record<string, ToolSpec> = {
     run: async (input, ctx) => {
       ctx.setTheme(input.theme as ThemeId)
       return `Thema is nu ${input.theme === 'pulse' ? 'Pulse' : 'Focus'}.`
+    },
+  },
+
+  pc_find_apps: {
+    label: "Programma's zoeken",
+    readOnly: true,
+    available: onPc,
+    describe: (input) => `Programma's op deze pc zoeken met "${str(input.query) ?? ''}".`,
+    validate: (input, ctx) => (!ctx.pc ? NO_PC : typeof input.query !== 'string' || !input.query.trim() ? 'query is verplicht.' : null),
+    run: async (input, ctx) => {
+      const found = matchApps(await ctx.pc!.apps(), str(input.query)!).slice(0, 20)
+      return found.length ? JSON.stringify(found.map((a) => a.name)) : 'Geen programma gevonden met die naam.'
+    },
+  },
+
+  pc_open_app: {
+    label: 'Programma starten',
+    readOnly: false,
+    available: onPc,
+    describe: (input) => `"${str(input.name) ?? ''}" starten op deze pc.`,
+    validate: (input, ctx) => (!ctx.pc ? NO_PC : typeof input.name !== 'string' || !input.name.trim() ? 'name is verplicht.' : null),
+    run: async (input, ctx) => {
+      const pick = pickApp(await ctx.pc!.apps(), str(input.name)!)
+      if ('app' in pick) {
+        await ctx.pc!.openApp(pick.app.id)
+        return `"${pick.app.name}" gestart.`
+      }
+      if (pick.options.length === 0) return 'Geen programma met die naam in het Startmenu. Er is niets gestart.'
+      return `Er is niets gestart: meerdere programma's passen (${pick.options.map((a) => a.name).join(', ')}). Vraag welk de gebruiker bedoelt.`
+    },
+  },
+
+  pc_search_files: {
+    label: 'Bestanden zoeken',
+    readOnly: true,
+    available: onPc,
+    describe: (input) => {
+      const folder = PC_FOLDERS[(str(input.folder) ?? 'home') as PcFolder] ?? PC_FOLDERS.home
+      return `In ${folder} zoeken naar bestanden met "${str(input.query) ?? ''}" in de naam.`
+    },
+    validate: (input, ctx) =>
+      !ctx.pc
+        ? NO_PC
+        : typeof input.query !== 'string' || !input.query.trim()
+          ? 'query is verplicht.'
+          : input.folder !== undefined && !(typeof input.folder === 'string' && input.folder in PC_FOLDERS)
+            ? `folder moet een van ${Object.keys(PC_FOLDERS).join(', ')} zijn.`
+            : null,
+    run: async (input, ctx) => {
+      const found = await ctx.pc!.searchFiles(str(input.query)!.trim(), str(input.folder))
+      if (found.hits.length === 0) return found.complete ? 'Geen bestanden gevonden met die naam.' : 'Niets gevonden in de tijd die er was; probeer een kleinere map of andere woorden.'
+      const hits = found.hits.map((h) => ({
+        path: h.path,
+        type: h.folder ? 'map' : 'bestand',
+        size: h.folder ? undefined : h.size,
+        modified: h.modified ? new Date(h.modified).toISOString() : undefined,
+      }))
+      return JSON.stringify({ hits, complete: found.complete })
+    },
+  },
+
+  pc_open_file: {
+    label: 'Bestand openen',
+    readOnly: false,
+    available: onPc,
+    describe: (input) => `"${fileName(str(input.path) ?? '')}" openen met het standaardprogramma (${str(input.path) ?? ''}).`,
+    validate: (input, ctx) => (!ctx.pc ? NO_PC : typeof input.path !== 'string' ? 'path moet tekst zijn.' : openProblem(input.path)),
+    run: async (input, ctx) => `Geopend: ${await ctx.pc!.openFile(str(input.path)!)}.`,
+  },
+
+  pc_volume: {
+    label: 'Volume regelen',
+    readOnly: false,
+    available: onPc,
+    describe: (input) => {
+      const change = parseVolume(input)
+      if (typeof change === 'string') return 'Het volume regelen.'
+      const parts = [
+        change.percent !== undefined ? `het volume op ${change.percent}% zetten` : '',
+        change.muted === true ? 'het geluid dempen' : change.muted === false ? 'het geluid weer aanzetten' : '',
+      ].filter(Boolean)
+      return parts.length ? `${parts.join(' en ').replace(/^./, (c) => c.toUpperCase())}.` : 'Het huidige volume bekijken.'
+    },
+    validate: (input, ctx) => {
+      if (!ctx.pc) return NO_PC
+      const change = parseVolume(input)
+      return typeof change === 'string' ? change : null
+    },
+    run: async (input, ctx) => {
+      const now = await ctx.pc!.volume(parseVolume(input) as { percent?: number; muted?: boolean })
+      return `Volume ${now.percent}%${now.muted ? ', gedempt' : ''}.`
+    },
+  },
+
+  pc_list_windows: {
+    label: 'Vensters bekijken',
+    readOnly: true,
+    available: withWindows,
+    describe: () => 'De titels van je open vensters bekijken.',
+    validate: (_input, ctx) => (!ctx.pc ? NO_PC : !ctx.pc.windows ? 'Vensters regelen kan voorlopig alleen op Windows.' : null),
+    run: async (_input, ctx) => {
+      const list = await ctx.pc!.listWindows()
+      return list.length ? JSON.stringify(list.map((w) => w.title)) : 'Er zijn geen open vensters.'
+    },
+  },
+
+  pc_window: {
+    label: 'Venster regelen',
+    readOnly: false,
+    available: withWindows,
+    describe: (input) => {
+      const action = PC_WINDOW_ACTIONS[str(input.action) as PcWindowAction] ?? 'regelen'
+      const extra = input.action === 'close' ? ' Het programma vraagt zelf of je wilt bewaren.' : ''
+      return `Het venster "${str(input.title) ?? ''}" ${action}.${extra}`
+    },
+    validate: (input, ctx) =>
+      !ctx.pc
+        ? NO_PC
+        : !ctx.pc.windows
+          ? 'Vensters regelen kan voorlopig alleen op Windows.'
+          : typeof input.title !== 'string' || !input.title.trim()
+            ? 'title is verplicht.'
+            : typeof input.action !== 'string' || !(input.action in PC_WINDOW_ACTIONS)
+              ? `action moet een van ${Object.keys(PC_WINDOW_ACTIONS).join(', ')} zijn.`
+              : null,
+    run: async (input, ctx) => {
+      const pick = pickWindow(await ctx.pc!.listWindows(), str(input.title)!)
+      if (!('window' in pick)) {
+        return pick.options.length
+          ? `Er is niets gebeurd: meerdere vensters passen (${pick.options.map((w) => w.title).join(' | ')}). Vraag welk de gebruiker bedoelt.`
+          : 'Geen open venster met die titel. Er is niets gebeurd.'
+      }
+      const action = str(input.action) as PcWindowAction
+      await ctx.pc!.window(pick.window.id, action)
+      return `Venster "${pick.window.title}": ${PC_WINDOW_ACTIONS[action]}.`
     },
   },
 }

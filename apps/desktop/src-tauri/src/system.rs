@@ -16,7 +16,7 @@ fn allowed(webview: &Webview) -> Result<(), String> {
 }
 
 /// Runs a tool with English output (the parsers below read that) and returns what it printed.
-async fn run(program: &str, args: &[&str]) -> Result<String, String> {
+pub(crate) async fn run(program: &str, args: &[&str]) -> Result<String, String> {
     let name = program.to_string();
     let owned: Vec<String> = args.iter().map(|a| a.to_string()).collect();
     let output = tauri::async_runtime::spawn_blocking(move || {
@@ -214,6 +214,11 @@ fn parse_volume(text: &str) -> Option<Volume> {
     let number = rest.split_whitespace().next()?;
     let value: f32 = number.parse().ok()?;
     Some(Volume { percent: (value * 100.0).round() as u16, muted: rest.contains("[MUTED]") })
+}
+
+/// The volume as (percent, muted), for pc.rs.
+pub(crate) fn read_volume(text: &str) -> Option<(u16, bool)> {
+    parse_volume(text).map(|v| (v.percent, v.muted))
 }
 
 #[derive(Serialize, Debug, PartialEq)]

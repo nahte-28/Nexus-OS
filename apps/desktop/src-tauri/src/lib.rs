@@ -6,6 +6,7 @@ mod browser;
 mod deeplink;
 mod discord;
 mod jarvis;
+mod pc;
 mod session;
 mod shortcut;
 mod signature;
@@ -47,6 +48,13 @@ pub fn run() {
             deeplink::deep_link_take,
             jarvis::jarvis_state,
             jarvis::jarvis_start,
+            pc::pc_apps,
+            pc::pc_app_open,
+            pc::pc_search_files,
+            pc::pc_open_file,
+            pc::pc_volume,
+            pc::pc_windows,
+            pc::pc_window,
             update::install_update,
             speech::speech_status,
             speech::speech_download,

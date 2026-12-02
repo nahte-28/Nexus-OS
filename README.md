@@ -148,6 +148,15 @@ Microfoon naast Versturen, en "Antwoorden voorlezen" in NEXUS AI › Wat NEXUS A
 - **Voorlezen**: `speechSynthesis` met de stemmen van de computer.
 - Windows-spraak (Windows.Media.SpeechRecognition) werkt niet: die vraagt een MSIX-pakket en dicteren gaat via de cloud van Microsoft.
 
+### Pc bedienen met NEXUS AI
+
+Module **Je pc** in NEXUS AI › Wat NEXUS AI mag zien (standaard uit). Alleen in de Windows- en Linux-app; in de browser worden de acties niet aangeboden. Elke actie vraagt toestemming, zoals de andere acties van NEXUS AI.
+
+- `pc_open_app` / `pc_find_apps`: programma's uit het Startmenu (`.lnk` in ProgramData en AppData) of, op Linux, de Linux-apps uit `session.rs`. Alleen een snelkoppeling die de app zelf vond, start (via `explorer.exe`).
+- `pc_search_files` / `pc_open_file`: zoekt op naam in de gebruikersmap (hoogstens 4 s, 30 resultaten, zonder verborgen mappen, `AppData` of `node_modules`, zonder links te volgen). Openen kan alleen binnen de gebruikersmap en nooit voor bestanden die code starten (`.exe`, `.bat`, `.ps1`, `.lnk`, …): `packages/core/src/pc.ts` en `apps/desktop/src-tauri/src/pc.rs` controleren dat allebei.
+- `pc_volume`: Windows via Core Audio (crate `windows`), Linux via `wpctl`.
+- `pc_list_windows` / `pc_window`: alleen Windows. Naar voren halen, minimaliseren, maximaliseren, terugzetten of sluiten (`WM_CLOSE`, zoals het kruisje).
+
 ### NEXUS AI met Ollama (alleen lokaal)
 
 In NEXUS AI › Wat NEXUS AI mag zien › **Waar NEXUS AI denkt** kies je **Alleen lokaal (Ollama)**. Dan gaan je vragen, en wat NEXUS AI mag zien, niet meer naar `/api/ai` en Claude, maar naar [Ollama](https://ollama.com) op je eigen computer. Daarvoor heb je geen account of sleutel nodig. Het idee komt van [JARVIS](https://github.com/ankitjha67/JARVIS); de code is eigen.

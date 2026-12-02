@@ -251,7 +251,8 @@ export class AssistantSession {
           else if (event.type === 'done') done = event.message
           else error = event.message
         },
-        allowedTools(this.access.context()),
+        // Actions this device cannot do (the pc in the browser) are not offered at all.
+        allowedTools(this.access.context()).filter((name) => TOOL_SPECS[name]?.available?.(this.context()) ?? true),
       )
     } catch (err) {
       error = err instanceof Error ? err.message : 'NEXUS AI is niet bereikbaar.'

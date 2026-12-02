@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import { addApproval, fullAiContext, parseAiContext, parseApprovals, type AiContext, type AiModule, type ApprovalEntry } from '@nexus/core'
+import { addApproval, defaultAiContext, parseAiContext, parseApprovals, type AiContext, type AiModule, type ApprovalEntry } from '@nexus/core'
 import { readStorage, writeStorage } from '../state/storage'
 
 const CONTEXT_KEY = 'nexus.ai.context'
@@ -20,7 +20,7 @@ export class AiContextStore {
   private listeners = new Set<() => void>()
 
   constructor(private persist = true) {
-    this.state = persist ? read(CONTEXT_KEY, parseAiContext, fullAiContext()) : fullAiContext()
+    this.state = persist ? read(CONTEXT_KEY, parseAiContext, defaultAiContext()) : defaultAiContext()
   }
 
   subscribe = (listener: () => void): (() => void) => {

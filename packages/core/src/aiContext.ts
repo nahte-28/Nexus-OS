@@ -4,7 +4,7 @@
  * device and leaves out what is switched off before anything goes to the server.
  */
 
-export type AiModule = 'notes' | 'agenda' | 'reminders' | 'habits' | 'grades' | 'focus' | 'finance' | 'devices' | 'appearance'
+export type AiModule = 'notes' | 'agenda' | 'reminders' | 'habits' | 'grades' | 'focus' | 'finance' | 'devices' | 'appearance' | 'computer'
 
 export interface AiModuleInfo {
   id: AiModule
@@ -70,6 +70,12 @@ export const AI_MODULES: AiModuleInfo[] = [
     description: 'Het thema van NEXUS wisselen.',
     tools: ['set_theme'],
   },
+  {
+    id: 'computer',
+    title: 'Je pc',
+    description: "Programma's openen, bestanden zoeken en openen, het volume en je vensters regelen. Alleen in de Windows- en Linux-app.",
+    tools: ['pc_find_apps', 'pc_open_app', 'pc_search_files', 'pc_open_file', 'pc_volume', 'pc_list_windows', 'pc_window'],
+  },
 ]
 
 export const AI_MODULE_IDS = AI_MODULES.map((m) => m.id)
@@ -79,8 +85,18 @@ export type AiContext = Record<AiModule, boolean>
 /** Everything on: how NEXUS AI worked before Intelligence 2.0. */
 export const fullAiContext = (): AiContext => Object.fromEntries(AI_MODULE_IDS.map((id) => [id, true])) as AiContext
 
-export function parseAiContext(raw: unknown): AiContext {
+/** Modules that start switched off: they give NEXUS AI real power over the computer. */
+export const AI_MODULES_OFF_BY_DEFAULT: AiModule[] = ['computer']
+
+/** What a new device starts with: everything on, except the modules above. */
+export const defaultAiContext = (): AiContext => {
   const out = fullAiContext()
+  for (const id of AI_MODULES_OFF_BY_DEFAULT) out[id] = false
+  return out
+}
+
+export function parseAiContext(raw: unknown): AiContext {
+  const out = defaultAiContext()
   if (typeof raw !== 'object' || raw === null) return out
   for (const id of AI_MODULE_IDS) {
     const v = (raw as Record<string, unknown>)[id]
