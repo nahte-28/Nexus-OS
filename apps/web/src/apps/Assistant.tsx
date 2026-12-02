@@ -5,7 +5,7 @@ import { LocalAiSettings } from '../ai/LocalAiSettings'
 import { SpeechSettings } from '../ai/SpeechSettings'
 import { speak, speechStore, startListening, stopSpeaking, usableEngine, type Listening } from '../ai/speech'
 import { MicIcon } from './icons'
-import { voiceRequests } from '../ai/voiceShortcut'
+import { voiceBusy, voiceRequests } from '../ai/voiceShortcut'
 import { localAiStore } from '../ai/local'
 import { OwnKeySettings } from '../ai/OwnKeySettings'
 import { assistant, bindTheme } from '../ai/runtime'
@@ -60,11 +60,12 @@ export function Assistant() {
     stopSpeaking()
   }, [])
 
-  // [send]: after listening, send what was said right away (Ctrl+Alt+Space).
-  const toggleMic = async (send = false) => {
-    setMicError(null)
-    if (mic === 'listening' && listening.current) {
+  // Stops listening and writes out what was said; [send] sends it right away.
+  const finish = useRef<(send: boolean) => Promise<void>>(async () => {})
+  useEffect(() => {
+    finish.current = async (send: boolean) => {
       const current = listening.current
+      if (!current) return
       listening.current = null
       setMic('working')
       try {
@@ -77,13 +78,28 @@ export function Assistant() {
       } finally {
         setMic('idle')
       }
-      return
     }
+  })
+  // "Hey NEXUS" lets go of the microphone while NEXUS AI listens.
+  useEffect(() => {
+    voiceBusy.set(mic !== 'idle')
+  }, [mic])
+  useEffect(() => () => voiceBusy.set(false), [])
+
+  // [send]: after listening, send what was said right away (Ctrl+Alt+Space, "Hey NEXUS").
+  const toggleMic = async (send = false) => {
+    setMicError(null)
+    if (mic === 'listening' && listening.current) return finish.current(send)
     if (!engine || mic !== 'idle') return
     stopSpeaking()
     try {
-      listening.current = await startListening(engine)
+      // By voice (shortcut or "Hey NEXUS"): stop by itself when you stop talking, then send.
+      const current = await startListening(engine, { untilSilence: send })
+      listening.current = current
       setMic('listening')
+      void current.ended?.then(() => {
+        if (listening.current === current) void finish.current(true)
+      })
     } catch (err) {
       setMicError(err instanceof Error && err.name === 'NotAllowedError' ? 'Geef NEXUS toegang tot je microfoon.' : err instanceof Error ? err.message : String(err))
     }

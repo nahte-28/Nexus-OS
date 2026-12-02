@@ -136,4 +136,37 @@ describe('Assistant', () => {
     vi.unstubAllGlobals()
     speechStore.set({ engine: 'whisper' })
   })
+  it('by voice it stops by itself when you stop talking, and sends', async () => {
+    class Recognition {
+      lang = ''
+      continuous = true
+      interimResults = false
+      onresult: ((e: unknown) => void) | null = null
+      onerror = null
+      onend: (() => void) | null = null
+      start() {
+        // Like Chrome without continuous: ends after one sentence.
+        expect(this.continuous).toBe(false)
+        setTimeout(() => {
+          this.onresult?.({ results: [Object.assign([{ transcript: 'hoe laat is het' }], { isFinal: true })] })
+          this.onend?.()
+        }, 20)
+      }
+      stop() {}
+    }
+    const { speechStore } = await import('../ai/speech')
+    const { requestVoice, voiceBusy } = await import('../ai/voiceShortcut')
+    speechStore.set({ engine: 'browser' })
+    vi.stubGlobal('webkitSpeechRecognition', Recognition)
+    requestVoice()
+    render(
+      <ThemeProvider>
+        <Assistant />
+      </ThemeProvider>,
+    )
+    expect(await screen.findByText('hoe laat is het')).toBeTruthy()
+    await waitFor(() => expect(voiceBusy.getSnapshot()).toBe(false))
+    vi.unstubAllGlobals()
+    speechStore.set({ engine: 'whisper' })
+  })
 })

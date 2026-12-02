@@ -14,6 +14,7 @@ import { QuickCaptureHost, useCaptureShortcut } from '../capture/QuickCaptureHos
 import { Tour } from '../onboarding/Tour'
 import { useVoiceShortcut } from '../ai/voiceShortcut'
 import { useDictation } from '../ai/dictation'
+import { useWakeWord } from '../ai/wake'
 import { useSearchShortcut } from '../search/SearchButton'
 import { Taskbar, TASKBAR_HEIGHT } from './Taskbar'
 import { Window } from './Window'
@@ -41,6 +42,7 @@ export function Desktop() {
   useCaptureShortcut()
   useVoiceShortcut()
   useDictation()
+  useWakeWord()
 
   const openApp = useCallback(
     (appId: AppId) => {

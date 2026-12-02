@@ -2,6 +2,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react'
 import { isDesktopApp, desktopAppName } from '../platform/desktop'
 import { localAiStore } from './local'
 import { speak, speechStore, usableEngine, whisper } from './speech'
+import { WAKE_MODEL_MB, wakeStore } from './wake'
 
 const small = 'rounded-md border border-nx-border px-2 py-1 text-xs hover:bg-nx-surface-2 disabled:opacity-50'
 
@@ -13,6 +14,7 @@ export function SpeechSettings() {
   const [progress, setProgress] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const { engine, why } = usableEngine(settings, localOnly)
+  const wake = useSyncExternalStore(wakeStore.subscribe, wakeStore.getSnapshot)
 
   useEffect(() => {
     if (!isDesktopApp) return
@@ -89,6 +91,20 @@ export function SpeechSettings() {
           Stem testen
         </button>
       )}
+
+      <label className="flex items-start gap-2">
+        <input type="checkbox" checked={wake.enabled} disabled={!engine} onChange={(e) => wakeStore.setEnabled(e.target.checked)} className="mt-1 accent-[var(--nx-accent)]" />
+        <span>
+          <span className="font-medium">"Hey NEXUS" zeggen</span>
+          <span className="block text-xs text-nx-muted">
+            Zeg "Hey NEXUS" en NEXUS AI luistert. Werkt alleen zolang NEXUS open en zichtbaar is (op je gsm: scherm aan, NEXUS vooraan). Een klein spraakmodel op dit
+            toestel luistert alleen naar die twee woorden; er gaat geen geluid weg. Eenmalig {WAKE_MODEL_MB} MB downloaden, en het kost wat batterij.
+          </span>
+        </span>
+      </label>
+      {wake.enabled && wake.status === 'loading' && <p className="text-xs text-nx-muted">"Hey NEXUS" start op. De eerste keer duurt dat even (downloaden).</p>}
+      {wake.enabled && wake.status === 'listening' && <p className="text-xs text-nx-success">Luistert naar "Hey NEXUS".</p>}
+      {wake.enabled && wake.status === 'error' && <p className="text-xs text-nx-danger">{wake.error}</p>}
     </section>
   )
 }

@@ -93,3 +93,28 @@ export function cleanDictation(text: string): string {
   out = out.charAt(0).toUpperCase() + out.slice(1)
   return out
 }
+
+/**
+ * "Hey NEXUS": what the small on-device model (grammar "hey nexus" or unknown) heard. Only the two
+ * words together count, so "[unk] nexus" or "hey" alone do not wake NEXUS.
+ */
+export function isWakePhrase(heard: string): boolean {
+  return /(^|\s)hey nexus(\s|$)/.test(heard.toLowerCase())
+}
+
+/**
+ * End of a spoken question from loudness alone: true once someone spoke and then was quiet for
+ * [quietMs], when nobody spoke within [waitMs], or after [maxMs] in total. [levels] are RMS values
+ * with the time they were measured, oldest first.
+ */
+export function speechEnded(
+  levels: { at: number; rms: number }[],
+  now: number,
+  opts: { start: number; threshold?: number; quietMs?: number; waitMs?: number; maxMs?: number },
+): boolean {
+  const { start, threshold = 0.02, quietMs = 1300, waitMs = 7000, maxMs = 20000 } = opts
+  if (now - start >= maxMs) return true
+  const loud = levels.filter((l) => l.rms >= threshold)
+  if (loud.length === 0) return now - start >= waitMs
+  return now - loud[loud.length - 1].at >= quietMs
+}
