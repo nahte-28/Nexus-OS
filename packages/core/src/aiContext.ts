@@ -4,7 +4,7 @@
  * device and leaves out what is switched off before anything goes to the server.
  */
 
-export type AiModule = 'notes' | 'agenda' | 'reminders' | 'habits' | 'grades' | 'focus' | 'finance' | 'devices' | 'appearance' | 'computer'
+export type AiModule = 'notes' | 'agenda' | 'reminders' | 'habits' | 'grades' | 'focus' | 'finance' | 'devices' | 'appearance' | 'apps' | 'computer'
 
 export interface AiModuleInfo {
   id: AiModule
@@ -71,10 +71,16 @@ export const AI_MODULES: AiModuleInfo[] = [
     tools: ['set_theme'],
   },
   {
+    id: 'apps',
+    title: 'NEXUS-apps openen',
+    description: 'Een app van NEXUS openen in een venster, bv. je Agenda. NEXUS AI ziet daarbij niets van de inhoud.',
+    tools: ['open_nexus_app'],
+  },
+  {
     id: 'computer',
     title: 'Je pc',
     description: "Programma's openen, bestanden zoeken en openen, het volume en je vensters regelen. Alleen in de Windows- en Linux-app.",
-    tools: ['pc_find_apps', 'pc_open_app', 'pc_search_files', 'pc_open_file', 'pc_volume', 'pc_list_windows', 'pc_window'],
+    tools: ['pc_start_jarvis', 'pc_find_apps', 'pc_open_app', 'pc_search_files', 'pc_open_file', 'pc_volume', 'pc_list_windows', 'pc_window'],
   },
 ]
 

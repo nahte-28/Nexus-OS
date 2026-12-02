@@ -3,7 +3,7 @@ import { appOn, featureOn, profileApps, type AppId, type FeatureId } from '@nexu
 import { useDeveloperMode } from '../devtools/log'
 import { isLinuxApp, openWebApp } from '../platform/desktop'
 import { useFlowStudioEnabled } from '../flows/store'
-import { useAppSwitches, useFeatureSwitches } from '../features/store'
+import { isAppOn, isFeatureOn, useAppSwitches, useFeatureSwitches } from '../features/store'
 import { useIsAdmin } from '../admin/flag'
 import { profilesStore, useProfiles } from '../profiles/store'
 import { AccountIcon, AlarmIcon, BellIcon, BookIcon, CalendarIcon, FolderIcon, CodeIcon, GradesIcon, HabitIcon,
@@ -182,6 +182,13 @@ export function getApp(id: AppId): AppDefinition {
  * The apps to show in menus, the sidebar and grids, in the active profile's order. Developer tools
  * show in developer mode or the Developer profile.
  */
+/** The apps NEXUS AI may open: switched on, for everyone (no admin, developer or beta apps). */
+export function openableApps(): Array<{ id: AppId; title: string }> {
+  return APPS.filter(
+    (a) => !a.admin && !a.developer && !a.beta && (!a.linux || isLinuxApp) && (a.feature ? isFeatureOn(a.feature) : isAppOn(a.id)),
+  ).map((a) => ({ id: a.id, title: a.title }))
+}
+
 export function useVisibleApps(): AppDefinition[] {
   const developerMode = useDeveloperMode()
   const admin = useIsAdmin()

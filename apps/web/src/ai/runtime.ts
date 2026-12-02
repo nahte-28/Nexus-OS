@@ -3,7 +3,12 @@ import { defaultEngine } from '../connect/ConnectContext'
 import { proposeTaskPlan, saveTaskPlan } from '../life/autoPlan'
 import { lifeStore } from '../life/store'
 import { apiBase } from '../platform/desktop'
+import { jarvis } from '../platform/jarvis'
 import { pc } from '../platform/pc'
+import { openableApps } from '../apps/registry'
+import { openApp } from '../shell/openApp'
+import { readStorage } from '../state/storage'
+import type { AppId } from '@nexus/core'
 import { remindersStore } from '../reminders/store'
 import { notesStore } from '../state/notesStore'
 import { loadSupabase } from '../sync/config'
@@ -31,6 +36,8 @@ export const assistant = new AssistantSession(
     setTheme: (theme) => applyTheme(theme),
     now: Date.now,
     pc,
+    nexusApps: { list: openableApps, open: (id) => openApp(id as AppId) },
+    jarvis: jarvis.available ? { folder: () => readStorage('nexus.jarvis')?.trim() || null, start: jarvis.start } : undefined,
     planTask: async (task) => {
       const plan = proposeTaskPlan(task)
       await saveTaskPlan(task.title, plan)

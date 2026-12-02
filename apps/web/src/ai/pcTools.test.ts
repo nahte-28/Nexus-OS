@@ -104,3 +104,33 @@ describe('offering pc actions', () => {
     expect(await toolsSent(fakePc(true))).toContain('pc_window')
   })
 })
+
+describe('opening NEXUS apps and JARVIS', () => {
+  const apps = [
+    { id: 'agenda', title: 'Agenda' },
+    { id: 'notes', title: 'Notities' },
+    { id: 'jarvis', title: 'JARVIS' },
+  ]
+
+  it('opens the NEXUS app the person names, instead of reading its content', async () => {
+    const opened: string[] = []
+    const ctx = { nexusApps: { list: () => apps, open: (id: string) => (opened.push(id), true) } } as unknown as ToolContext
+    expect(TOOL_SPECS.open_nexus_app.describe({ name: 'agenda' })).toBe('De NEXUS-app "agenda" openen.')
+    expect(await TOOL_SPECS.open_nexus_app.run({ name: 'mijn agenda' }, ctx)).toBe('Agenda geopend.')
+    expect(await TOOL_SPECS.open_nexus_app.run({ name: 'agenda' }, ctx)).toBe('Agenda geopend.')
+    expect(await TOOL_SPECS.open_nexus_app.run({ name: 'notities' }, ctx)).toBe('Notities geopend.')
+    expect(await TOOL_SPECS.open_nexus_app.run({ name: 'spotify' }, ctx)).toMatch(/Beschikbaar: Agenda, Notities, JARVIS/)
+    expect(opened).toEqual(['agenda', 'agenda', 'notes'])
+  })
+
+  it('starts JARVIS from the chosen folder, and says where to choose one', async () => {
+    const started: string[] = []
+    const jarvis = (folder: string | null) => ({ folder: () => folder, start: async (f: string) => void started.push(f) })
+    const ctx = { pc: fakePc(), jarvis: jarvis('C:\\Users\\e\\JARVIS') } as unknown as ToolContext
+    expect(TOOL_SPECS.pc_start_jarvis.validate({}, ctx)).toBeNull()
+    expect(await TOOL_SPECS.pc_start_jarvis.run({}, ctx)).toMatch(/JARVIS wordt gestart/)
+    expect(started).toEqual(['C:\\Users\\e\\JARVIS'])
+    expect(TOOL_SPECS.pc_start_jarvis.validate({}, { pc: fakePc(), jarvis: jarvis(null) } as unknown as ToolContext)).toMatch(/JARVIS-app/)
+    expect(TOOL_SPECS.pc_start_jarvis.available!({ pc: null } as unknown as ToolContext)).toBe(false)
+  })
+})
