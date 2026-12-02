@@ -76,6 +76,8 @@ export default defineConfig(({ mode }) => ({
         // The download page is its own page, also for people without NEXUS.
         navigateFallbackDenylist: [/^\/download/],
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        // "Hey NEXUS" (ai/wake.ts) loads its speech worker only when it is switched on.
+        globIgnores: ['**/vosk.worker*.js'],
         // Shows web-push notifications, also when NEXUS is closed (see public/push-sw.js).
         importScripts: ['push-sw.js'],
         // The very first install takes over the open page at once, so it works offline right away.

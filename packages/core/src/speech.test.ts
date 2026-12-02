@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { capRecording, cleanDictation, parseSpeechSettings, resampleTo16k, speakable, SPEECH_DEFAULTS, toMono, WHISPER_RATE } from './speech'
+import { capRecording, cleanDictation, isWakePhrase, speechEnded, parseSpeechSettings, resampleTo16k, speakable, SPEECH_DEFAULTS, toMono, WHISPER_RATE } from './speech'
 
 describe('speech settings', () => {
   it('defaults to Whisper without reading aloud, and keeps valid choices', () => {
@@ -55,5 +55,29 @@ describe('cleanDictation', () => {
   it('is empty when nothing was said', () => {
     expect(cleanDictation('  [stilte] euh ')).toBe('')
     expect(cleanDictation('...')).toBe('')
+  })
+})
+
+describe('Hey NEXUS', () => {
+  it('wakes only on both words together', () => {
+    expect(isWakePhrase('hey nexus')).toBe(true)
+    expect(isWakePhrase('[unk] hey nexus [unk]')).toBe(true)
+    expect(isWakePhrase('[unk] nexus')).toBe(false)
+    expect(isWakePhrase('hey')).toBe(false)
+    expect(isWakePhrase('hey nexusx')).toBe(false)
+  })
+
+  it('ends a question after a quiet moment, or when nobody speaks', () => {
+    const start = 0
+    const spoke = [
+      { at: 500, rms: 0.1 },
+      { at: 1500, rms: 0.08 },
+      { at: 2000, rms: 0.001 },
+    ]
+    expect(speechEnded(spoke, 2000, { start })).toBe(false)
+    expect(speechEnded(spoke, 2900, { start })).toBe(true)
+    expect(speechEnded([{ at: 100, rms: 0.001 }], 3000, { start })).toBe(false)
+    expect(speechEnded([{ at: 100, rms: 0.001 }], 7000, { start })).toBe(true)
+    expect(speechEnded([{ at: 19_900, rms: 0.2 }], 20_000, { start })).toBe(true)
   })
 })

@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { WakeBadge } from '../ai/WakeBadge'
 import type { AppId } from '@nexus/core'
 import { getApp } from '../apps/registry'
 import { BellIcon, CloudIcon, UpdateIcon } from '../apps/icons'
@@ -145,7 +146,7 @@ function Favorites({ onOpenApp, focusedApp }: { onOpenApp: (id: AppId) => void; 
   )
 }
 
-/** One calm block on the right: update (only when there is one), meldingen, sync and the clock. */
+/** One calm block on the right: update (only when there is one), "Hey NEXUS" (when on), meldingen, sync and the clock. */
 function StatusZone({ onOpenApp }: { onOpenApp: (id: AppId) => void }) {
   return (
     <div
@@ -154,6 +155,7 @@ function StatusZone({ onOpenApp }: { onOpenApp: (id: AppId) => void }) {
       className="ml-1 flex h-9 shrink-0 items-center gap-0.5 rounded-md border border-nx-border bg-nx-surface-2 px-0.5"
     >
       <UpdateBadge />
+      <WakeBadge />
       <InboxBadge onOpen={() => onOpenApp('notifications')} />
       <SyncBadge onOpen={() => onOpenApp('account')} />
       <Clock />

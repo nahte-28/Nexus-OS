@@ -1,4 +1,4 @@
-import { capRecording, parseSpeechSettings, resampleTo16k, speakable, toMono, type SpeechEngine, type SpeechSettings } from '@nexus/core'
+import { capRecording, parseSpeechSettings, resampleTo16k, speakable, speechEnded, toMono, type SpeechEngine, type SpeechSettings } from '@nexus/core'
 import { isDesktopApp } from '../platform/desktop'
 import { readStorage, writeStorage } from '../state/storage'
 
@@ -85,19 +85,61 @@ export const whisper = {
 export interface Listening {
   stop(): Promise<string>
   cancel(): void
+  /** With untilSilence: resolves when you stopped talking; call stop() then for the text. */
+  ended?: Promise<void>
+}
+
+export interface ListenOptions {
+  /** Stop by itself after a quiet moment (talking hands-free, "Hey NEXUS"). */
+  untilSilence?: boolean
+}
+
+/** Resolves once the person spoke and went quiet, judged from the loudness of [stream]. */
+function silenceOf(stream: MediaStream): { ended: Promise<void>; stop(): void } {
+  const audio = new AudioContext()
+  const analyser = audio.createAnalyser()
+  analyser.fftSize = 2048
+  audio.createMediaStreamSource(stream).connect(analyser)
+  const data = new Float32Array(analyser.fftSize)
+  const start = performance.now()
+  const levels: { at: number; rms: number }[] = []
+  let timer: ReturnType<typeof setInterval> | undefined
+  let done: () => void = () => {}
+  const ended = new Promise<void>((resolve) => (done = resolve))
+  const stop = () => {
+    clearInterval(timer)
+    void audio.close()
+    done()
+  }
+  timer = setInterval(() => {
+    analyser.getFloatTimeDomainData(data)
+    let sum = 0
+    for (const v of data) sum += v * v
+    const now = performance.now()
+    levels.push({ at: now, rms: Math.sqrt(sum / data.length) })
+    if (levels.length > 400) levels.shift()
+    if (speechEnded(levels, now, { start })) stop()
+  }, 100)
+  return { ended, stop }
 }
 
 /** Records the microphone until stop(), then lets Whisper on this computer write it out. */
-async function listenWithWhisper(): Promise<Listening> {
+async function listenWithWhisper(options: ListenOptions = {}): Promise<Listening> {
   const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+  const silence = options.untilSilence ? silenceOf(stream) : null
   const recorder = new MediaRecorder(stream)
   const chunks: Blob[] = []
   recorder.ondataavailable = (e) => e.data.size > 0 && chunks.push(e.data)
   const stopped = new Promise<void>((resolve) => (recorder.onstop = () => resolve()))
   recorder.start()
-  const release = () => stream.getTracks().forEach((t) => t.stop())
+  const release = () => {
+    silence?.stop()
+    stream.getTracks().forEach((t) => t.stop())
+  }
   return {
+    ended: silence?.ended,
     async stop() {
+      if (recorder.state === 'inactive') return ''
       recorder.stop()
       await stopped
       release()
@@ -119,12 +161,13 @@ async function listenWithWhisper(): Promise<Listening> {
 }
 
 /** The browser's own recognition (Chrome sends the audio to Google). */
-function listenWithBrowser(): Listening {
+function listenWithBrowser(options: ListenOptions = {}): Listening {
   const Recognition = browserRecognition()
   if (!Recognition) throw new Error('Deze browser kan niet luisteren.')
   const recognition = new Recognition()
   recognition.lang = 'nl-BE'
-  recognition.continuous = true
+  // Without continuous, Chrome stops by itself when you stop talking.
+  recognition.continuous = !options.untilSilence
   recognition.interimResults = false
   const parts: string[] = []
   let failure: string | null = null
@@ -138,6 +181,7 @@ function listenWithBrowser(): Listening {
   const ended = new Promise<void>((resolve) => (recognition.onend = () => resolve()))
   recognition.start()
   return {
+    ended: options.untilSilence ? ended : undefined,
     async stop() {
       recognition.stop()
       await ended
@@ -150,8 +194,8 @@ function listenWithBrowser(): Listening {
   }
 }
 
-export function startListening(engine: SpeechEngine): Promise<Listening> {
-  return engine === 'whisper' ? listenWithWhisper() : Promise.resolve(listenWithBrowser())
+export function startListening(engine: SpeechEngine, options: ListenOptions = {}): Promise<Listening> {
+  return engine === 'whisper' ? listenWithWhisper(options) : Promise.resolve(listenWithBrowser(options))
 }
 
 /** Reads text aloud with a Dutch voice of this computer, if there is one. */

@@ -1,4 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useState, type ReactNode } from 'react'
+import { WakeBadge } from '../ai/WakeBadge'
+import { useWakeWord } from '../ai/wake'
 import { groupApps, type AppId } from '@nexus/core'
 import { getApp, useVisibleApps } from '../apps/registry'
 import { CircuitFlow } from '../desktop/CircuitFlow'
@@ -31,6 +33,7 @@ export function MobileShell() {
   const openSearch = useCallback(() => setSearching(true), [])
   useSearchShortcut(openSearch)
   useCaptureShortcut()
+  useWakeWord()
 
   // Android back button / gesture returns to the app grid instead of leaving NEXUS.
   useEffect(() => {
@@ -75,6 +78,7 @@ export function MobileShell() {
           <NexusMark className="pl-2" />
         )}
         <h1 className="min-w-0 flex-1 truncate font-medium">{app?.title ?? ''}</h1>
+        <WakeBadge className="size-11" />
         <CaptureButton className="size-11" />
         <SearchButton onClick={openSearch} className="size-11" />
       </header>

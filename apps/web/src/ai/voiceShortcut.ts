@@ -26,6 +26,22 @@ export const voiceRequests = {
   },
 }
 
+/** Whether NEXUS AI has the microphone now; "Hey NEXUS" lets go of it meanwhile. */
+let busy = false
+const busyListeners = new Set<Listener>()
+export const voiceBusy = {
+  subscribe(listener: Listener) {
+    busyListeners.add(listener)
+    return () => busyListeners.delete(listener)
+  },
+  getSnapshot: () => busy,
+  set(value: boolean) {
+    if (busy === value) return
+    busy = value
+    busyListeners.forEach((l) => l())
+  },
+}
+
 /** Opens NEXUS AI and asks it to listen (or to stop and send). */
 export function requestVoice(): void {
   pending += 1
