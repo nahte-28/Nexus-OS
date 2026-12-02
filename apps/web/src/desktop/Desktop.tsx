@@ -13,6 +13,7 @@ import { useWindows } from '../state/WindowsContext'
 import { QuickCaptureHost, useCaptureShortcut } from '../capture/QuickCaptureHost'
 import { Tour } from '../onboarding/Tour'
 import { useVoiceShortcut } from '../ai/voiceShortcut'
+import { useDictation } from '../ai/dictation'
 import { useSearchShortcut } from '../search/SearchButton'
 import { Taskbar, TASKBAR_HEIGHT } from './Taskbar'
 import { Window } from './Window'
@@ -39,6 +40,7 @@ export function Desktop() {
   useSearchShortcut(openSearch)
   useCaptureShortcut()
   useVoiceShortcut()
+  useDictation()
 
   const openApp = useCallback(
     (appId: AppId) => {

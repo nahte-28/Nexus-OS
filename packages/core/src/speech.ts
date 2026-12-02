@@ -71,3 +71,25 @@ export function speakable(markdown: string): string {
     .replace(/\s+/g, ' ')
     .trim()
 }
+
+/** Dutch (and English) filler sounds Whisper sometimes writes out. */
+const FILLERS = /(?:^|\s|,)\s*(?:eu*h+m*|u+h+m*|u+m+|h+m+)\s*,?(?=\s|[.!?]|$)/gi
+
+/**
+ * Dictation for another program: one line, without filler sounds or Whisper's "[muziek]"-style
+ * notes, with a capital letter at the start. Empty when nothing was said.
+ */
+export function cleanDictation(text: string): string {
+  let out = text
+    .replace(/\[[^\]]*\]|\([^)]*\)/g, ' ')
+    .replace(/\s+/g, ' ')
+    .replace(FILLERS, ' ')
+    .replace(/\s+([,.!?])/g, '$1')
+    .replace(/,([.!?])/g, '$1')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/^[,.\s]+/, '')
+  if (!/[\p{L}\p{N}]/u.test(out)) return ''
+  out = out.charAt(0).toUpperCase() + out.slice(1)
+  return out
+}
