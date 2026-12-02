@@ -83,6 +83,7 @@ export const HELP: Record<AppId, HelpTopic> = {
       'Elke actie vraagt eerst je toestemming voor ze gebeurt.',
       'NEXUS AI werkt alleen als je aangemeld bent met een toegelaten account.',
       'Met Wat NEXUS AI mag zien zet je per module uit wat de AI mag lezen of veranderen, en zie je elke goedkeuring terug.',
+      'Met Ctrl+Alt+Spatie praat je tegen NEXUS AI: hij opent en luistert meteen. Druk nog eens als je klaar bent, dan stuurt hij je vraag. In de Windows- en Linux-app werkt dat ook vanuit elk ander programma. Zet eerst spraak aan bij Wat NEXUS AI mag zien.',
       'In de Windows- en Linux-app kan NEXUS AI ook je pc bedienen: programma\'s starten, bestanden zoeken en openen, het volume en je vensters regelen. Zet daarvoor "Je pc" aan bij Wat NEXUS AI mag zien. Programma\'s en scripts openen als bestand doet hij nooit.',
     ],
   },

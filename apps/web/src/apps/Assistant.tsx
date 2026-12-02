@@ -5,6 +5,7 @@ import { LocalAiSettings } from '../ai/LocalAiSettings'
 import { SpeechSettings } from '../ai/SpeechSettings'
 import { speak, speechStore, startListening, stopSpeaking, usableEngine, type Listening } from '../ai/speech'
 import { MicIcon } from './icons'
+import { voiceRequests } from '../ai/voiceShortcut'
 import { localAiStore } from '../ai/local'
 import { OwnKeySettings } from '../ai/OwnKeySettings'
 import { assistant, bindTheme } from '../ai/runtime'
@@ -59,7 +60,8 @@ export function Assistant() {
     stopSpeaking()
   }, [])
 
-  const toggleMic = async () => {
+  // [send]: after listening, send what was said right away (Ctrl+Alt+Space).
+  const toggleMic = async (send = false) => {
     setMicError(null)
     if (mic === 'listening' && listening.current) {
       const current = listening.current
@@ -67,7 +69,8 @@ export function Assistant() {
       setMic('working')
       try {
         const text = await current.stop()
-        if (text) setDraft((d) => (d.trim() ? `${d.trim()} ${text}` : text))
+        if (text && send) submit(draft.trim() ? `${draft.trim()} ${text}` : text)
+        else if (text) setDraft((d) => (d.trim() ? `${d.trim()} ${text}` : text))
         else setMicError('Ik hoorde niets. Probeer opnieuw.')
       } catch (err) {
         setMicError(err instanceof Error ? err.message : String(err))
@@ -92,6 +95,21 @@ export function Assistant() {
     setDraft('')
     void assistant.send(text)
   }
+
+  // Ctrl+Alt+Space (in NEXUS, or from any program in the Windows/Linux app): listen, then send.
+  const voice = useSyncExternalStore(voiceRequests.subscribe, voiceRequests.getSnapshot)
+  const onVoice = useRef<() => void>(() => {})
+  useEffect(() => {
+    onVoice.current = () => {
+      setView('chat')
+      if (!signedIn) return setMicError('Meld je eerst aan om NEXUS AI te gebruiken.')
+      if (!engine) return setMicError('Zet eerst spraak aan bij Wat NEXUS AI mag zien.')
+      if (mic !== 'working') void toggleMic(true)
+    }
+  })
+  useEffect(() => {
+    if (voiceRequests.take()) onVoice.current()
+  }, [voice])
 
   return (
     <div className="flex h-full min-h-0 flex-col text-sm">
@@ -172,7 +190,7 @@ export function Assistant() {
       )}
       {(mic !== 'idle' || micError) && (
         <p role="status" className={`border-t border-nx-border px-3 pt-2 text-xs ${micError ? 'text-nx-danger' : 'text-nx-muted'}`}>
-          {micError ?? (mic === 'listening' ? 'Ik luister… Klik nog eens op de microfoon als je klaar bent.' : 'Even uitschrijven…')}
+          {micError ?? (mic === 'listening' ? 'Ik luister… Klik nog eens op de microfoon (of Ctrl+Alt+Spatie) als je klaar bent.' : 'Even uitschrijven…')}
         </p>
       )}
       <form

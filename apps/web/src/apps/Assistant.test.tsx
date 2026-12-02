@@ -103,4 +103,37 @@ describe('Assistant', () => {
     vi.unstubAllGlobals()
     speechStore.set({ engine: 'whisper' })
   })
+  it('Ctrl+Alt+Space listens, and the second press sends what you said', async () => {
+    class Recognition {
+      lang = ''
+      continuous = false
+      interimResults = false
+      onresult: ((e: unknown) => void) | null = null
+      onerror = null
+      onend: (() => void) | null = null
+      start() {}
+      stop() {
+        this.onresult?.({ results: [Object.assign([{ transcript: 'wat staat er morgen' }], { isFinal: true })] })
+        this.onend?.()
+      }
+    }
+    const { speechStore } = await import('../ai/speech')
+    const { requestVoice } = await import('../ai/voiceShortcut')
+    speechStore.set({ engine: 'browser' })
+    vi.stubGlobal('webkitSpeechRecognition', Recognition)
+    // Pressed before the window was open: NEXUS AI starts listening as soon as it shows.
+    requestVoice()
+    render(
+      <ThemeProvider>
+        <Assistant />
+      </ThemeProvider>,
+    )
+    expect(await screen.findByText(/Ik luister/)).toBeTruthy()
+    requestVoice()
+    // Sent right away: it shows as your message, not in the text box.
+    expect(await screen.findByText('wat staat er morgen')).toBeTruthy()
+    expect((screen.getByRole('textbox', { name: 'Bericht aan NEXUS AI' }) as HTMLTextAreaElement).value).toBe('')
+    vi.unstubAllGlobals()
+    speechStore.set({ engine: 'whisper' })
+  })
 })
