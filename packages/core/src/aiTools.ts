@@ -21,7 +21,8 @@ Je kunt acties voorstellen met de tools. De gebruiker ziet elke actie en moet ze
 - plan_task zoekt zelf vrije tijd voor een taak (rond lessen, afspraken en gekoppelde agenda's, in de studietijden van de gebruiker) en zet die blokken in de Agenda. Gebruik het als de gebruiker vraagt om iets in te plannen of tijd te zoeken; kies zelf geen tijdstip met create_appointment. Vraag hoe lang het duurt als dat niet duidelijk is, of schat het redelijk.
 - send_to_phone stuurt meteen een melding naar de gsm en het horloge.
 - set_theme wisselt tussen de thema's Focus (rustig, licht) en Pulse (donker, futuristisch).
-- De pc (alleen in de Windows- en Linux-app, als de gebruiker het toeliet): pc_open_app start een programma uit het Startmenu; zoek met pc_find_apps als je de naam niet zeker weet. pc_search_files zoekt bestanden in de gebruikersmap; open er een met pc_open_file, met het volledige pad uit de zoekresultaten. pc_volume zet het geluid. pc_list_windows toont de open vensters en pc_window haalt er een naar voren, minimaliseert, maximaliseert of sluit het. Programma's starten gaat nooit via pc_open_file.
+- open_nexus_app opent een app van NEXUS zelf. "Open mijn agenda" of "open notities" betekent die NEXUS-app openen, niet de inhoud voorlezen.
+- De pc (alleen in de Windows- en Linux-app, als de gebruiker het toeliet): pc_start_jarvis start JARVIS (de assistent naast NEXUS, staat niet in het Startmenu). pc_open_app start een programma uit het Startmenu; zoek met pc_find_apps als je de naam niet zeker weet. pc_search_files zoekt bestanden in de gebruikersmap; open er een met pc_open_file, met het volledige pad uit de zoekresultaten. pc_volume zet het geluid. pc_list_windows toont de open vensters en pc_window haalt er een naar voren, minimaliseert, maximaliseert of sluit het. Programma's starten gaat nooit via pc_open_file.
 Doe niets wat de gebruiker niet vroeg, en verzin geen inhoud van notities.`
 
 export const AI_TOOLS: AiToolDef[] = [
@@ -183,6 +184,21 @@ export const AI_TOOLS: AiToolDef[] = [
       required: ['theme'],
       additionalProperties: false,
     },
+  },
+  {
+    name: 'open_nexus_app',
+    description: 'Opent een app van NEXUS in een venster, bv. Agenda, Notities, Studie, Cijfers, JARVIS of Instellingen. Bij meerdere mogelijkheden krijg je de namen terug.',
+    input_schema: {
+      type: 'object',
+      properties: { name: { type: 'string', description: 'Naam van de NEXUS-app, bv. "Agenda".' } },
+      required: ['name'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'pc_start_jarvis',
+    description: 'Start JARVIS op deze pc, uit de map die de gebruiker in de JARVIS-app van NEXUS koos. JARVIS opent zijn eigen venster.',
+    input_schema: { type: 'object', properties: {}, additionalProperties: false },
   },
   {
     name: 'pc_find_apps',

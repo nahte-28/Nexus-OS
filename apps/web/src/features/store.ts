@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import { featureOn, parseSwitches, type AppId, type AppSwitches, type FeatureId, type FeatureSwitches } from '@nexus/core'
+import { appOn, featureOn, parseSwitches, type AppId, type AppSwitches, type FeatureId, type FeatureSwitches } from '@nexus/core'
 import { profilesStore } from '../profiles/store'
 import { readStorage, writeStorage } from '../state/storage'
 
@@ -39,6 +39,9 @@ export function setFeature(id: FeatureId, on: boolean): void {
 
 /** Whether a module is on right now, outside React. */
 export const isFeatureOn = (id: FeatureId) => featureOn(switches, id)
+
+/** Whether a built-in app is switched on in Apps aan/uit (outside React). */
+export const isAppOn = (id: AppId) => appOn(profilesStore.getSnapshot().state.appSwitches, id)
 
 export function onFeaturesChange(listener: () => void): () => void {
   listeners.add(listener)

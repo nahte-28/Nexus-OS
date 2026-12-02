@@ -16,6 +16,10 @@ export interface ToolContext {
   planTask?(task: TaskToPlan): Promise<{ blocks: Array<{ start: number; end: number }>; short: Array<{ minutes: number }> }>
   /** The computer, in the desktop app only (pc bedienen). */
   pc?: PcApi | null
+  /** NEXUS's own apps: which may be opened, and opening one in the shell. */
+  nexusApps?: { list(): Array<{ id: string; title: string }>; open(id: string): boolean }
+  /** JARVIS next to NEXUS: the folder chosen in the JARVIS app, and starting it. */
+  jarvis?: { folder(): string | null; start(folder: string): Promise<void> }
 }
 
 export interface ToolSpec {
@@ -272,6 +276,38 @@ export const TOOL_SPECS: Record<string, ToolSpec> = {
     run: async (input, ctx) => {
       ctx.setTheme(input.theme as ThemeId)
       return `Thema is nu ${input.theme === 'pulse' ? 'Pulse' : 'Focus'}.`
+    },
+  },
+
+  open_nexus_app: {
+    label: 'NEXUS-app openen',
+    readOnly: false,
+    available: (ctx) => Boolean(ctx.nexusApps),
+    describe: (input) => `De NEXUS-app "${str(input.name) ?? ''}" openen.`,
+    validate: (input, ctx) => (!ctx.nexusApps ? 'Apps openen kan hier niet.' : typeof input.name !== 'string' || !input.name.trim() ? 'name is verplicht.' : null),
+    run: async (input, ctx) => {
+      const apps = ctx.nexusApps!.list().map((a) => ({ name: a.title, id: a.id }))
+      // "mijn agenda", "de notities-app" → the app's own name.
+      const name = str(input.name)!.trim().replace(/^(mijn|de|het|je)\s+/i, '').replace(/[\s-]*app$/i, '')
+      const pick = pickApp(apps, name)
+      if (!('app' in pick)) {
+        return pick.options.length
+          ? `Er is niets geopend: meerdere apps passen (${pick.options.map((a) => a.name).join(', ')}). Vraag welke de gebruiker bedoelt.`
+          : `Geen NEXUS-app met die naam (of ze staat uit in Apps aan/uit). Beschikbaar: ${apps.map((a) => a.name).join(', ')}.`
+      }
+      return ctx.nexusApps!.open(pick.app.id) ? `${pick.app.name} geopend.` : 'NEXUS kon het venster nu niet openen.'
+    },
+  },
+
+  pc_start_jarvis: {
+    label: 'JARVIS starten',
+    readOnly: false,
+    available: (ctx) => Boolean(ctx.pc && ctx.jarvis),
+    describe: () => 'JARVIS starten op deze pc.',
+    validate: (_input, ctx) => (!ctx.pc || !ctx.jarvis ? NO_PC : !ctx.jarvis.folder() ? 'Er is nog geen JARVIS-map gekozen. De gebruiker kiest die één keer in de JARVIS-app van NEXUS.' : null),
+    run: async (_input, ctx) => {
+      await ctx.jarvis!.start(ctx.jarvis!.folder()!)
+      return 'JARVIS wordt gestart; het opent zo zijn eigen venster.'
     },
   },
 
