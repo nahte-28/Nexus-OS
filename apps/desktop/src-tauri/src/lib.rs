@@ -102,7 +102,7 @@ pub fn run() {
             discord::discord_clear
         ])
         .setup(|app| {
-            // Ctrl+Shift+Space from any program: Snelle notitie.
+            // From any program: Ctrl+Shift+Space Snelle notitie, Ctrl+Alt+Space NEXUS AI by voice.
             #[cfg(desktop)]
             shortcut::setup(app, show_main)?;
             // nexus:// links from a browser, a shortcut or another program.
