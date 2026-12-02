@@ -1,13 +1,20 @@
 import { describe, expect, it } from 'vitest'
-import { addApproval, AI_MODULES, allowedTools, approvalCounts, filterApprovals, fullAiContext, hiddenModules, MAX_APPROVALS, parseAiContext, parseApprovals, toolModule, type ApprovalEntry } from './aiContext'
+import { addApproval, AI_MODULES, allowedTools, approvalCounts, defaultAiContext, filterApprovals, fullAiContext, hiddenModules, MAX_APPROVALS, parseAiContext, parseApprovals, toolModule, type ApprovalEntry } from './aiContext'
 
 const entry = (n: number, patch: Partial<ApprovalEntry> = {}): ApprovalEntry => ({ id: `e${n}`, at: n, source: 'ai', outcome: 'allowed', label: 'Notitie maken', detail: 'Een notitie maken.', ...patch })
 
 describe('AI context per module', () => {
   it('has every module on by default and keeps unknown keys out', () => {
     expect(Object.values(fullAiContext()).every(Boolean)).toBe(true)
-    expect(parseAiContext({ notes: false, finance: 'nee', extra: true })).toEqual({ ...fullAiContext(), notes: false })
-    expect(parseAiContext(null)).toEqual(fullAiContext())
+    expect(parseAiContext({ notes: false, finance: 'nee', extra: true })).toEqual({ ...fullAiContext(), notes: false, computer: false })
+    expect(parseAiContext(null)).toEqual(defaultAiContext())
+  })
+
+  it('keeps control over the computer off until the person switches it on', () => {
+    expect(defaultAiContext().computer).toBe(false)
+    expect(allowedTools(defaultAiContext())).not.toContain('pc_open_app')
+    expect(parseAiContext({ computer: true }).computer).toBe(true)
+    expect(toolModule('pc_window')).toBe('computer')
   })
 
   it('gives every action exactly one module', () => {

@@ -21,6 +21,7 @@ Je kunt acties voorstellen met de tools. De gebruiker ziet elke actie en moet ze
 - plan_task zoekt zelf vrije tijd voor een taak (rond lessen, afspraken en gekoppelde agenda's, in de studietijden van de gebruiker) en zet die blokken in de Agenda. Gebruik het als de gebruiker vraagt om iets in te plannen of tijd te zoeken; kies zelf geen tijdstip met create_appointment. Vraag hoe lang het duurt als dat niet duidelijk is, of schat het redelijk.
 - send_to_phone stuurt meteen een melding naar de gsm en het horloge.
 - set_theme wisselt tussen de thema's Focus (rustig, licht) en Pulse (donker, futuristisch).
+- De pc (alleen in de Windows- en Linux-app, als de gebruiker het toeliet): pc_open_app start een programma uit het Startmenu; zoek met pc_find_apps als je de naam niet zeker weet. pc_search_files zoekt bestanden in de gebruikersmap; open er een met pc_open_file, met het volledige pad uit de zoekresultaten. pc_volume zet het geluid. pc_list_windows toont de open vensters en pc_window haalt er een naar voren, minimaliseert, maximaliseert of sluit het. Programma's starten gaat nooit via pc_open_file.
 Doe niets wat de gebruiker niet vroeg, en verzin geen inhoud van notities.`
 
 export const AI_TOOLS: AiToolDef[] = [
@@ -180,6 +181,83 @@ export const AI_TOOLS: AiToolDef[] = [
       type: 'object',
       properties: { theme: { type: 'string', enum: ['focus', 'pulse'] } },
       required: ['theme'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'pc_find_apps',
+    description: "Zoekt programma's in het Startmenu (Windows) of de programmalijst (Linux) van deze pc. Geeft de namen terug.",
+    input_schema: {
+      type: 'object',
+      properties: { query: { type: 'string', description: 'Een deel van de naam, bv. "spot" of "word".' } },
+      required: ['query'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'pc_open_app',
+    description: 'Start een programma op deze pc, op naam zoals in het Startmenu. Bij meerdere mogelijkheden krijg je de namen terug in plaats van dat er iets start.',
+    input_schema: {
+      type: 'object',
+      properties: { name: { type: 'string', description: 'Naam van het programma, bv. "Spotify" of "Microsoft Word".' } },
+      required: ['name'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'pc_search_files',
+    description: 'Zoekt bestanden en mappen op naam in de gebruikersmap van deze pc. Geeft tot 30 resultaten met volledig pad, grootte en datum.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        query: { type: 'string', description: 'Woorden uit de bestandsnaam, bv. "verslag labo".' },
+        folder: {
+          type: 'string',
+          enum: ['home', 'documents', 'downloads', 'desktop', 'pictures', 'music', 'videos'],
+          description: 'Waar zoeken; standaard home (de hele gebruikersmap).',
+        },
+      },
+      required: ['query'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'pc_open_file',
+    description: 'Opent een bestand of map uit de gebruikersmap met het standaardprogramma. Geen programma\'s of scripts.',
+    input_schema: {
+      type: 'object',
+      properties: { path: { type: 'string', description: 'Volledig pad, zoals pc_search_files het gaf.' } },
+      required: ['path'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'pc_volume',
+    description: 'Zet het volume van de luidsprekers van deze pc, of dempt het. Zonder invoer krijg je het huidige volume.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        percent: { type: 'integer', minimum: 0, maximum: 100, description: 'Nieuw volume in procent.' },
+        muted: { type: 'boolean', description: 'true om te dempen, false om het geluid weer aan te zetten.' },
+      },
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'pc_list_windows',
+    description: 'Toont de titels van de open vensters op deze pc (alleen Windows).',
+    input_schema: { type: 'object', properties: {}, additionalProperties: false },
+  },
+  {
+    name: 'pc_window',
+    description: 'Haalt een open venster naar voren, minimaliseert, maximaliseert, zet het terug of sluit het (alleen Windows). Sluiten werkt zoals op het kruisje klikken: het programma vraagt zelf of je wilt bewaren.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        title: { type: 'string', description: 'Titel of een deel ervan, zoals pc_list_windows het toonde.' },
+        action: { type: 'string', enum: ['focus', 'minimize', 'maximize', 'restore', 'close'] },
+      },
+      required: ['title', 'action'],
       additionalProperties: false,
     },
   },

@@ -3,6 +3,7 @@ import { defaultEngine } from '../connect/ConnectContext'
 import { proposeTaskPlan, saveTaskPlan } from '../life/autoPlan'
 import { lifeStore } from '../life/store'
 import { apiBase } from '../platform/desktop'
+import { pc } from '../platform/pc'
 import { remindersStore } from '../reminders/store'
 import { notesStore } from '../state/notesStore'
 import { loadSupabase } from '../sync/config'
@@ -29,6 +30,7 @@ export const assistant = new AssistantSession(
     connect: defaultEngine,
     setTheme: (theme) => applyTheme(theme),
     now: Date.now,
+    pc,
     planTask: async (task) => {
       const plan = proposeTaskPlan(task)
       await saveTaskPlan(task.title, plan)
