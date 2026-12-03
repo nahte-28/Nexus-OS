@@ -30,6 +30,24 @@ npm run build      # productiebuild in apps/web/dist
 npm run e2e -w @nexus/web   # rooktests in een echte browser (na de build; eenmalig: npx playwright install chromium)
 ```
 
+### Tokens sparen met RTK (optioneel, eigen pc)
+
+[RTK](https://github.com/rtk-ai/rtk) kort de uitvoer van commando's (tests, git, builds) in voordat
+Claude Code ze leest. Dat is een keuze per toestel: de repo zet het niet aan, en in de cloud-sessies
+draait het niet, omdat RTK verandert wat Claude van een commando te zien krijgt.
+
+```bash
+winget install rtk-ai.rtk      # Windows (Linux/macOS: brew install rtk-ai/tap/rtk)
+rtk init -g --dry-run          # eerst kijken wat het aanpast
+rtk init -g                    # hook in ~/.claude/settings.json, daarna Claude Code herstarten
+rtk gain                       # hoeveel het bespaarde
+```
+
+- Eén commando zonder RTK: `RTK_DISABLED=1 npm test` of `rtk bypass npm test`.
+- Telemetrie staat standaard uit; zet ze niet aan (`rtk telemetry enable`).
+- Weer weg: `rtk init -g --uninstall`.
+- Ponytail (in de repo) blijft gewoon werken; RTK komt daar los bovenop.
+
 ## Deployen op Vercel
 
 Importeer de repository in Vercel. `vercel.json` regelt installatie, build en de outputmap. Elke pull request krijgt dan een preview-URL.
