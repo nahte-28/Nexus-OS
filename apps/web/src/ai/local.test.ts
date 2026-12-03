@@ -87,3 +87,54 @@ describe('chooseTransport', () => {
     expect(local).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('lokaal eerst, anders de cloud', () => {
+  const done = { type: 'done', message: { role: 'assistant', content: [], stop_reason: 'end_turn', model: 'm', usage: { input_tokens: 0, output_tokens: 0 } } } as never
+
+  it('asks the server when Ollama cannot answer, and says so', async () => {
+    localAiStore.set({ on: true, fallback: true })
+    const server = vi.fn<Transport>(async (_m, onEvent) => onEvent(done))
+    const local = vi.fn<Transport>(async () => {
+      throw new Error('Ollama is niet bereikbaar op http://127.0.0.1:11434. Start Ollama.')
+    })
+    const events: string[] = []
+    await chooseTransport(server, local)([{ role: 'user', content: 'a' }], (e) => events.push(e.type === 'notice' ? e.text : e.type))
+    expect(server).toHaveBeenCalledTimes(1)
+    expect(events).toEqual(['Lokaal lukte niet (Ollama is niet bereikbaar op http://127.0.0.1:11434.), dus deze vraag ging naar de cloud.', 'done'])
+  })
+
+  it('keeps the answer of Ollama once it started, and stays local without the fallback', async () => {
+    const server = vi.fn<Transport>(async () => {})
+    localAiStore.set({ on: true, fallback: true })
+    const halfway = vi.fn<Transport>(async (_m, onEvent) => {
+      onEvent({ type: 'text', text: 'Hal' })
+      throw new Error('afgebroken')
+    })
+    await expect(chooseTransport(server, halfway)([{ role: 'user', content: 'a' }], () => {})).rejects.toThrow('afgebroken')
+    localAiStore.set({ fallback: false })
+    const broken = vi.fn<Transport>(async () => {
+      throw new Error('stuk')
+    })
+    await expect(chooseTransport(server, broken)([{ role: 'user', content: 'a' }], () => {})).rejects.toThrow('stuk')
+    expect(server).not.toHaveBeenCalled()
+  })
+})
+
+describe('the notice in the chat', () => {
+  it('shows that a question went to the cloud', async () => {
+    const { AssistantSession } = await import('./session')
+    localAiStore.set({ on: true, fallback: true })
+    const server: Transport = async (_m, onEvent) =>
+      onEvent({ type: 'done', message: { role: 'assistant', content: [{ type: 'text', text: 'Hallo' }], stop_reason: 'end_turn', model: 'm', usage: { input_tokens: 1, output_tokens: 1 } } as never })
+    const local: Transport = async () => {
+      throw new Error('Ollama kent het model "qwen3" niet. Kies een ander model.')
+    }
+    const session = new AssistantSession(chooseTransport(server, local), () => ({ now: Date.now }) as never)
+    await session.send('Hoi')
+    expect(session.getSnapshot().items.map((i) => (i.kind === 'notice' ? i.text : i.kind))).toEqual([
+      'user',
+      'Lokaal lukte niet (Ollama kent het model "qwen3" niet.), dus deze vraag ging naar de cloud.',
+      'assistant',
+    ])
+  })
+})

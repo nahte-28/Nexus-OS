@@ -53,7 +53,7 @@ interface DoneEvent {
     usage: { input_tokens: number; output_tokens: number }
   }
 }
-type StreamEvent = { type: 'text'; text: string } | DoneEvent | { type: 'error'; message: string }
+type StreamEvent = { type: 'text'; text: string } | DoneEvent | { type: 'error'; message: string } | { type: 'notice'; text: string }
 
 /** Sends the conversation to the server and streams the reply. Replaced in tests. */
 export type Transport = (messages: MessageParam[], onEvent: (event: StreamEvent) => void, tools?: string[]) => Promise<void>
@@ -266,6 +266,7 @@ export class AssistantSession {
         (event) => {
           if (event.type === 'text') this.set({ streaming: this.state.streaming + event.text })
           else if (event.type === 'done') done = event.message
+          else if (event.type === 'notice') this.push({ kind: 'notice', id: this.id(), text: event.text })
           else error = event.message
         },
         // Actions this device cannot do (the pc in the browser) are not offered at all.
