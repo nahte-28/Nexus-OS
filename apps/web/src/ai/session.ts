@@ -85,6 +85,16 @@ export function forgetAlwaysAllowed(): void {
 /** The actions that run without asking, by tool name. */
 export const alwaysAllowedList = (): string[] => [...alwaysAllowed()].sort()
 
+/** Lets several actions run without asking, or asks again for all of them. */
+export function setAlwaysAllowed(names: string[], on: boolean): void {
+  const set = alwaysAllowed()
+  for (const name of names) {
+    if (on) set.add(name)
+    else set.delete(name)
+  }
+  writeStorage(ALWAYS_KEY, JSON.stringify([...set]))
+}
+
 /** Asks again for one action that was "altijd toegestaan". */
 export function forgetAlways(name: string): void {
   const set = alwaysAllowed()

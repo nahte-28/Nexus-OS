@@ -91,6 +91,9 @@ export type AiContext = Record<AiModule, boolean>
 /** Everything on: how NEXUS AI worked before Intelligence 2.0. */
 export const fullAiContext = (): AiContext => Object.fromEntries(AI_MODULE_IDS.map((id) => [id, true])) as AiContext
 
+/** Every action on the computer, plus opening NEXUS apps: what "Je pc zonder vragen" allows at once. */
+export const PC_ACTIONS: string[] = AI_MODULES.filter((m) => m.id === 'computer' || m.id === 'apps').flatMap((m) => m.tools)
+
 /** Modules that start switched off: they give NEXUS AI real power over the computer. */
 export const AI_MODULES_OFF_BY_DEFAULT: AiModule[] = ['computer']
 
