@@ -4,7 +4,7 @@
  * by default (STABLE_FEATURES) except the Developer Hub, which is for developers only. The
  * database has every SQL step (Database-check), so modules with tables work for everyone. Pure logic.
  */
-export type FeatureId = 'spaces' | 'inbox' | 'timeMachine' | 'bridge' | 'intelligence' | 'devHub' | 'capture' | 'briefing' | 'projectHub' | 'knowledge' | 'studyLab' | 'gaming' | 'teams' | 'controlCenter' | 'launcher' | 'sentinel' | 'vault' | 'offline' | 'marketplace' | 'integration' | 'darts' | 'clock' | 'calculator' | 'weather' | 'contacts' | 'browser' | 'friends' | 'goals' | 'jarvis'
+export type FeatureId = 'spaces' | 'inbox' | 'timeMachine' | 'bridge' | 'intelligence' | 'devHub' | 'capture' | 'briefing' | 'projectHub' | 'knowledge' | 'studyLab' | 'gaming' | 'teams' | 'controlCenter' | 'launcher' | 'sentinel' | 'vault' | 'offline' | 'marketplace' | 'integration' | 'darts' | 'clock' | 'calculator' | 'network' | 'weather' | 'contacts' | 'browser' | 'friends' | 'goals' | 'jarvis'
 
 export interface FeatureInfo {
   id: FeatureId
@@ -34,6 +34,7 @@ export const FEATURES: FeatureInfo[] = [
   { id: 'clock', title: 'Klok', description: 'Wekkers die ook op je gsm en horloge afgaan, een timer, een stopwatch met rondetijden en een wereldklok.', defaultOn: true, available: true },
   { id: 'jarvis', title: 'JARVIS', description: 'Start JARVIS, de persoonlijke assistent op je pc, vanuit de Windows-app van NEXUS.', defaultOn: true, available: true },
   { id: 'calculator', title: 'Rekenmachine', description: 'Een rekenmachine met haakjes, procenten en een komma, die je laatste berekeningen onthoudt.', defaultOn: true, available: true },
+  { id: 'network', title: 'Netwerkcheck', description: 'Hoe snel je internet is, welke wifikanalen druk zijn en welke toestellen er op je netwerk zitten. Kanalen en toestellen zie je in de Windows- en Linux-app.', defaultOn: true, available: true },
   { id: 'weather', title: 'Weer', description: 'Het weer van nu, de komende uren en de week voor je eigen plaatsen, met een tip als je een paraplu nodig hebt. Werkt ook offline met het laatst opgehaalde weer.', defaultOn: true, available: true },
   { id: 'contacts', title: 'Contacten', description: 'Je adresboek met telefoon, e-mail, adres en verjaardag, een melding op iemands verjaardag (ook op gsm en horloge) en importeren of exporteren als .vcf.', defaultOn: true, available: true },
   { id: 'browser', title: 'Browser', description: 'Een startpagina met zoekbalk en je bladwijzers in mappen, op elk toestel dezelfde. In de Windows-app opent een site in een eigen NEXUS-browservenster met tabbladen.', defaultOn: true, available: true },

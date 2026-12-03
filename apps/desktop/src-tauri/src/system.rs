@@ -7,7 +7,7 @@ use std::path::PathBuf;
 use tauri::Webview;
 
 /// Only the NEXUS interface itself may change the computer's settings.
-fn allowed(webview: &Webview) -> Result<(), String> {
+pub(crate) fn allowed(webview: &Webview) -> Result<(), String> {
     if webview.label() == "main" {
         Ok(())
     } else {
@@ -50,7 +50,7 @@ fn clean_error(text: &str) -> String {
 // ---------------------------------------------------------------- wifi
 
 /// Splits a line of nmcli's terse output (-t): fields end at ':', and '\:' is a colon in a value.
-fn nm_fields(line: &str) -> Vec<String> {
+pub(crate) fn nm_fields(line: &str) -> Vec<String> {
     let mut fields = vec![String::new()];
     let mut chars = line.chars();
     while let Some(c) = chars.next() {

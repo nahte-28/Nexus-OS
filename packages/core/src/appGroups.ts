@@ -66,6 +66,7 @@ export const APP_GROUP: Record<AppId, AppGroupId> = {
   admin: 'systeem',
   linuxapps: 'systeem',
   system: 'systeem',
+  network: 'systeem',
 }
 
 /** The apps per group, groups in the fixed order, apps in the given order; empty groups left out. */

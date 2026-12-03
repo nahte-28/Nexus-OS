@@ -7,7 +7,7 @@ import { isAppOn, isFeatureOn, useAppSwitches, useFeatureSwitches } from '../fea
 import { useIsAdmin } from '../admin/flag'
 import { profilesStore, useProfiles } from '../profiles/store'
 import { AccountIcon, AlarmIcon, BellIcon, BookIcon, CalendarIcon, FolderIcon, CodeIcon, GradesIcon, HabitIcon,
-  CardsIcon, ChartIcon, JournalIcon, WalletIcon, DevicesIcon, FlowIcon, HelpIcon, InboxIcon, SpacesIcon, HistoryIcon, BridgeIcon, BulbIcon, PuzzleIcon, InfoIcon, LayersIcon, NotesIcon, QuickNoteIcon, SettingsIcon, SunIcon, BoardIcon, LibraryIcon, FlaskIcon, GamepadIcon, SparkIcon, TeamIcon, ControlIcon, TimerIcon, ShieldIcon, OfflineIcon, StoreIcon, DartsIcon, GoalIcon, ClockIcon, CalculatorIcon, WeatherIcon, ContactsIcon, GlobeIcon, TerminalIcon, SlidersIcon, FriendsIcon, AdminIcon, AssistantPcIcon } from './icons'
+  CardsIcon, ChartIcon, JournalIcon, WalletIcon, DevicesIcon, FlowIcon, HelpIcon, InboxIcon, SpacesIcon, HistoryIcon, BridgeIcon, BulbIcon, PuzzleIcon, InfoIcon, LayersIcon, NotesIcon, QuickNoteIcon, SettingsIcon, SunIcon, BoardIcon, LibraryIcon, FlaskIcon, GamepadIcon, SparkIcon, TeamIcon, ControlIcon, TimerIcon, ShieldIcon, OfflineIcon, StoreIcon, DartsIcon, GoalIcon, ClockIcon, CalculatorIcon, NetworkIcon, WeatherIcon, ContactsIcon, GlobeIcon, TerminalIcon, SlidersIcon, FriendsIcon, AdminIcon, AssistantPcIcon } from './icons'
 
 /** Each app's code loads the first time it opens, so NEXUS itself starts faster. */
 const preloads: Array<() => Promise<void>> = []
@@ -64,6 +64,7 @@ const Darts = load('Darts', () => import('./Darts'))
 const Goals = load('Goals', () => import('./Goals'))
 const Clock = load('Clock', () => import('./Clock'))
 const Calculator = load('Calculator', () => import('./Calculator'))
+const Network = load('Network', () => import('./Network'))
 const Jarvis = load('Jarvis', () => import('./Jarvis'))
 const Weather = load('Weather', () => import('./Weather'))
 const Contacts = load('Contacts', () => import('./Contacts'))
@@ -153,6 +154,7 @@ export const APPS: AppDefinition[] = [
   { id: 'clock', title: 'Klok', icon: ClockIcon, component: Clock, defaultSize: { width: 560, height: 600 }, feature: 'clock' },
   { id: 'jarvis', title: 'JARVIS', icon: AssistantPcIcon, component: Jarvis, defaultSize: { width: 560, height: 620 }, feature: 'jarvis' },
   { id: 'calculator', title: 'Rekenmachine', icon: CalculatorIcon, component: Calculator, defaultSize: { width: 340, height: 560 }, feature: 'calculator' },
+  { id: 'network', title: 'Netwerkcheck', icon: NetworkIcon, component: Network, defaultSize: { width: 520, height: 600 }, feature: 'network' },
   { id: 'weather', title: 'Weer', icon: WeatherIcon, component: Weather, defaultSize: { width: 560, height: 640 }, feature: 'weather' },
   { id: 'contacts', title: 'Contacten', icon: ContactsIcon, component: Contacts, defaultSize: { width: 600, height: 620 }, feature: 'contacts' },
   { id: 'linuxapps', title: 'Linux-apps', icon: TerminalIcon, component: LinuxApps, defaultSize: { width: 640, height: 520 }, linux: true },

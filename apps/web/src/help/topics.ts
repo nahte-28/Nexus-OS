@@ -278,6 +278,18 @@ export const HELP: Record<AppId, HelpTopic> = {
       'JARVIS is een module: je zet ze aan of uit in Instellingen › Apps aan/uit.',
     ],
   },
+  network: {
+    summary: 'Netwerkcheck: hoe snel je internet is, welke wifikanalen druk zijn en welke toestellen er op je netwerk zitten.',
+    tips: [
+      'Snelheid werkt overal: tik op Test starten. NEXUS meet de vertraging, de download en de upload bij de testservers van Cloudflare en zegt waarvoor die snelheid genoeg is. Je laatste 10 tests blijven op dit toestel.',
+      'Wifi en Toestellen zie je in de Windows- en Linux-app. Op 2,4 GHz overlappen alleen kanalen 1, 6 en 11 niet; zit een buurnetwerk op jouw kanaal, dan stelt NEXUS een rustiger kanaal voor. Dat zet je zelf in de instellingen van je router.',
+      'Windows toont wifinetwerken in de buurt alleen als Locatie aanstaat (Instellingen › Privacy en beveiliging › Locatie).',
+      'Toestellen: geef je eigen toestellen een naam. Een toestel dat NEXUS nog niet eerder zag, krijgt het label nieuw. Namen blijven op deze computer.',
+      'Welke apps je bandbreedte gebruiken, zie je in Windows in Taakbeheer › Prestaties of Resourcemonitor › Netwerk.',
+      'NEXUS kijkt alleen: het verandert niets aan je computer of router en vraagt nooit je routerwachtwoord.',
+      'Netwerkcheck is een module: je zet ze aan of uit in Instellingen › Apps aan/uit.',
+    ],
+  },
   calculator: {
     summary: 'Rekenmachine: rekenen met haakjes, procenten en een komma.',
     tips: [

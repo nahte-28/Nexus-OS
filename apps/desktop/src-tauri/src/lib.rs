@@ -13,6 +13,8 @@ mod shortcut;
 mod signature;
 mod speech;
 mod store;
+mod netparse;
+mod network;
 mod system;
 mod update;
 mod web;
@@ -78,6 +80,7 @@ pub fn run() {
             session::linux_app_open,
             session::session_power,
             session::session_install_os,
+            network::network_scan,
             system::system_wifi,
             system::system_wifi_power,
             system::system_wifi_connect,

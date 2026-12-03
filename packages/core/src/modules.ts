@@ -58,6 +58,7 @@ export const MODULES: ModuleManifest[] = [
   m('goals', 'goals', { docKeys: ['goals'], schema: '20261116120000_goals.sql', uses: [] }),
   m('clock', 'clock', { localKeys: ['nexus.clock'], uses: [] }),
   m('calculator', 'calculator', { localKeys: ['nexus.calculator'] }),
+  m('network', 'network', { localKeys: ['nexus.network.speed', 'nexus.network.devices'] }),
   m('jarvis', 'jarvis', { localKeys: ['nexus.jarvis'] }),
   m('weather', 'weather', { localKeys: ['nexus.weather'] }),
   m('contacts', 'contacts', { docKeys: ['contacts'], schema: '20261106090000_contacts.sql' }),
