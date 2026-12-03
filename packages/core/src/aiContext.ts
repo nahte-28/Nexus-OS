@@ -4,7 +4,7 @@
  * device and leaves out what is switched off before anything goes to the server.
  */
 
-export type AiModule = 'notes' | 'agenda' | 'reminders' | 'habits' | 'grades' | 'focus' | 'finance' | 'devices' | 'appearance' | 'apps' | 'computer'
+export type AiModule = 'notes' | 'agenda' | 'reminders' | 'habits' | 'grades' | 'focus' | 'finance' | 'devices' | 'appearance' | 'apps' | 'memory' | 'computer'
 
 export interface AiModuleInfo {
   id: AiModule
@@ -69,6 +69,12 @@ export const AI_MODULES: AiModuleInfo[] = [
     title: 'Thema',
     description: 'Het thema van NEXUS wisselen.',
     tools: ['set_theme'],
+  },
+  {
+    id: 'memory',
+    title: 'Geheugen',
+    description: 'NEXUS AI onthoudt korte feiten over jou over gesprekken heen, zoals je voorkeuren. Je ziet en wist ze hieronder.',
+    tools: ['remember', 'forget_fact'],
   },
   {
     id: 'apps',

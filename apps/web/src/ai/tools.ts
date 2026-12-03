@@ -1,4 +1,4 @@
-import { appointmentsOf, matchApps, nextOccurrence, openProblem, parseVolume, PC_FOLDERS, PC_WINDOW_ACTIONS, pickApp, pickWindow, type PcFolder, type PcWindowAction, openDeadlines, parseAppointment, repeatLabel, parseDeadline, parseReminder, REPEAT_LABELS, TARGET_LABELS, PLAN_TASK_MAX_MINUTES, type Note, type TaskToPlan, type ThemeId } from '@nexus/core'
+import { appointmentsOf, factProblem, matchApps, nextOccurrence, openProblem, parseVolume, PC_FOLDERS, PC_WINDOW_ACTIONS, pickApp, pickWindow, type PcFolder, type PcWindowAction, openDeadlines, parseAppointment, repeatLabel, parseDeadline, parseReminder, REPEAT_LABELS, TARGET_LABELS, PLAN_TASK_MAX_MINUTES, type Note, type TaskToPlan, type ThemeId } from '@nexus/core'
 import { phonesOf, type ConnectEngine } from '../connect/engine'
 import type { LifeStore } from '../life/store'
 import type { PcApi } from '../platform/pc'
@@ -16,6 +16,8 @@ export interface ToolContext {
   planTask?(task: TaskToPlan): Promise<{ blocks: Array<{ start: number; end: number }>; short: Array<{ minutes: number }> }>
   /** The computer, in the desktop app only (pc bedienen). */
   pc?: PcApi | null
+  /** Het geheugen van NEXUS AI. */
+  memory?: { all(): Array<{ id: string; text: string }>; relevant(question: string): Array<{ id: string; text: string }>; remember(text: string): { id: string; known: boolean }; forget(id: string): { text: string } | null }
   /** NEXUS's own apps: which may be opened, and opening one in the shell. */
   nexusApps?: { list(): Array<{ id: string; title: string }>; open(id: string): boolean }
   /** JARVIS next to NEXUS: the folder chosen in the JARVIS app, and starting it. */
@@ -28,7 +30,7 @@ export interface ToolSpec {
   /** True when the action only reads; it is still asked, but shown as lower impact. */
   readOnly: boolean
   /** One sentence about what will happen, shown before the user allows it. */
-  describe(input: Record<string, unknown>): string
+  describe(input: Record<string, unknown>, ctx?: ToolContext): string
   /** An error text when the input cannot be run, else null. */
   validate(input: Record<string, unknown>, ctx: ToolContext): string | null
   run(input: Record<string, unknown>, ctx: ToolContext): Promise<string>
@@ -276,6 +278,37 @@ export const TOOL_SPECS: Record<string, ToolSpec> = {
     run: async (input, ctx) => {
       ctx.setTheme(input.theme as ThemeId)
       return `Thema is nu ${input.theme === 'pulse' ? 'Pulse' : 'Focus'}.`
+    },
+  },
+
+  remember: {
+    label: 'Onthouden',
+    readOnly: false,
+    available: (ctx) => Boolean(ctx.memory),
+    describe: (input) => `Onthouden: "${str(input.fact) ?? ''}"`,
+    validate: (input, ctx) => {
+      if (!ctx.memory) return 'Het geheugen is hier niet beschikbaar.'
+      if (typeof input.fact !== 'string') return 'fact moet tekst zijn.'
+      return factProblem(input.fact) ?? (/\b(wachtwoord|password|pincode|iban|be\d{2}\s?\d{4})/i.test(input.fact) ? 'Wachtwoorden, codes en rekeningnummers onthoudt NEXUS AI niet.' : null)
+    },
+    run: async (input, ctx) => {
+      const r = ctx.memory!.remember(str(input.fact)!)
+      return r.known ? `Dat wist je al (${r.id}).` : `Onthouden (${r.id}).`
+    },
+  },
+
+  forget_fact: {
+    label: 'Vergeten',
+    readOnly: false,
+    available: (ctx) => Boolean(ctx.memory),
+    describe: (input, ctx) => {
+      const fact = ctx?.memory?.all().find((f) => f.id === str(input.id))
+      return fact ? `Vergeten: "${fact.text}"` : 'Een onthouden feit vergeten.'
+    },
+    validate: (input, ctx) => (!ctx.memory ? 'Het geheugen is hier niet beschikbaar.' : typeof input.id !== 'string' || !input.id ? 'id is verplicht.' : null),
+    run: async (input, ctx) => {
+      const gone = ctx.memory!.forget(str(input.id)!)
+      return gone ? `Vergeten: "${gone.text}".` : 'Er is geen onthouden feit met dat id.'
     },
   },
 
