@@ -11,12 +11,14 @@ type DoneMessage = Extract<Parameters<Parameters<Transport>[1]>[0], { type: 'don
  */
 export interface LocalAi {
   on: boolean
+  /** Lokaal eerst: when Ollama cannot answer, ask the NEXUS server instead (and say so). */
+  fallback: boolean
   url: string
   model: string
 }
 
 const KEY = 'nexus.ai.local'
-const DEFAULTS: LocalAi = { on: false, url: OLLAMA_DEFAULT_URL, model: OLLAMA_DEFAULT_MODEL }
+const DEFAULTS: LocalAi = { on: false, fallback: false, url: OLLAMA_DEFAULT_URL, model: OLLAMA_DEFAULT_MODEL }
 
 function read(): LocalAi {
   let raw: Partial<LocalAi> | null = null
@@ -27,6 +29,7 @@ function read(): LocalAi {
   }
   return {
     on: raw?.on === true,
+    fallback: raw?.fallback === true,
     url: typeof raw?.url === 'string' && localOllamaUrl(raw.url) ? raw.url : DEFAULTS.url,
     model: typeof raw?.model === 'string' && raw.model.trim() ? raw.model.trim() : DEFAULTS.model,
   }
@@ -67,7 +70,7 @@ export async function listOllamaModels(rawUrl: string): Promise<string[] | strin
 }
 
 /** Sends the conversation to Ollama on this computer and streams the answer, like the server does. */
-export function ollamaTransport(settings: () => LocalAi = localAiStore.getSnapshot): Transport {
+export function ollamaTransport(settings: () => Pick<LocalAi, 'url' | 'model'> = localAiStore.getSnapshot): Transport {
   return async (messages, onEvent, tools) => {
     const { url: rawUrl, model } = settings()
     const url = localOllamaUrl(rawUrl)
@@ -109,7 +112,40 @@ export function ollamaTransport(settings: () => LocalAi = localAiStore.getSnapsh
   }
 }
 
-/** Server or local, chosen again for every question, so switching takes effect at once. */
+/** The first sentence of an error, for the notice in the chat. */
+const firstSentence = (text: string) => (text.split(/(?<=\.)\s/)[0] ?? text).trim()
+
+/**
+ * The model router: server or local, chosen again for every question so switching takes effect at
+ * once. With "lokaal eerst" (fallback) a question goes to Ollama first; when Ollama cannot answer
+ * before it said anything (off, unknown model, error), the same question goes to the NEXUS server
+ * and the chat says so. Once Ollama has started answering, its answer stands.
+ */
 export function chooseTransport(server: Transport, local: Transport = ollamaTransport()): Transport {
-  return (messages, onEvent, tools) => (localAiStore.getSnapshot().on ? local : server)(messages, onEvent, tools)
+  return async (messages, onEvent, tools) => {
+    const settings = localAiStore.getSnapshot()
+    if (!settings.on) return server(messages, onEvent, tools)
+    if (!settings.fallback) return local(messages, onEvent, tools)
+    let spoke = false
+    let failed: string | null = null
+    try {
+      await local(
+        messages,
+        (event) => {
+          if (event.type === 'error' && !spoke) failed = event.message
+          else {
+            if (event.type === 'text' || event.type === 'done') spoke = true
+            onEvent(event)
+          }
+        },
+        tools,
+      )
+    } catch (err) {
+      if (spoke) throw err
+      failed = err instanceof Error ? err.message : 'Ollama gaf geen antwoord.'
+    }
+    if (failed === null) return
+    onEvent({ type: 'notice', text: `Lokaal lukte niet (${firstSentence(failed)}), dus deze vraag ging naar de cloud.` })
+    return server(messages, onEvent, tools)
+  }
 }
