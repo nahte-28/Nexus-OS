@@ -1,3 +1,4 @@
+import type { AiPersonality } from '@nexus/core'
 import { appointmentsOf, matchApps, nextOccurrence, openProblem, parseVolume, PC_FOLDERS, PC_WINDOW_ACTIONS, pickApp, pickWindow, type PcFolder, type PcWindowAction, openDeadlines, parseAppointment, repeatLabel, parseDeadline, parseReminder, REPEAT_LABELS, TARGET_LABELS, PLAN_TASK_MAX_MINUTES, type Note, type TaskToPlan, type ThemeId } from '@nexus/core'
 import { phonesOf, type ConnectEngine } from '../connect/engine'
 import type { LifeStore } from '../life/store'
@@ -16,6 +17,8 @@ export interface ToolContext {
   planTask?(task: TaskToPlan): Promise<{ blocks: Array<{ start: number; end: number }>; short: Array<{ minutes: number }> }>
   /** The computer, in the desktop app only (pc bedienen). */
   pc?: PcApi | null
+  /** How NEXUS AI talks (persoonlijkheid). */
+  personality?: () => AiPersonality
   /** NEXUS's own apps: which may be opened, and opening one in the shell. */
   nexusApps?: { list(): Array<{ id: string; title: string }>; open(id: string): boolean }
   /** JARVIS next to NEXUS: the folder chosen in the JARVIS app, and starting it. */

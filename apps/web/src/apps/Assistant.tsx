@@ -3,6 +3,7 @@ import { AiContextSettings, ApprovalHistory } from '../ai/AiPrivacy'
 import { ConnectedAssistants } from '../oauth/ConnectedAssistants'
 import { LocalAiSettings } from '../ai/LocalAiSettings'
 import { SpeechSettings } from '../ai/SpeechSettings'
+import { PersonalitySettings } from '../ai/PersonalitySettings'
 import { speak, speechStore, startListening, stopSpeaking, usableEngine, type Listening } from '../ai/speech'
 import { MicIcon } from './icons'
 import { voiceBusy, voiceRequests } from '../ai/voiceShortcut'
@@ -161,6 +162,7 @@ export function Assistant() {
       ) : view === 'privacy' ? (
         <div className="min-h-0 flex-1 space-y-6 overflow-y-auto p-3">
           <LocalAiSettings />
+          <PersonalitySettings />
           <SpeechSettings />
           <AiContextSettings />
           <ConnectedAssistants />

@@ -1,5 +1,5 @@
 import type Anthropic from '@anthropic-ai/sdk'
-import { allowedTools, fullAiContext, hiddenModules, toolModule, type AiContext, type ApprovalEntry } from '@nexus/core'
+import { allowedTools, fullAiContext, hiddenModules, personalityNote, toolModule, type AiContext, type ApprovalEntry } from '@nexus/core'
 import { logEvent } from '../devtools/log'
 import { readStorage, writeStorage } from '../state/storage'
 import { TOOL_SPECS, type ToolContext } from './tools'
@@ -195,6 +195,12 @@ export class AssistantSession {
     pending.resolve(allowed, allowed && always)
   }
 
+  /** The chosen personality, as a note; nothing for the default. */
+  private styleNote(): string | null {
+    const personality = this.context().personality?.()
+    return personality ? personalityNote(personality) : null
+  }
+
   async send(text: string): Promise<void> {
     const trimmed = text.trim()
     if (!trimmed || this.state.busy) return
@@ -203,7 +209,7 @@ export class AssistantSession {
       role: 'user',
       content: [
         { type: 'text', text: trimmed },
-        { type: 'text', text: [nowNote(this.context().now()), contextNote(this.access.context())].filter(Boolean).join('\n') },
+        { type: 'text', text: [nowNote(this.context().now()), contextNote(this.access.context()), this.styleNote()].filter(Boolean).join('\n') },
       ],
     })
     this.set({ busy: true })
