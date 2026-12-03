@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
-import { AI_MODULES, approvalCounts, filterApprovals, OUTCOME_LABELS, type ApprovalEntry, type ApprovalFilter } from '@nexus/core'
+import { AI_MODULES, PC_ACTIONS, approvalCounts, filterApprovals, OUTCOME_LABELS, type ApprovalEntry, type ApprovalFilter } from '@nexus/core'
 import { aiContextStore, approvalLog, useAiContext, useApprovals } from './context'
-import { alwaysAllowedList, forgetAlways } from './session'
+import { alwaysAllowedList, forgetAlways, setAlwaysAllowed } from './session'
 import { TOOL_SPECS } from './tools'
 
 const small = 'rounded-md border border-nx-border px-2 py-1 text-xs hover:bg-nx-surface-2 disabled:opacity-50'
@@ -34,6 +34,25 @@ export function AiContextSettings() {
         ))}
         <p className="text-xs text-nx-muted">Een bestand dat je zelf kiest voor een studiesamenvatting gaat altijd mee, want daar vraag je het zelf.</p>
       </fieldset>
+      {context.computer && (
+        <label className="flex items-start gap-2 rounded-lg border border-nx-border bg-nx-surface-2 p-3">
+          <input
+            type="checkbox"
+            checked={PC_ACTIONS.every((name) => always.includes(name))}
+            onChange={(e) => {
+              setAlwaysAllowed(PC_ACTIONS, e.target.checked)
+              setAlways(alwaysAllowedList())
+            }}
+            className="mt-1 accent-[var(--nx-accent)]"
+          />
+          <span>
+            <span className="font-medium">Je pc zonder vragen</span>
+            <span className="block text-xs text-nx-muted">
+              NEXUS AI start dan programma's en JARVIS, opent apps en bestanden, regelt het volume en sluit vensters zonder het eerst te vragen. Elke actie blijft in de geschiedenis staan, en programma's of scripts als bestand openen doet hij nooit.
+            </span>
+          </span>
+        </label>
+      )}
       <section className="space-y-2">
         <h3 className="font-medium">Altijd toegestaan</h3>
         {always.length === 0 ? (

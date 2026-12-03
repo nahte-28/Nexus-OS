@@ -54,6 +54,26 @@ describe('Assistant', () => {
     expect(screen.getByRole('textbox', { name: 'Bericht aan NEXUS AI' })).toBeTruthy()
   })
 
+  it('lets every action on the pc run without asking, once the person allows the pc', async () => {
+    const { alwaysAllowedList } = await import('../ai/session')
+    render(
+      <ThemeProvider>
+        <Assistant />
+      </ThemeProvider>,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Wat NEXUS AI mag zien' }))
+    expect(screen.queryByRole('checkbox', { name: /Je pc zonder vragen/ })).toBeNull()
+    fireEvent.click(screen.getByRole('checkbox', { name: /^Je pc/ }))
+    const all = screen.getByRole('checkbox', { name: /Je pc zonder vragen/ }) as HTMLInputElement
+    expect(all.checked).toBe(false)
+    fireEvent.click(all)
+    expect(all.checked).toBe(true)
+    expect(alwaysAllowedList()).toEqual(expect.arrayContaining(['open_nexus_app', 'pc_open_app', 'pc_open_file', 'pc_start_jarvis', 'pc_volume', 'pc_window']))
+    expect(screen.getByRole('button', { name: 'Programma starten weer vragen' })).toBeTruthy()
+    fireEvent.click(all)
+    expect(alwaysAllowedList()).not.toContain('pc_window')
+  })
+
   it('switches NEXUS AI to Ollama on this computer and says so in the chat', async () => {
     const { localAiStore } = await import('../ai/local')
     render(
