@@ -6,6 +6,7 @@ import { apiBase } from '../platform/desktop'
 import { jarvis } from '../platform/jarvis'
 import { pc } from '../platform/pc'
 import { personalityStore } from './personality'
+import { aiMemory } from './memory'
 import { openableApps } from '../apps/registry'
 import { openApp } from '../shell/openApp'
 import { readStorage } from '../state/storage'
@@ -38,6 +39,7 @@ export const assistant = new AssistantSession(
     now: Date.now,
     pc,
     personality: personalityStore.getSnapshot,
+    memory: aiMemory,
     nexusApps: { list: openableApps, open: (id) => openApp(id as AppId) },
     jarvis: jarvis.available ? { folder: () => readStorage('nexus.jarvis')?.trim() || null, start: jarvis.start } : undefined,
     planTask: async (task) => {

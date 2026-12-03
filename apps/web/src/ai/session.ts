@@ -1,5 +1,5 @@
 import type Anthropic from '@anthropic-ai/sdk'
-import { allowedTools, fullAiContext, hiddenModules, personalityNote, toolModule, type AiContext, type ApprovalEntry } from '@nexus/core'
+import { allowedTools, fullAiContext, hiddenModules, memoryNote, personalityNote, toolModule, type AiContext, type ApprovalEntry } from '@nexus/core'
 import { logEvent } from '../devtools/log'
 import { readStorage, writeStorage } from '../state/storage'
 import { TOOL_SPECS, type ToolContext } from './tools'
@@ -201,6 +201,13 @@ export class AssistantSession {
     return personality ? personalityNote(personality) : null
   }
 
+  /** What NEXUS AI remembers that fits this question, when the person allows the memory. */
+  private memoryFor(question: string): string | null {
+    const memory = this.context().memory
+    if (!memory || !this.access.context().memory) return null
+    return memoryNote(memory.relevant(question))
+  }
+
   async send(text: string): Promise<void> {
     const trimmed = text.trim()
     if (!trimmed || this.state.busy) return
@@ -209,7 +216,7 @@ export class AssistantSession {
       role: 'user',
       content: [
         { type: 'text', text: trimmed },
-        { type: 'text', text: [nowNote(this.context().now()), contextNote(this.access.context()), this.styleNote()].filter(Boolean).join('\n') },
+        { type: 'text', text: [nowNote(this.context().now()), contextNote(this.access.context()), this.memoryFor(trimmed), this.styleNote()].filter(Boolean).join('\n') },
       ],
     })
     this.set({ busy: true })
@@ -315,7 +322,7 @@ export class AssistantSession {
       id: use.id,
       name: use.name,
       label: spec.label,
-      description: spec.describe(input),
+      description: spec.describe(input, this.context()),
       readOnly: spec.readOnly,
       status: 'pending',
     }

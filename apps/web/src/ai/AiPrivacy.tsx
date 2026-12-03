@@ -1,8 +1,10 @@
 import { useMemo, useState } from 'react'
-import { AI_MODULES, PC_ACTIONS, approvalCounts, filterApprovals, OUTCOME_LABELS, type ApprovalEntry, type ApprovalFilter } from '@nexus/core'
+import { activeFacts, AI_MODULES, PC_ACTIONS, approvalCounts, filterApprovals, OUTCOME_LABELS, type ApprovalEntry, type ApprovalFilter } from '@nexus/core'
 import { aiContextStore, approvalLog, useAiContext, useApprovals } from './context'
 import { alwaysAllowedList, forgetAlways, setAlwaysAllowed } from './session'
 import { TOOL_SPECS } from './tools'
+import { aiMemory, useAiMemory } from './memory'
+
 
 const small = 'rounded-md border border-nx-border px-2 py-1 text-xs hover:bg-nx-surface-2 disabled:opacity-50'
 const when = (t: number) =>
@@ -53,6 +55,7 @@ export function AiContextSettings() {
           </span>
         </label>
       )}
+      <MemoryList />
       <section className="space-y-2">
         <h3 className="font-medium">Altijd toegestaan</h3>
         {always.length === 0 ? (
@@ -79,6 +82,46 @@ export function AiContextSettings() {
         )}
       </section>
     </div>
+  )
+}
+
+/** Everything NEXUS AI remembers, each fact with Vergeten, and Alles vergeten (asks once more). */
+function MemoryList() {
+  const facts = activeFacts(useAiMemory())
+  const [sure, setSure] = useState(false)
+  return (
+    <section className="space-y-2" aria-labelledby="ai-memory">
+      <h3 id="ai-memory" className="font-medium">
+        Wat NEXUS AI onthoudt
+      </h3>
+      {facts.length === 0 ? (
+        <p className="text-nx-muted">Nog niets. Zeg bijvoorbeeld "onthoud dat ik korte antwoorden wil".</p>
+      ) : (
+        <>
+          <ul className="space-y-1">
+            {[...facts].reverse().map((f) => (
+              <li key={f.id} className="flex items-start justify-between gap-2">
+                <span>{f.text}</span>
+                <button type="button" className={small} aria-label={`Vergeten: ${f.text}`} onClick={() => aiMemory.forget(f.id)}>
+                  Vergeten
+                </button>
+              </li>
+            ))}
+          </ul>
+          <button
+            type="button"
+            className={small}
+            onClick={() => {
+              if (!sure) return setSure(true)
+              aiMemory.forgetAll()
+              setSure(false)
+            }}
+          >
+            {sure ? `Zeker? Alle ${facts.length} feiten vergeten` : 'Alles vergeten'}
+          </button>
+        </>
+      )}
+    </section>
   )
 }
 
