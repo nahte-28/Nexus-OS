@@ -1,6 +1,7 @@
 import { useState, useSyncExternalStore } from 'react'
 import { localOllamaUrl } from '@nexus/core'
 import { listOllamaModels, localAiStore } from './local'
+import { ModelAdvice } from './ModelAdvice'
 
 const small = 'rounded-md border border-nx-border px-2 py-1 text-xs hover:bg-nx-surface-2 disabled:opacity-50'
 const input = 'rounded-md border border-nx-border bg-nx-surface px-2 py-1.5 outline-none'
@@ -79,7 +80,8 @@ export function LocalAiSettings() {
           {status.text}
         </p>
       )}
-      <p className="text-xs text-nx-muted">Kies een model dat acties kan gebruiken (tools), zoals qwen3 of llama3.1.</p>
+      <p className="text-xs text-nx-muted">Kies een model dat acties kan gebruiken (tools), zoals qwen3.5 of llama3.1.</p>
+      <ModelAdvice />
     </section>
   )
 }

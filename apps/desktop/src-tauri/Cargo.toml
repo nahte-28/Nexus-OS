@@ -33,15 +33,17 @@ whisper-rs = "0.16"
 sha1 = "0.10"
 
 # Pc bedienen on Windows (pc.rs): the speaker volume (Core Audio) and the open windows;
-# dicteren (dictate.rs) types into the program you are in.
+# dicteren (dictate.rs) types into the program you are in; hardware.rs reads memory and GPUs.
 [target.'cfg(windows)'.dependencies]
 windows = { version = "0.62", features = [
   "Win32_Foundation",
   "Win32_Graphics_Dwm",
+  "Win32_Graphics_Dxgi",
   "Win32_Media_Audio",
   "Win32_Media_Audio_Endpoints",
   "Win32_System_Com",
   "Win32_System_Com_StructuredStorage",
+  "Win32_System_SystemInformation",
   "Win32_System_Variant",
   "Win32_UI_Input_KeyboardAndMouse",
   "Win32_UI_WindowsAndMessaging",
