@@ -99,6 +99,8 @@ Testing Library, Playwright + axe. `packages/core`: pure TypeScript-logica met t
 - Ponytail (plugin `ponytail@ponytail`, vastgezet op v5.3.3 in `.claude/settings.json`) laat Claude
   eerst bestaande code hergebruiken en minder schrijven, om tokens te sparen. Uitzetten per sessie:
   `/ponytail off`. Kostenstatistieken blijven lokaal (`~/.config/ponytail`); vul geen webhook in.
+- RTK (optioneel, alleen op je eigen pc, niet in de repo of de cloud): kort de uitvoer van commando's
+  in voor Claude. Zie README › Tokens sparen met RTK. Bewuste keuze per toestel (Ethan, 2026-12-03).
 - Vreemde Vitest-glob-fouten: verwijder `node_modules/.vitest-cache`.
 - Playwright in de cloud-sandbox: browser staat in `/opt/pw-browsers/chromium`; ontbreekt hij,
   draai e2e met een tijdelijke config met `use.launchOptions.executablePath` daarop.
