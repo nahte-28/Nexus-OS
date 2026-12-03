@@ -623,3 +623,11 @@ h3 {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Thema wisselen: het nieuwe thema groeit als een cirkel vanaf je klik (theme/reveal.ts); de browser
+   laat zijn eigen vervaging weg, zodat alleen die cirkel beweegt. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
