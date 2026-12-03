@@ -92,11 +92,11 @@ describe('Systeem', () => {
     const slider = await screen.findByLabelText('Volume luidspreker')
     fireEvent.change(slider, { target: { value: '70' } })
     fireEvent.pointerUp(slider)
-    await waitFor(() => expect(calls).toContainEqual(['system_volume', { input: false, percent: 70 }]))
+    await waitFor(() => expect(calls, JSON.stringify(calls)).toContainEqual(['system_volume', { input: false, percent: 70 }]))
     fireEvent.click(await screen.findByRole('button', { name: 'Dempen uit' }))
-    await waitFor(() => expect(calls).toContainEqual(['system_mute', { input: true, muted: false }]))
+    await waitFor(() => expect(calls, JSON.stringify(calls)).toContainEqual(['system_mute', { input: true, muted: false }]))
     fireEvent.change(screen.getByRole('combobox'), { target: { value: '51' } })
-    await waitFor(() => expect(calls).toContainEqual(['system_audio_default', { id: 51 }]))
+    await waitFor(() => expect(calls, JSON.stringify(calls)).toContainEqual(['system_audio_default', { id: 51 }]))
   })
 
   it('applies a resolution and scale', async () => {
