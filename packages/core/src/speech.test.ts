@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { capRecording, cleanDictation, isWakePhrase, speechEnded, parseSpeechSettings, resampleTo16k, speakable, SPEECH_DEFAULTS, toMono, WHISPER_RATE } from './speech'
+import { capRecording, cleanDictation, isWakePhrase, WAKE_GRAMMAR, speechEnded, parseSpeechSettings, resampleTo16k, speakable, SPEECH_DEFAULTS, toMono, WHISPER_RATE } from './speech'
 
 describe('speech settings', () => {
   it('defaults to Whisper without reading aloud, and keeps valid choices', () => {
@@ -59,12 +59,37 @@ describe('cleanDictation', () => {
 })
 
 describe('Hey NEXUS', () => {
+  const heard = (text: string, conf = 1) => text.split(' ').map((word) => ({ word, conf }))
+
   it('wakes only on both words together', () => {
-    expect(isWakePhrase('hey nexus')).toBe(true)
-    expect(isWakePhrase('[unk] hey nexus [unk]')).toBe(true)
-    expect(isWakePhrase('[unk] nexus')).toBe(false)
-    expect(isWakePhrase('hey')).toBe(false)
-    expect(isWakePhrase('hey nexusx')).toBe(false)
+    expect(isWakePhrase(heard('hey nexus'))).toBe(true)
+    expect(isWakePhrase(heard('[unk] hey nexus [unk]'))).toBe(true)
+    expect(isWakePhrase(heard('[unk] nexus'))).toBe(false)
+    expect(isWakePhrase(heard('hey'))).toBe(false)
+    expect(isWakePhrase(heard('nexus hey'))).toBe(false)
+    expect(isWakePhrase(heard('hey [unk] nexus'))).toBe(false)
+    expect(isWakePhrase([])).toBe(false)
+  })
+
+  it('does not wake on a doubtful guess', () => {
+    // What the model made of "the next is the weather in Texas" in CI (2026-12-03).
+    const guess = [
+      { word: 'hey', conf: 0.52 },
+      { word: 'nexus', conf: 0.78 },
+      { word: 'nexus', conf: 1 },
+      { word: '[unk]', conf: 1 },
+    ]
+    expect(isWakePhrase(guess)).toBe(false)
+    expect(isWakePhrase(heard('hey nexus', 0.95))).toBe(true)
+    expect(isWakePhrase([{ word: 'hey', conf: 1 }, { word: 'nexus', conf: 0.89 }])).toBe(false)
+  })
+
+  it('gives other speech somewhere to go besides the wake words', () => {
+    expect(WAKE_GRAMMAR[0]).toBe('hey nexus')
+    expect(WAKE_GRAMMAR).toContain('[unk]')
+    expect(WAKE_GRAMMAR).toEqual(expect.arrayContaining(['next', 'texas']))
+    // Only the wake phrase may contain "nexus", or a sound-alike could wake NEXUS on its own.
+    expect(WAKE_GRAMMAR.filter((w) => w.includes('nexus'))).toEqual(['hey nexus'])
   })
 
   it('ends a question after a quiet moment, or when nobody speaks', () => {

@@ -47,9 +47,22 @@ export function LocalAiSettings() {
         <input type="checkbox" checked={local.on} onChange={(e) => localAiStore.set({ on: e.target.checked })} className="mt-1 accent-[var(--nx-accent)]" />
         <span>
           <span className="font-medium">Alleen lokaal (Ollama)</span>
-          <span className="block text-xs text-nx-muted">Geldt voor dit apparaat. Niets van NEXUS AI gaat dan nog naar de server.</span>
+          <span className="block text-xs text-nx-muted">
+            Geldt voor dit apparaat. {local.fallback ? 'Alleen als Ollama het niet kan, gaat een vraag naar de server.' : 'Niets van NEXUS AI gaat dan nog naar de server.'}
+          </span>
         </span>
       </label>
+      {local.on && (
+        <label className="ml-6 flex items-start gap-2">
+          <input type="checkbox" checked={local.fallback} onChange={(e) => localAiStore.set({ fallback: e.target.checked })} className="mt-1 accent-[var(--nx-accent)]" />
+          <span>
+            <span className="font-medium">Lokaal eerst, anders de cloud</span>
+            <span className="block text-xs text-nx-muted">
+              Staat Ollama uit of kent het model niet, dan stelt NEXUS AI dezelfde vraag aan de server, en zegt dat in het gesprek. Die vraag verlaat dan wel je computer.
+            </span>
+          </span>
+        </label>
+      )}
       <div className="flex flex-wrap items-end gap-2">
         <label className="flex min-w-0 flex-1 flex-col gap-1 text-xs text-nx-muted">
           Adres van Ollama

@@ -1,5 +1,5 @@
 import type Anthropic from '@anthropic-ai/sdk'
-import { allowedTools, fullAiContext, hiddenModules, memoryNote, toolModule, type AiContext, type ApprovalEntry } from '@nexus/core'
+import { allowedTools, fullAiContext, hiddenModules, memoryNote, personalityNote, toolModule, type AiContext, type ApprovalEntry } from '@nexus/core'
 import { logEvent } from '../devtools/log'
 import { readStorage, writeStorage } from '../state/storage'
 import { TOOL_SPECS, type ToolContext } from './tools'
@@ -53,7 +53,7 @@ interface DoneEvent {
     usage: { input_tokens: number; output_tokens: number }
   }
 }
-type StreamEvent = { type: 'text'; text: string } | DoneEvent | { type: 'error'; message: string }
+type StreamEvent = { type: 'text'; text: string } | DoneEvent | { type: 'error'; message: string } | { type: 'notice'; text: string }
 
 /** Sends the conversation to the server and streams the reply. Replaced in tests. */
 export type Transport = (messages: MessageParam[], onEvent: (event: StreamEvent) => void, tools?: string[]) => Promise<void>
@@ -195,6 +195,12 @@ export class AssistantSession {
     pending.resolve(allowed, allowed && always)
   }
 
+  /** The chosen personality, as a note; nothing for the default. */
+  private styleNote(): string | null {
+    const personality = this.context().personality?.()
+    return personality ? personalityNote(personality) : null
+  }
+
   /** What NEXUS AI remembers that fits this question, when the person allows the memory. */
   private memoryFor(question: string): string | null {
     const memory = this.context().memory
@@ -210,7 +216,7 @@ export class AssistantSession {
       role: 'user',
       content: [
         { type: 'text', text: trimmed },
-        { type: 'text', text: [nowNote(this.context().now()), contextNote(this.access.context()), this.memoryFor(trimmed)].filter(Boolean).join('\n') },
+        { type: 'text', text: [nowNote(this.context().now()), contextNote(this.access.context()), this.memoryFor(trimmed), this.styleNote()].filter(Boolean).join('\n') },
       ],
     })
     this.set({ busy: true })
@@ -266,6 +272,7 @@ export class AssistantSession {
         (event) => {
           if (event.type === 'text') this.set({ streaming: this.state.streaming + event.text })
           else if (event.type === 'done') done = event.message
+          else if (event.type === 'notice') this.push({ kind: 'notice', id: this.id(), text: event.text })
           else error = event.message
         },
         // Actions this device cannot do (the pc in the browser) are not offered at all.

@@ -1,5 +1,5 @@
 import { useEffect, useSyncExternalStore } from 'react'
-import { isWakePhrase } from '@nexus/core'
+import { isWakePhrase, WAKE_GRAMMAR, type HeardWord } from '@nexus/core'
 import { readStorage, writeStorage } from '../state/storage'
 import { requestVoice, voiceBusy } from './voiceShortcut'
 
@@ -89,12 +89,14 @@ async function listen(onWake: () => void): Promise<Ear> {
   const vosk = await loadClient()
   const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, channelCount: 1 } })
   const audio = new AudioContext()
-  const recognizer = new vosk.KaldiRecognizer(audio.sampleRate, JSON.stringify(['hey nexus', '[unk]']))
-  const heard = (text: string | undefined) => {
-    if (text && isWakePhrase(text)) onWake()
-  }
-  recognizer.on('partialresult', (m) => heard((m as { result?: { partial?: string } }).result?.partial))
-  recognizer.on('result', (m) => heard((m as { result?: { text?: string } }).result?.text))
+  const recognizer = new vosk.KaldiRecognizer(audio.sampleRate, JSON.stringify(WAKE_GRAMMAR))
+  // Only final results, with how sure the model is of each word: a partial result is a guess that
+  // can still change, and a doubtful "hey nexus" is often something else (see isWakePhrase).
+  recognizer.setWords(true)
+  recognizer.on('result', (m) => {
+    const words = (m as { result?: { result?: HeardWord[] } }).result?.result
+    if (words && isWakePhrase(words)) onWake()
+  })
   // ScriptProcessor: small and works in every browser NEXUS runs in; 4096 samples ≈ 0.1 s.
   const node = audio.createScriptProcessor(4096, 1, 1)
   node.onaudioprocess = (e) => recognizer.acceptWaveformFloat(e.inputBuffer.getChannelData(0), audio.sampleRate)
