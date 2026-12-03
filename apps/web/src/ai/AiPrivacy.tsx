@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
-import { AI_MODULES, approvalCounts, filterApprovals, OUTCOME_LABELS, type ApprovalEntry, type ApprovalFilter } from '@nexus/core'
+import { activeMemories, AI_MEMORY_TEXT_MAX, AI_MODULES, approvalCounts, filterApprovals, OUTCOME_LABELS, type ApprovalEntry, type ApprovalFilter } from '@nexus/core'
 import { aiContextStore, approvalLog, useAiContext, useApprovals } from './context'
+import { forgetAllMemories, forgetMemory, rememberMemory, useAiMemory } from './memory'
 import { alwaysAllowedList, forgetAlways } from './session'
 import { TOOL_SPECS } from './tools'
 
@@ -60,6 +61,96 @@ export function AiContextSettings() {
         )}
       </section>
     </div>
+  )
+}
+
+/** Geheugen: what NEXUS AI keeps for later conversations, on all your devices. */
+export function AiMemorySettings() {
+  const memory = useAiMemory()
+  const context = useAiContext()
+  const items = activeMemories(memory)
+  const [text, setText] = useState('')
+  const [problem, setProblem] = useState<string | null>(null)
+  const [confirmAll, setConfirmAll] = useState(false)
+  const add = () => {
+    const why = rememberMemory(text)
+    setProblem(why)
+    if (!why) setText('')
+  }
+  return (
+    <section className="space-y-2" aria-labelledby="ai-memory-title">
+      <h3 id="ai-memory-title" className="font-medium">
+        Wat NEXUS AI onthoudt
+      </h3>
+      <p className="text-xs text-nx-muted">
+        NEXUS AI onthoudt alleen wat jij goedkeurt of hier zelf toevoegt. Het gaat mee met elk nieuw gesprek en staat ook op je andere apparaten.
+        {!context.memory && ' Geheugen staat nu uit bij Wat NEXUS AI mag zien, dus het gaat niet mee.'}
+      </p>
+      {items.length === 0 ? (
+        <p className="text-nx-muted">Nog niets. Zeg bijvoorbeeld: "Onthoud dat ik op woensdag geen les heb."</p>
+      ) : (
+        <ul className="space-y-1" aria-label="Onthouden">
+          {items.map((m) => (
+            <li key={m.id} className="flex items-start justify-between gap-2">
+              <span className="min-w-0 break-words">{m.text}</span>
+              <button type="button" className={small} aria-label={`${m.text} vergeten`} onClick={() => forgetMemory(m.id)}>
+                Vergeet
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <form
+        className="flex flex-wrap gap-2"
+        onSubmit={(e) => {
+          e.preventDefault()
+          add()
+        }}
+      >
+        <label className="sr-only" htmlFor="ai-memory-new">
+          Zelf iets laten onthouden
+        </label>
+        <input
+          id="ai-memory-new"
+          value={text}
+          maxLength={AI_MEMORY_TEXT_MAX}
+          onChange={(e) => setText(e.target.value)}
+          placeholder="Zelf iets toevoegen"
+          className="min-w-0 flex-1 rounded-md border border-nx-border bg-nx-surface px-2 py-1"
+        />
+        <button type="submit" className={small} disabled={!text.trim()}>
+          Onthoud
+        </button>
+      </form>
+      {problem && (
+        <p role="alert" className="text-xs text-nx-danger">
+          {problem}
+        </p>
+      )}
+      {items.length > 0 &&
+        (confirmAll ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs">Alles vergeten, op al je apparaten?</span>
+            <button
+              type="button"
+              className={small}
+              onClick={() => {
+                forgetAllMemories()
+                setConfirmAll(false)
+              }}
+            >
+              Ja, alles vergeten
+            </button>
+            <button type="button" className={small} onClick={() => setConfirmAll(false)}>
+              Annuleren
+            </button>
+          </div>
+        ) : (
+          <button type="button" className={small} onClick={() => setConfirmAll(true)}>
+            Alles vergeten
+          </button>
+        ))}
+    </section>
   )
 }
 

@@ -1,4 +1,4 @@
-import { appointmentsOf, matchApps, nextOccurrence, openProblem, parseVolume, PC_FOLDERS, PC_WINDOW_ACTIONS, pickApp, pickWindow, type PcFolder, type PcWindowAction, openDeadlines, parseAppointment, repeatLabel, parseDeadline, parseReminder, REPEAT_LABELS, TARGET_LABELS, PLAN_TASK_MAX_MINUTES, type Note, type TaskToPlan, type ThemeId } from '@nexus/core'
+import { appointmentsOf, matchApps, nextOccurrence, openProblem, parseVolume, PC_FOLDERS, PC_WINDOW_ACTIONS, pickApp, pickWindow, type PcFolder, type PcWindowAction, openDeadlines, parseAppointment, repeatLabel, parseDeadline, parseReminder, REPEAT_LABELS, TARGET_LABELS, PLAN_TASK_MAX_MINUTES, AI_MEMORY_TEXT_MAX, type AiMemoryItem, type Note, type TaskToPlan, type ThemeId } from '@nexus/core'
 import { phonesOf, type ConnectEngine } from '../connect/engine'
 import type { LifeStore } from '../life/store'
 import type { PcApi } from '../platform/pc'
@@ -20,6 +20,8 @@ export interface ToolContext {
   nexusApps?: { list(): Array<{ id: string; title: string }>; open(id: string): boolean }
   /** JARVIS next to NEXUS: the folder chosen in the JARVIS app, and starting it. */
   jarvis?: { folder(): string | null; start(folder: string): Promise<void> }
+  /** Geheugen: the facts NEXUS AI may keep; remember returns a problem text or null. */
+  memory?: { list(): AiMemoryItem[]; problem(text: string): string | null; remember(text: string): string | null; forget(id: string): void }
 }
 
 export interface ToolSpec {
@@ -28,7 +30,7 @@ export interface ToolSpec {
   /** True when the action only reads; it is still asked, but shown as lower impact. */
   readOnly: boolean
   /** One sentence about what will happen, shown before the user allows it. */
-  describe(input: Record<string, unknown>): string
+  describe(input: Record<string, unknown>, ctx?: ToolContext): string
   /** An error text when the input cannot be run, else null. */
   validate(input: Record<string, unknown>, ctx: ToolContext): string | null
   run(input: Record<string, unknown>, ctx: ToolContext): Promise<string>
@@ -246,6 +248,32 @@ export const TOOL_SPECS: Record<string, ToolSpec> = {
       if (blocks.length === 0) return 'Er is geen vrij moment gevonden in de studietijden (Studie > Planning). Er is niets ingepland.'
       const left = short[0] ? ` Nog ${short[0].minutes} min vond geen plek${dueAt ? ' voor de deadline' : ''}.` : ''
       return `In de Agenda gezet als "Werken aan: ${title}": ${blocks.map((b) => `${new Date(b.start).toISOString()} tot ${new Date(b.end).toISOString()}`).join('; ')}.${left}`
+    },
+  },
+
+  remember: {
+    label: 'Iets onthouden',
+    readOnly: false,
+    available: (ctx) => Boolean(ctx.memory),
+    describe: (input) => `Onthouden voor volgende gesprekken: "${(str(input.text) ?? '').trim().slice(0, AI_MEMORY_TEXT_MAX)}". Je kunt het altijd wissen in Privacy.`,
+    validate: (input, ctx) => (!ctx.memory ? 'Onthouden kan hier niet.' : typeof input.text !== 'string' ? 'text is verplicht.' : ctx.memory.problem(input.text)),
+    run: async (input, ctx) => {
+      const problem = ctx.memory!.remember(str(input.text) ?? '')
+      if (problem) throw new Error(problem)
+      return 'Onthouden.'
+    },
+  },
+
+  forget_memory: {
+    label: 'Iets vergeten',
+    readOnly: false,
+    available: (ctx) => Boolean(ctx.memory),
+    describe: (input, ctx) => `Vergeten: "${ctx?.memory?.list().find((m) => m.id === input.id)?.text ?? str(input.id) ?? ''}".`,
+    validate: (input, ctx) =>
+      !ctx.memory ? 'Vergeten kan hier niet.' : typeof input.id !== 'string' || !ctx.memory.list().some((m) => m.id === input.id) ? 'Dat staat niet in het geheugen.' : null,
+    run: async (input, ctx) => {
+      ctx.memory!.forget(str(input.id)!)
+      return 'Vergeten.'
     },
   },
 

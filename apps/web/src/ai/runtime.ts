@@ -14,6 +14,8 @@ import { notesStore } from '../state/notesStore'
 import { loadSupabase } from '../sync/config'
 import { aiContextStore, approvalLog } from './context'
 import { chooseTransport } from './local'
+import { activeMemories, memoryNote, memoryProblem } from '@nexus/core'
+import { aiMemoryStore, forgetMemory, rememberMemory } from './memory'
 import { AssistantSession, httpTransport } from './session'
 
 let applyTheme: (theme: ThemeId) => void = () => {}
@@ -38,13 +40,19 @@ export const assistant = new AssistantSession(
     pc,
     nexusApps: { list: openableApps, open: (id) => openApp(id as AppId) },
     jarvis: jarvis.available ? { folder: () => readStorage('nexus.jarvis')?.trim() || null, start: jarvis.start } : undefined,
+    memory: {
+      list: () => activeMemories(aiMemoryStore.getSnapshot()),
+      problem: (text) => memoryProblem(aiMemoryStore.getSnapshot(), text),
+      remember: (text) => rememberMemory(text),
+      forget: (id) => forgetMemory(id),
+    },
     planTask: async (task) => {
       const plan = proposeTaskPlan(task)
       await saveTaskPlan(task.title, plan)
       return plan
     },
   }),
-  { context: aiContextStore.getSnapshot, log: (entry) => approvalLog.add(entry) },
+  { context: aiContextStore.getSnapshot, log: (entry) => approvalLog.add(entry), memory: () => memoryNote(aiMemoryStore.getSnapshot()) },
 )
 
 aiContextStore.subscribe(() => assistant.contextChanged())

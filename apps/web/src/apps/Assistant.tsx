@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import { AiContextSettings, ApprovalHistory } from '../ai/AiPrivacy'
+import { AiContextSettings, AiMemorySettings, ApprovalHistory } from '../ai/AiPrivacy'
 import { ConnectedAssistants } from '../oauth/ConnectedAssistants'
 import { LocalAiSettings } from '../ai/LocalAiSettings'
 import { SpeechSettings } from '../ai/SpeechSettings'
@@ -163,6 +163,7 @@ export function Assistant() {
           <LocalAiSettings />
           <SpeechSettings />
           <AiContextSettings />
+          <AiMemorySettings />
           <ConnectedAssistants />
           <section className="space-y-2">
             <h3 className="font-medium">Geschiedenis van goedkeuringen</h3>

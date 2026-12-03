@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { LifeItem, Note, Reminder, ReminderDraft } from '@nexus/core'
+import { defaultAiContext, type LifeItem, type Note, type Reminder, type ReminderDraft } from '@nexus/core'
 import { AssistantSession, forgetAlwaysAllowed, type Transport } from './session'
 import { TOOL_SPECS, type ToolContext } from './tools'
 import { TOOLS } from '../../../../api/ai'
@@ -203,5 +203,46 @@ describe('AssistantSession', () => {
     expect(answer).toContain('Nog 30 min')
     delete ctx.planTask
     expect(TOOL_SPECS.plan_task.validate({ title: 'Verslag', minutes: 120 }, ctx)).not.toBeNull()
+  })
+
+  it('sends what it remembers with the first question only, and not when Geheugen is off', async () => {
+    const { transport, sent } = scripted([
+      { content: [{ type: 'text', text: 'Hallo' }], stop_reason: 'end_turn' },
+      { content: [{ type: 'text', text: 'Ja' }], stop_reason: 'end_turn' },
+    ])
+    const access = { context: defaultAiContext, log: () => {}, memory: () => '[Wat je onthoudt: - (m1) Geen les op woensdag]' }
+    const session = new AssistantSession(transport, () => fakeContext().ctx, access)
+    await session.send('Hoi')
+    await session.send('Heb ik woensdag les?')
+    const text = (m: Sent[number]) => JSON.stringify(m.content)
+    expect(text(sent[0][0])).toContain('Geen les op woensdag')
+    expect(text(sent[1][2])).not.toContain('Geen les op woensdag')
+
+    const off = scripted([{ content: [{ type: 'text', text: 'Hallo' }], stop_reason: 'end_turn' }])
+    const quiet = new AssistantSession(off.transport, () => fakeContext().ctx, { ...access, context: () => ({ ...defaultAiContext(), memory: false }) })
+    await quiet.send('Hoi')
+    expect(text(off.sent[0][0])).not.toContain('Geen les op woensdag')
+  })
+
+  it('remembers and forgets through the memory of the context', async () => {
+    const facts: Array<{ id: string; text: string }> = []
+    const { ctx } = fakeContext()
+    ctx.memory = {
+      list: () => facts.map((f) => ({ ...f, createdAt: 1, updatedAt: 1, deletedAt: null })),
+      problem: (text) => (text.includes('wachtwoord') ? 'Geen wachtwoorden.' : null),
+      remember: (text) => {
+        facts.push({ id: `m${facts.length + 1}`, text })
+        return null
+      },
+      forget: (id) => void facts.splice(facts.findIndex((f) => f.id === id), 1),
+    }
+    expect(TOOL_SPECS.remember.validate({ text: 'mijn wachtwoord is x' }, ctx)).toBe('Geen wachtwoorden.')
+    await TOOL_SPECS.remember.run({ text: 'Speelt darts' }, ctx)
+    expect(TOOL_SPECS.forget_memory.describe({ id: 'm1' }, ctx)).toContain('Speelt darts')
+    expect(TOOL_SPECS.forget_memory.validate({ id: 'm9' }, ctx)).not.toBeNull()
+    await TOOL_SPECS.forget_memory.run({ id: 'm1' }, ctx)
+    expect(facts).toEqual([])
+    delete ctx.memory
+    expect(TOOL_SPECS.remember.available!(ctx)).toBe(false)
   })
 })

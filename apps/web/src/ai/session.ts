@@ -62,6 +62,8 @@ export type Transport = (messages: MessageParam[], onEvent: (event: StreamEvent)
 export interface SessionAccess {
   context(): AiContext
   log(entry: Omit<ApprovalEntry, 'id' | 'at'>): void
+  /** What NEXUS AI remembers, sent with the first question of a conversation (null for nothing). */
+  memory?(): string | null
 }
 
 const openAccess: SessionAccess = { context: fullAiContext, log: () => {} }
@@ -189,11 +191,13 @@ export class AssistantSession {
     const trimmed = text.trim()
     if (!trimmed || this.state.busy) return
     this.push({ kind: 'user', id: this.id(), text: trimmed })
+    // Once per conversation: repeating it with every question would make long chats too big.
+    const memory = this.history.length === 0 && this.access.context().memory ? (this.access.memory?.() ?? null) : null
     this.history.push({
       role: 'user',
       content: [
         { type: 'text', text: trimmed },
-        { type: 'text', text: [nowNote(this.context().now()), contextNote(this.access.context())].filter(Boolean).join('\n') },
+        { type: 'text', text: [nowNote(this.context().now()), contextNote(this.access.context()), memory].filter(Boolean).join('\n') },
       ],
     })
     this.set({ busy: true })
@@ -299,7 +303,7 @@ export class AssistantSession {
       id: use.id,
       name: use.name,
       label: spec.label,
-      description: spec.describe(input),
+      description: spec.describe(input, ctx),
       readOnly: spec.readOnly,
       status: 'pending',
     }
