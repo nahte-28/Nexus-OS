@@ -1,8 +1,9 @@
-import { createContext, useCallback, useContext, useEffect, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useRef, type ReactNode } from 'react'
 import type { ThemeId } from '@nexus/core'
 import { profilesStore, useProfiles } from '../profiles/store'
 import { writeStorage } from '../state/storage'
 import { applyAccent } from './accents'
+import { listenForThemeClicks, revealTheme } from './reveal'
 
 const STORAGE_KEY = 'nexus.theme'
 /** The background of each theme (--nx-bg in index.css), for the browser bar and theme swatches. */
@@ -21,14 +22,21 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const theme = active.theme
   const setTheme = useCallback((next: ThemeId) => profilesStore.updateProfile(profilesStore.getSnapshot().active.id, { theme: next }), [])
 
+  const shown = useRef<ThemeId | null>(null)
+  useEffect(listenForThemeClicks, [])
   useEffect(() => {
-    document.documentElement.dataset.theme = theme
+    // Theme and accent change together, so the old picture of the page has the old accent.
+    const apply = () => {
+      document.documentElement.dataset.theme = theme
+      applyAccent(active.accent, theme)
+    }
+    // The first paint takes the theme as it is; a later switch grows in from where you clicked.
+    if (shown.current === null || shown.current === theme || document.documentElement.dataset.theme === theme) apply()
+    else revealTheme(apply)
+    shown.current = theme
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', THEME_COLORS[theme])
     writeStorage(STORAGE_KEY, theme)
-  }, [theme])
-  useEffect(() => {
-    applyAccent(active.accent, theme)
-  }, [active.accent, theme])
+  }, [theme, active.accent])
 
   return <ThemeContext.Provider value={{ theme, setTheme }}>{children}</ThemeContext.Provider>
 }
