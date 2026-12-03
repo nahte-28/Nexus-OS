@@ -1,5 +1,5 @@
 import type Anthropic from '@anthropic-ai/sdk'
-import { allowedTools, fullAiContext, hiddenModules, memoryNote, toolModule, type AiContext, type ApprovalEntry } from '@nexus/core'
+import { allowedTools, fullAiContext, hiddenModules, memoryNote, personalityNote, toolModule, type AiContext, type ApprovalEntry } from '@nexus/core'
 import { logEvent } from '../devtools/log'
 import { readStorage, writeStorage } from '../state/storage'
 import { TOOL_SPECS, type ToolContext } from './tools'
@@ -195,6 +195,12 @@ export class AssistantSession {
     pending.resolve(allowed, allowed && always)
   }
 
+  /** The chosen personality, as a note; nothing for the default. */
+  private styleNote(): string | null {
+    const personality = this.context().personality?.()
+    return personality ? personalityNote(personality) : null
+  }
+
   /** What NEXUS AI remembers that fits this question, when the person allows the memory. */
   private memoryFor(question: string): string | null {
     const memory = this.context().memory
@@ -210,7 +216,7 @@ export class AssistantSession {
       role: 'user',
       content: [
         { type: 'text', text: trimmed },
-        { type: 'text', text: [nowNote(this.context().now()), contextNote(this.access.context()), this.memoryFor(trimmed)].filter(Boolean).join('\n') },
+        { type: 'text', text: [nowNote(this.context().now()), contextNote(this.access.context()), this.memoryFor(trimmed), this.styleNote()].filter(Boolean).join('\n') },
       ],
     })
     this.set({ busy: true })
