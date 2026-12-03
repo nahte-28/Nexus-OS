@@ -94,12 +94,37 @@ export function cleanDictation(text: string): string {
   return out
 }
 
+/** One word the on-device model ("Hey NEXUS") heard, with how sure it is (0..1). */
+export interface HeardWord {
+  word: string
+  conf: number
+}
+
 /**
- * "Hey NEXUS": what the small on-device model (grammar "hey nexus" or unknown) heard. Only the two
- * words together count, so "[unk] nexus" or "hey" alone do not wake NEXUS.
+ * What the small on-device model may hear while it waits for "Hey NEXUS". With only "hey nexus"
+ * and [unk] it forced everything that sounds a bit alike onto "nexus" ("next is", "Texas"), and
+ * sometimes onto "hey nexus". Sound-alikes and short common words give other speech a place to
+ * go; anything else stays [unk].
  */
-export function isWakePhrase(heard: string): boolean {
-  return /(^|\s)hey nexus(\s|$)/.test(heard.toLowerCase())
+export const WAKE_GRAMMAR = [
+  'hey nexus',
+  'hey', 'hay', 'hi', 'a', 'the', 'they', 'say', 'yes', 'is', 'it', 'in', 'and', 'that',
+  'next', 'next is', 'texas', 'taxes', 'necks', 'sexy', 'lexus', 'six', 'sex', 'nay',
+  '[unk]',
+]
+
+/** How sure the model must be of both words; a false wake in CI had 0.52 and 0.78. */
+export const WAKE_MIN_CONF = 0.9
+
+/**
+ * "Hey NEXUS" in a final result of the on-device model: both words right after each other and
+ * both heard with confidence, so "hey" alone, "[unk] nexus" or a doubtful guess do not wake NEXUS.
+ */
+export function isWakePhrase(heard: readonly HeardWord[], minConf = WAKE_MIN_CONF): boolean {
+  return heard.some((w, i) => {
+    const next = heard[i + 1]
+    return w.word === 'hey' && next?.word === 'nexus' && w.conf >= minConf && next.conf >= minConf
+  })
 }
 
 /**
