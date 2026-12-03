@@ -40,6 +40,7 @@ import { startStudyLabSync } from './studylab/store'
 import { startGamingSync } from './gaming/store'
 import { startDartsSync } from './darts/store'
 import { startGoalsSync } from './goals/store'
+import { startAiMemorySync } from './ai/memory'
 import { startContactsSync } from './contacts/store'
 import { startBirthdayAlerts } from './contacts/alerts'
 import { startWeatherRefresh } from './weather/store'
@@ -135,6 +136,7 @@ startStudyLabSync(supabase, () => isFeatureOn('studyLab'), onFeaturesChange)
 startGamingSync(supabase, () => isFeatureOn('gaming'), onFeaturesChange)
 startDartsSync(supabase, () => isFeatureOn('darts'), onFeaturesChange)
 startGoalsSync(supabase, () => isFeatureOn('goals'), onFeaturesChange)
+startAiMemorySync(supabase)
 // Contacten: the address book, and a notice on someone's birthday.
 startContactsSync(supabase, () => isFeatureOn('contacts'), onFeaturesChange)
 startBirthdayAlerts(defaultEngine, () => isFeatureOn('contacts'))

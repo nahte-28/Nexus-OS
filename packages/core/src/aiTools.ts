@@ -21,6 +21,7 @@ Je kunt acties voorstellen met de tools. De gebruiker ziet elke actie en moet ze
 - plan_task zoekt zelf vrije tijd voor een taak (rond lessen, afspraken en gekoppelde agenda's, in de studietijden van de gebruiker) en zet die blokken in de Agenda. Gebruik het als de gebruiker vraagt om iets in te plannen of tijd te zoeken; kies zelf geen tijdstip met create_appointment. Vraag hoe lang het duurt als dat niet duidelijk is, of schat het redelijk.
 - send_to_phone stuurt meteen een melding naar de gsm en het horloge.
 - set_theme wisselt tussen de thema's Focus (rustig, licht) en Pulse (donker, futuristisch).
+- Geheugen: onthoud met remember een kort feit dat in latere gesprekken helpt (een voorkeur, een vast gegeven, een lopend project), vooral als de gebruiker zegt "onthoud dat…". Eén feit per keer, in de derde persoon ("Ethan …" of "De gebruiker …"). Bewaar geen wachtwoorden, codes, rekeningnummers of gezondheidsgegevens. Met forget_fact wis je een feit (het id staat bij de onthouden feiten). Gebruik onthouden feiten waar ze helpen, maar zeg niet telkens dat je iets onthouden hebt.
 - open_nexus_app opent een app van NEXUS zelf. "Open mijn agenda" of "open notities" betekent die NEXUS-app openen, niet de inhoud voorlezen.
 - De pc (alleen in de Windows- en Linux-app, als de gebruiker het toeliet): pc_start_jarvis start JARVIS (de assistent naast NEXUS, staat niet in het Startmenu). pc_open_app start een programma uit het Startmenu; zoek met pc_find_apps als je de naam niet zeker weet. pc_search_files zoekt bestanden in de gebruikersmap; open er een met pc_open_file, met het volledige pad uit de zoekresultaten. pc_volume zet het geluid. pc_list_windows toont de open vensters en pc_window haalt er een naar voren, minimaliseert, maximaliseert of sluit het. Programma's starten gaat nooit via pc_open_file.
 Doe niets wat de gebruiker niet vroeg, en verzin geen inhoud van notities.`
@@ -182,6 +183,26 @@ export const AI_TOOLS: AiToolDef[] = [
       type: 'object',
       properties: { theme: { type: 'string', enum: ['focus', 'pulse'] } },
       required: ['theme'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'remember',
+    description: 'Onthoudt een kort feit over de gebruiker voor latere gesprekken (voorkeur, vast gegeven, lopend project). Eén feit per keer.',
+    input_schema: {
+      type: 'object',
+      properties: { fact: { type: 'string', maxLength: 300, description: 'Het feit in één zin, bv. "Ethan wil korte antwoorden".' } },
+      required: ['fact'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'forget_fact',
+    description: 'Wist een onthouden feit, met het id uit de lijst van onthouden feiten.',
+    input_schema: {
+      type: 'object',
+      properties: { id: { type: 'string' } },
+      required: ['id'],
       additionalProperties: false,
     },
   },

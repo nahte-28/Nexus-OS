@@ -13,6 +13,8 @@ import {
   parseDarts,
   mergeDarts,
   parseGoals,
+  parseAiMemory,
+  mergeAiMemory,
   mergeGoals,
   mergeContacts,
   parseContacts,
@@ -47,6 +49,7 @@ import { gamingStore } from '../gaming/store'
 import { dartsStore } from '../darts/store'
 import { contactsStore } from '../contacts/store'
 import { goalsStore } from '../goals/store'
+import { aiMemoryStore } from '../ai/memory'
 import { flashcardsStore } from '../flashcards/store'
 import { flowsStore, parseFlowsState } from '../flows/store'
 import { gradesStore } from '../grades/store'
@@ -84,6 +87,7 @@ const DOCS: Record<BackupDoc, Doc<any>> = {
   darts: doc(dartsStore, parseDarts, mergeDarts),
   contacts: doc(contactsStore, parseContacts, (a, b) => mergeContacts(a, b)),
   goals: doc(goalsStore, parseGoals, mergeGoals),
+  'doc.ai-memory': doc(aiMemoryStore, parseAiMemory, mergeAiMemory),
 }
 
 /** Everything on this device in one back-up. Files kept only in your account are fetched first when [withFiles]. */
