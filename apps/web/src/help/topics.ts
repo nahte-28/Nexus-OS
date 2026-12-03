@@ -86,6 +86,7 @@ export const HELP: Record<AppId, HelpTopic> = {
       'Met Ctrl+Alt+Spatie praat je tegen NEXUS AI: hij opent en luistert meteen. Als je even stil bent (of nog eens drukt), stuurt hij je vraag. In de Windows- en Linux-app werkt dat ook vanuit elk ander programma. Zet eerst spraak aan bij Wat NEXUS AI mag zien.',
       'Zet "Hey NEXUS" zeggen aan bij Wat NEXUS AI mag zien › Spraak. Zolang NEXUS open en zichtbaar is, luistert een klein spraakmodel op je toestel naar die twee woorden; daarna luistert NEXUS AI naar je vraag. Het microfoontje bovenaan of in de taakbalk toont dat het aanstaat; klik erop om het uit te zetten. Met het scherm uit of NEXUS op de achtergrond luistert het niet.',
       'Dicteren in elke app (Windows-app): druk Ctrl+Alt+D in eender welk programma, je hoort een piepje en praat. Druk nog eens: Whisper schrijft het uit op je eigen pc, laat "euh" weg en NEXUS typt de tekst waar je cursor staat. Je klembord blijft onaangeroerd. Kies daarvoor Whisper bij Spraak.',
+      'NEXUS AI onthoudt wat je hem vraagt te onthouden ("onthoud dat…"). Alles wat hij onthoudt, zie en wis je bij Wat NEXUS AI mag zien.',
       'In de Windows- en Linux-app kan NEXUS AI ook je pc bedienen: programma\'s starten, bestanden zoeken en openen, het volume en je vensters regelen. Zet daarvoor "Je pc" aan bij Wat NEXUS AI mag zien. Programma\'s en scripts openen als bestand doet hij nooit.',
     ],
   },
