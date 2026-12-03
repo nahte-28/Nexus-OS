@@ -402,6 +402,14 @@ export const GlobeIcon = (p: SVGProps<SVGSVGElement>) => (
   </svg>
 )
 
+/** Wifi waves above a speed dial: Netwerkcheck. */
+export const NetworkIcon = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base} {...p}>
+    <path d="M2.5 9a14 14 0 0 1 19 0M6 12.5a9 9 0 0 1 12 0M9.5 16a4 4 0 0 1 5 0" />
+    <circle cx="12" cy="19.5" r="1" />
+  </svg>
+)
+
 /** A terminal window: Linux apps on this computer. */
 export const TerminalIcon = (p: SVGProps<SVGSVGElement>) => (
   <svg {...base} {...p}>
