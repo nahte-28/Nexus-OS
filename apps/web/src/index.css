@@ -631,3 +631,100 @@ h3 {
   animation: none;
   mix-blend-mode: normal;
 }
+
+/* AI-kern (ai/AiCore.tsx): NEXUS AI als printplaatje rond een koperen hart. --nx-level (0..1) is
+   hoe luid je praat terwijl hij luistert. */
+.nx-core {
+  --nx-level: 0;
+  overflow: visible;
+}
+/* Every part is centred on the heart, so it turns and grows around its own middle. */
+.nx-core * {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.nx-core-ring,
+.nx-core-trace {
+  fill: none;
+  stroke: var(--nx-accent);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  opacity: 0.5;
+}
+.nx-core-trace {
+  opacity: 0.7;
+}
+.nx-core-node {
+  fill: var(--nx-accent);
+  opacity: 0.55;
+  transition: opacity 300ms ease;
+}
+.nx-core-heart {
+  fill: var(--nx-accent);
+  transform: scale(calc(1 + var(--nx-level) * 0.4));
+  transition: transform 90ms linear;
+}
+.nx-core-glow {
+  fill: var(--nx-accent);
+  opacity: calc(0.12 + var(--nx-level) * 0.25);
+  transform: scale(calc(1 + var(--nx-level) * 0.9));
+  transition: transform 120ms linear, opacity 120ms linear;
+}
+[data-theme='pulse'] .nx-core {
+  filter: drop-shadow(0 0 6px rgb(233 163 91 / 0.35));
+}
+.nx-core[data-state='idle'] .nx-core-heart {
+  animation: nx-core-rest 4s ease-in-out infinite;
+}
+.nx-core[data-state='listening'] .nx-core-node {
+  opacity: 1;
+}
+.nx-core[data-state='listening'] .nx-core-outer {
+  animation: nx-core-turn 24s linear infinite;
+}
+.nx-core[data-state='thinking'] .nx-core-outer {
+  animation: nx-core-turn 5s linear infinite;
+}
+.nx-core[data-state='thinking'] .nx-core-inner {
+  animation: nx-core-turn 3.5s linear infinite reverse;
+}
+.nx-core[data-state='thinking'] .nx-core-node {
+  animation: nx-core-blink 1.2s ease-in-out infinite;
+}
+.nx-core[data-state='speaking'] .nx-core-heart,
+.nx-core[data-state='speaking'] .nx-core-glow {
+  animation: nx-core-beat 0.9s ease-in-out infinite alternate;
+}
+@keyframes nx-core-rest {
+  0%,
+  100% {
+    opacity: 0.85;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@keyframes nx-core-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes nx-core-blink {
+  50% {
+    opacity: 1;
+  }
+}
+@keyframes nx-core-beat {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.2);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nx-core * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

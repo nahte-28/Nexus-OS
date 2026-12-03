@@ -198,6 +198,23 @@ export function startListening(engine: SpeechEngine, options: ListenOptions = {}
   return engine === 'whisper' ? listenWithWhisper(options) : Promise.resolve(listenWithBrowser(options))
 }
 
+let speaking = false
+const speakingListeners = new Set<() => void>()
+function setSpeaking(next: boolean): void {
+  if (speaking === next) return
+  speaking = next
+  speakingListeners.forEach((l) => l())
+}
+
+/** Whether NEXUS AI is reading an answer aloud right now (for the AI-kern). */
+export const speakingStore = {
+  getSnapshot: () => speaking,
+  subscribe(listener: () => void) {
+    speakingListeners.add(listener)
+    return () => speakingListeners.delete(listener)
+  },
+}
+
 /** Reads text aloud with a Dutch voice of this computer, if there is one. */
 export function speak(text: string): void {
   const synth = globalThis.speechSynthesis
@@ -209,9 +226,13 @@ export function speak(text: string): void {
   utterance.lang = 'nl-BE'
   const voices = synth.getVoices()
   utterance.voice = voices.find((v) => v.lang === 'nl-BE') ?? voices.find((v) => v.lang.startsWith('nl')) ?? null
+  utterance.onstart = () => setSpeaking(true)
+  utterance.onend = () => setSpeaking(false)
+  utterance.onerror = () => setSpeaking(false)
   synth.speak(utterance)
 }
 
 export function stopSpeaking(): void {
   globalThis.speechSynthesis?.cancel()
+  setSpeaking(false)
 }

@@ -4,8 +4,10 @@ import { ConnectedAssistants } from '../oauth/ConnectedAssistants'
 import { LocalAiSettings } from '../ai/LocalAiSettings'
 import { SpeechSettings } from '../ai/SpeechSettings'
 import { PersonalitySettings } from '../ai/PersonalitySettings'
-import { speak, speechStore, startListening, stopSpeaking, usableEngine, type Listening } from '../ai/speech'
+import { speak, speakingStore, speechStore, startListening, stopSpeaking, usableEngine, type Listening } from '../ai/speech'
 import { MicIcon } from './icons'
+import { aiCoreState } from '@nexus/core'
+import { AiCore } from '../ai/AiCore'
 import { voiceBusy, voiceRequests } from '../ai/voiceShortcut'
 import { localAiStore } from '../ai/local'
 import { OwnKeySettings } from '../ai/OwnKeySettings'
@@ -47,6 +49,8 @@ export function Assistant() {
   const listening = useRef<Listening | null>(null)
   const [mic, setMic] = useState<'idle' | 'listening' | 'working'>('idle')
   const [micError, setMicError] = useState<string | null>(null)
+  const speaking = useSyncExternalStore(speakingStore.subscribe, speakingStore.getSnapshot)
+  const core = aiCoreState({ listening: mic === 'listening', transcribing: mic === 'working', busy: state.busy, speaking })
 
   // Read each finished answer aloud once, when the person chose that.
   const spoken = useRef<string | null>(null)
@@ -130,8 +134,9 @@ export function Assistant() {
 
   return (
     <div className="flex h-full min-h-0 flex-col text-sm">
-      <div className="flex items-center justify-end gap-2 border-b border-nx-border px-3 py-2">
+      <div className="flex items-center justify-between gap-2 border-b border-nx-border px-3 py-2">
         <h2 className="sr-only">NEXUS AI</h2>
+        {view === 'chat' && state.items.length > 0 ? <AiCore state={core} size={28} /> : <span />}
         <div className="flex flex-wrap gap-2">
           {view === 'chat' && state.items.length > 0 && (
             <button type="button" className={button} disabled={state.busy} onClick={() => assistant.reset()}>
@@ -177,6 +182,7 @@ export function Assistant() {
       <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3" aria-live="polite">
         {state.items.length === 0 && (
           <div className="space-y-3 text-nx-muted">
+            <AiCore state={core} size={88} className="mx-auto my-2 block" />
             <p>
               Vraag iets, of laat NEXUS iets voor je doen. Elke actie (een notitie lezen of maken, een herinnering plannen,
               een melding sturen) vraagt eerst je toestemming.
