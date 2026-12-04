@@ -83,6 +83,7 @@ export const HELP: Record<AppId, HelpTopic> = {
       'Elke actie vraagt eerst je toestemming voor ze gebeurt.',
       'NEXUS AI werkt alleen als je aangemeld bent met een toegelaten account.',
       'Met Wat NEXUS AI mag zien zet je per module uit wat de AI mag lezen of veranderen, en zie je elke goedkeuring terug.',
+      'De koperen kern bovenaan toont wat NEXUS AI doet: rustig als hij wacht, draaiende sporen als hij nadenkt, een kloppend hart als hij voorleest, en een hart dat meegroeit met je stem als hij luistert.',
       'Met Ctrl+Alt+Spatie praat je tegen NEXUS AI: hij opent en luistert meteen. Als je even stil bent (of nog eens drukt), stuurt hij je vraag. In de Windows- en Linux-app werkt dat ook vanuit elk ander programma. Zet eerst spraak aan bij Wat NEXUS AI mag zien.',
       'Zet "Hey NEXUS" zeggen aan bij Wat NEXUS AI mag zien › Spraak. Zolang NEXUS open en zichtbaar is, luistert een klein spraakmodel op je toestel naar die twee woorden; daarna luistert NEXUS AI naar je vraag. Het microfoontje bovenaan of in de taakbalk toont dat het aanstaat; klik erop om het uit te zetten. Met het scherm uit of NEXUS op de achtergrond luistert het niet.',
       'Dicteren in elke app (Windows-app): druk Ctrl+Alt+D in eender welk programma, je hoort een piepje en praat. Druk nog eens: Whisper schrijft het uit op je eigen pc, laat "euh" weg en NEXUS typt de tekst waar je cursor staat. Je klembord blijft onaangeroerd. Kies daarvoor Whisper bij Spraak.',
