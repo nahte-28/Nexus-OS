@@ -1232,7 +1232,7 @@ function Settings() {
         <FormatFields value={{ mode: settings.mode, legsToWin: settings.legsToWin, setsToWin: settings.setsToWin, doubleOut: settings.doubleOut }} onChange={(f) => set(f)} />
       </section>
       <label className="flex items-start gap-2">
-        <input type="checkbox" className="mt-1 accent-[var(--nx-accent)]" checked={settings.askDoubles} onChange={(e) => set({ askDoubles: e.target.checked })} />
+        <input type="checkbox" role="switch" className="nx-switch mt-0.5" checked={settings.askDoubles} onChange={(e) => set({ askDoubles: e.target.checked })} />
         <span>
           Pijlen op een dubbel vragen
           <span className="block text-nx-muted">Als je kunt uitgooien, vraagt het scorebord hoeveel pijlen op een dubbel gingen. Zo krijg je een checkout-percentage in de samenvatting en je statistieken.</span>

@@ -193,7 +193,7 @@ function Automations() {
         <legend className="mb-1 font-medium">Regels</legend>
         {RULE_IDS.map((r) => (
           <label key={r} className="flex items-start gap-2">
-            <input type="checkbox" checked={rules[r].enabled} onChange={(e) => switchRule(r, e.target.checked)} className="mt-1 accent-[var(--nx-accent)]" />
+            <input type="checkbox" role="switch" checked={rules[r].enabled} onChange={(e) => switchRule(r, e.target.checked)} className="nx-switch mt-0.5" />
             <span>
               <span className="font-medium">{RULE_INFO[r].title}</span>
               <span className="block text-xs text-nx-muted">{RULE_INFO[r].description}</span>

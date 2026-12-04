@@ -227,7 +227,7 @@ export function Sentinel() {
                 {AI_MODULES.map((m) => (
                   <li key={m.id}>
                     <label className="flex items-start gap-2">
-                      <input type="checkbox" className="mt-1" checked={aiContext[m.id]} onChange={(e) => aiContextStore.set(m.id, e.target.checked)} />
+                      <input type="checkbox" role="switch" className="nx-switch mt-0.5" checked={aiContext[m.id]} onChange={(e) => aiContextStore.set(m.id, e.target.checked)} />
                       <span>
                         <span className="block">{m.title}</span>
                         <span className="block text-xs text-nx-muted">{m.description}</span>
@@ -326,7 +326,7 @@ export function Sentinel() {
                 Dit apparaat
               </h3>
               <label className="flex items-start gap-2">
-                <input type="checkbox" className="mt-1" checked={bridge.settings.autoClipboard} onChange={(e) => bridgeStore.setSettings({ autoClipboard: e.target.checked })} />
+                <input type="checkbox" role="switch" className="nx-switch mt-0.5" checked={bridge.settings.autoClipboard} onChange={(e) => bridgeStore.setSettings({ autoClipboard: e.target.checked })} />
                 <span>
                   <span className="block">Bridge zet tekst meteen op je klembord</span>
                   <span className="block text-xs text-nx-muted">Uit: je kopieert zelf wat binnenkomt.</span>

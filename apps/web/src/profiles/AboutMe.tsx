@@ -40,7 +40,7 @@ export function AboutMe() {
       </label>
       {about.birthday && (
         <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" checked={about.shareBirthday} onChange={(e) => profilesStore.update((s) => setAbout(s, { shareBirthday: e.target.checked }))} />
+          <input type="checkbox" role="switch" className="nx-switch" checked={about.shareBirthday} onChange={(e) => profilesStore.update((s) => setAbout(s, { shareBirthday: e.target.checked }))} />
           Vrienden zien je verjaardag (dag en maand, nooit het jaar)
         </label>
       )}

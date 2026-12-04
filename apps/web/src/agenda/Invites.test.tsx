@@ -131,7 +131,7 @@ describe('Afspraak met vrienden', () => {
       const moved = lifeStore.getSnapshot().find((i) => i.id === mine)
       expect(moved && moved.kind === 'appointment' && [moved.startAt, moved.endAt]).toEqual([at(14), at(15)])
     })
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Vrienden zien wanneer ik bezet ben (niet wat)' }))
+    fireEvent.click(screen.getByRole('switch', { name: 'Vrienden zien wanneer ik bezet ben (niet wat)' }))
     await waitFor(() => expect(setShares).toHaveBeenCalledWith(false))
   })
 })

@@ -80,7 +80,7 @@ export function SpeechSettings() {
       {!engine && why && <p className="text-xs text-nx-muted">{why}</p>}
 
       <label className="flex items-start gap-2">
-        <input type="checkbox" checked={settings.readAloud} onChange={(e) => speechStore.set({ readAloud: e.target.checked })} className="mt-1 accent-[var(--nx-accent)]" />
+        <input type="checkbox" role="switch" checked={settings.readAloud} onChange={(e) => speechStore.set({ readAloud: e.target.checked })} className="nx-switch mt-0.5" />
         <span>
           <span className="font-medium">Antwoorden voorlezen</span>
           <span className="block text-xs text-nx-muted">Met de stemmen van je computer; niets gaat online.</span>
@@ -93,7 +93,7 @@ export function SpeechSettings() {
       )}
 
       <label className="flex items-start gap-2">
-        <input type="checkbox" checked={wake.enabled} disabled={!engine} onChange={(e) => wakeStore.setEnabled(e.target.checked)} className="mt-1 accent-[var(--nx-accent)]" />
+        <input type="checkbox" role="switch" checked={wake.enabled} disabled={!engine} onChange={(e) => wakeStore.setEnabled(e.target.checked)} className="nx-switch mt-0.5" />
         <span>
           <span className="font-medium">"Hey NEXUS" zeggen</span>
           <span className="block text-xs text-nx-muted">

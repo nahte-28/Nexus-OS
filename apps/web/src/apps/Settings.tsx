@@ -67,7 +67,7 @@ function CircuitSettings() {
   return (
     <div className="space-y-1">
       <label className="flex items-center gap-2 text-sm">
-        <input type="checkbox" checked={moving} onChange={(e) => setCircuitMotion(e.target.checked)} className="accent-[var(--nx-accent)]" />
+        <input type="checkbox" role="switch" checked={moving} onChange={(e) => setCircuitMotion(e.target.checked)} className="nx-switch" />
         Bewegende printplaat op het bureaublad
       </label>
       <p className="text-sm text-nx-muted">
@@ -89,13 +89,14 @@ function WindowsSettings() {
       <label className="flex items-center gap-2 text-sm">
         <input
           type="checkbox"
+          role="switch"
           disabled={autostart === null}
           checked={autostart ?? false}
           onChange={(e) => {
             const next = e.target.checked
             void setAutostart(next).then(() => setAutostartState(next))
           }}
-          className="accent-[var(--nx-accent)]"
+          className="nx-switch"
         />
         Starten met {desktopOsName} (in het systeemvak)
       </label>
@@ -144,7 +145,7 @@ function BetaSettings() {
     <fieldset className="space-y-2 border-t border-nx-border pt-4">
       <legend className="mb-2 text-sm font-semibold text-nx-muted">Beta</legend>
       <label className="flex items-center gap-2 text-sm">
-        <input type="checkbox" checked={flows} onChange={(e) => setFlowStudioEnabled(e.target.checked)} className="accent-[var(--nx-accent)]" />
+        <input type="checkbox" role="switch" checked={flows} onChange={(e) => setFlowStudioEnabled(e.target.checked)} className="nx-switch" />
         Flow Studio: automatiseringen met een trigger, voorwaarden en acties. Uit betekent ook dat geen enkele flow loopt.
       </label>
     </fieldset>
@@ -159,9 +160,10 @@ function DeveloperSettings() {
       <label className="flex items-center gap-2 text-sm">
         <input
           type="checkbox"
+          role="switch"
           checked={developer}
           onChange={(e) => setDeveloperMode(e.target.checked)}
-          className="accent-[var(--nx-accent)]"
+          className="nx-switch"
         />
         Ontwikkelaarsmodus: toont de app Ontwikkelaar met logboek, systeeminfo en AI-verbruik
       </label>

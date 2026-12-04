@@ -45,7 +45,7 @@ describe('Assistant', () => {
       </ThemeProvider>,
     )
     fireEvent.click(screen.getByRole('button', { name: 'Wat NEXUS AI mag zien' }))
-    const notes = screen.getByRole('checkbox', { name: /Notities/ }) as HTMLInputElement
+    const notes = screen.getByRole('switch', { name: /Notities/ }) as HTMLInputElement
     expect(notes.checked).toBe(true)
     fireEvent.click(notes)
     expect(notes.checked).toBe(false)
@@ -62,9 +62,9 @@ describe('Assistant', () => {
       </ThemeProvider>,
     )
     fireEvent.click(screen.getByRole('button', { name: 'Wat NEXUS AI mag zien' }))
-    expect(screen.queryByRole('checkbox', { name: /Je pc zonder vragen/ })).toBeNull()
-    fireEvent.click(screen.getByRole('checkbox', { name: /^Je pc/ }))
-    const all = screen.getByRole('checkbox', { name: /Je pc zonder vragen/ }) as HTMLInputElement
+    expect(screen.queryByRole('switch', { name: /Je pc zonder vragen/ })).toBeNull()
+    fireEvent.click(screen.getByRole('switch', { name: /^Je pc/ }))
+    const all = screen.getByRole('switch', { name: /Je pc zonder vragen/ }) as HTMLInputElement
     expect(all.checked).toBe(false)
     fireEvent.click(all)
     expect(all.checked).toBe(true)
@@ -82,7 +82,7 @@ describe('Assistant', () => {
       </ThemeProvider>,
     )
     fireEvent.click(screen.getByRole('button', { name: 'Wat NEXUS AI mag zien' }))
-    const local = screen.getByRole('checkbox', { name: /Alleen lokaal/ }) as HTMLInputElement
+    const local = screen.getByRole('switch', { name: /Alleen lokaal/ }) as HTMLInputElement
     expect(local.checked).toBe(false)
     fireEvent.click(local)
     expect(localAiStore.getSnapshot().on).toBe(true)

@@ -470,7 +470,7 @@ function CalendarLegend({ sources, lead }: { sources: CalendarSource[]; lead: nu
                 ))}
               </select>
               <label className="flex items-center gap-1">
-                <input type="checkbox" aria-label={`Melding vooraf voor ${s.name}`} checked={s.notify} onChange={(e) => setLook(s.id, { notify: e.target.checked }, s)} />
+                <input type="checkbox" role="switch" className="nx-switch" aria-label={`Melding vooraf voor ${s.name}`} checked={s.notify} onChange={(e) => setLook(s.id, { notify: e.target.checked }, s)} />
                 Melding op gsm en horloge
               </label>
             </li>
@@ -1183,7 +1183,7 @@ export function Dagstart() {
         <p className="text-nx-muted">Elke ochtend één melding met je lessen, afspraken, deadlines en herinneringen van die dag, en de deadlines die eraan komen. Ook als NEXUS dicht is, zolang het de dagen ervoor ergens open stond.</p>
       </div>
       <label className="flex items-center gap-2">
-        <input type="checkbox" checked={settings.enabled} onChange={(e) => change({ enabled: e.target.checked })} />
+        <input type="checkbox" role="switch" className="nx-switch" checked={settings.enabled} onChange={(e) => change({ enabled: e.target.checked })} />
         Dagstart aan
       </label>
       <fieldset disabled={!settings.enabled} className="space-y-3 disabled:opacity-60">
@@ -1217,7 +1217,7 @@ export function Dagstart() {
           </select>
         </label>
         <label className="flex items-center gap-2">
-          <input type="checkbox" checked={settings.skipEmpty} onChange={(e) => change({ skipEmpty: e.target.checked })} />
+          <input type="checkbox" role="switch" className="nx-switch" checked={settings.skipEmpty} onChange={(e) => change({ skipEmpty: e.target.checked })} />
           Geen melding op een dag zonder iets gepland
         </label>
       </fieldset>
@@ -1269,7 +1269,7 @@ function WeekReview() {
       </div>
       <label className="flex items-center gap-2">
         <input
-          type="checkbox"
+          type="checkbox" role="switch" className="nx-switch"
           checked={auto}
           onChange={(e) => {
             setAutoReview(e.target.checked)

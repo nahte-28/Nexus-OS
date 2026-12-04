@@ -153,7 +153,7 @@ function TeamCard({ team, me, role, members, data, state, now, apis, onChanged, 
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="font-medium">{team.name}</h3>
         <label className="flex items-center gap-2 text-xs">
-          <input type="checkbox" checked={shared} onChange={(e) => gamingStore.update((s) => setShareTeam(s, team.id, e.target.checked, Date.now()))} />
+          <input type="checkbox" role="switch" className="nx-switch" checked={shared} onChange={(e) => gamingStore.update((s) => setShareTeam(s, team.id, e.target.checked, Date.now()))} />
           Laat dit team zien wanneer ik game
         </label>
       </div>

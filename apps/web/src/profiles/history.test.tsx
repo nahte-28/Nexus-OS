@@ -40,7 +40,7 @@ describe('Profiles 2.0', () => {
   it('sets the agenda rule and shows the history tab', () => {
     render(<Profiles />)
     fireEvent.click(screen.getByRole('tab', { name: 'Automatisch' }))
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Profiel wisselen wanneer een les begint' }))
+    fireEvent.click(screen.getByRole('switch', { name: 'Profiel wisselen wanneer een les begint' }))
     expect(profilesStore.getSnapshot().state.agenda.enabled).toBe(true)
     fireEvent.change(screen.getByLabelText('Al wisselen'), { target: { value: '15' } })
     fireEvent.change(screen.getByLabelText('Pauzes overbruggen'), { target: { value: '30' } })

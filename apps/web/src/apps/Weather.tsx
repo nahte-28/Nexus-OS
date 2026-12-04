@@ -169,7 +169,7 @@ export function Weather() {
       </div>
       {adding && <Search onDone={() => setAdding(false)} />}
       <label className="flex items-center gap-1.5 text-xs text-nx-muted">
-        <input type="checkbox" checked={state.inDagstart} onChange={(e) => weatherStore.update((s) => ({ ...s, inDagstart: e.target.checked }))} />
+        <input type="checkbox" role="switch" className="nx-switch" checked={state.inDagstart} onChange={(e) => weatherStore.update((s) => ({ ...s, inDagstart: e.target.checked }))} />
         Het weer van {state.places[0]?.name} in je Dagstart en Dagbriefing
       </label>
       {error && <p role="alert">{error}</p>}

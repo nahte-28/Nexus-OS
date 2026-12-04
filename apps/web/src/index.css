@@ -606,6 +606,75 @@ h3 {
   }
 }
 
+/*
+ * Werkbank-schakelaar: een aan/uit-instelling is een gewoon vinkje (role="switch"), getekend als
+ * een klein spoor met een soldeerpunt. Aan: het koperen spoor loopt tot het punt en licht op.
+ * Ook als stille weergave in een knop met role="switch" (aria-checked) of een span met data-on.
+ */
+@layer components {
+  .nx-switch {
+    appearance: none;
+    display: inline-block;
+    flex-shrink: 0;
+    inline-size: 2.25rem;
+    block-size: 1.25rem;
+    margin: 0;
+    padding: 0;
+    border: 1px solid color-mix(in srgb, var(--nx-muted) 70%, transparent);
+    border-radius: 9999px;
+    background-color: var(--nx-surface-2);
+    background-image:
+      radial-gradient(circle, transparent 0 0.17rem, var(--nx-muted) 0.19rem 0.36rem, transparent 0.38rem),
+      linear-gradient(color-mix(in srgb, var(--nx-muted) 45%, transparent), color-mix(in srgb, var(--nx-muted) 45%, transparent));
+    background-repeat: no-repeat;
+    background-size: 1.125rem 1.125rem, 0.65rem 2px;
+    background-position: left 0.0625rem center, left 1.2rem center;
+    cursor: pointer;
+    vertical-align: middle;
+    transition:
+      background-position 180ms var(--ease-out),
+      background-size 180ms var(--ease-out),
+      background-color 180ms var(--ease-out),
+      border-color 180ms var(--ease-out),
+      box-shadow 180ms var(--ease-out);
+  }
+  .nx-switch:checked,
+  .nx-switch[aria-checked='true'],
+  .nx-switch[data-on] {
+    border-color: var(--nx-accent);
+    background-color: color-mix(in srgb, var(--nx-accent) 14%, var(--nx-surface));
+    background-image:
+      radial-gradient(circle, transparent 0 0.17rem, var(--nx-accent) 0.19rem 0.36rem, transparent 0.38rem),
+      linear-gradient(var(--nx-accent), var(--nx-accent));
+    background-size: 1.125rem 1.125rem, 0.95rem 2px;
+    background-position: right 0.0625rem center, left 0.6rem center;
+    box-shadow: var(--nx-trace-glow);
+  }
+  .nx-switch:focus-visible {
+    outline: 2px solid var(--nx-accent);
+    outline-offset: 2px;
+  }
+  .nx-switch:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .nx-switch {
+      transition: none;
+    }
+  }
+  /* Hoog contrast in Windows: het gewone vinkje van het systeem. */
+  @media (forced-colors: active) {
+    input.nx-switch {
+      appearance: auto;
+      inline-size: auto;
+      block-size: auto;
+      background: none;
+      border: 0;
+    }
+  }
+}
+
 ::selection {
   background: color-mix(in srgb, var(--nx-accent) 28%, transparent);
 }

@@ -14,7 +14,7 @@ describe('"Hey NEXUS" setting', () => {
     // The browser's recognition makes NEXUS AI usable here, so the switch can be turned on.
     ;(globalThis as unknown as { webkitSpeechRecognition: unknown }).webkitSpeechRecognition = class {}
     render(<SpeechSettings />)
-    const box = screen.getByRole('checkbox', { name: /Hey NEXUS/ }) as HTMLInputElement
+    const box = screen.getByRole('switch', { name: /Hey NEXUS/ }) as HTMLInputElement
     expect(box.checked).toBe(false)
     expect(screen.getByText(/zolang NEXUS open en zichtbaar is/)).toBeTruthy()
     fireEvent.click(box)

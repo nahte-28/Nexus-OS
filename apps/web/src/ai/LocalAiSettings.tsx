@@ -44,7 +44,7 @@ export function LocalAiSettings() {
         sleutel nodig, maar een lokaal model is trager en minder slim. Acties vragen in beide gevallen eerst je toestemming.
       </p>
       <label className="flex items-start gap-2">
-        <input type="checkbox" checked={local.on} onChange={(e) => localAiStore.set({ on: e.target.checked })} className="mt-1 accent-[var(--nx-accent)]" />
+        <input type="checkbox" role="switch" checked={local.on} onChange={(e) => localAiStore.set({ on: e.target.checked })} className="nx-switch mt-0.5" />
         <span>
           <span className="font-medium">Alleen lokaal (Ollama)</span>
           <span className="block text-xs text-nx-muted">
@@ -54,7 +54,7 @@ export function LocalAiSettings() {
       </label>
       {local.on && (
         <label className="ml-6 flex items-start gap-2">
-          <input type="checkbox" checked={local.fallback} onChange={(e) => localAiStore.set({ fallback: e.target.checked })} className="mt-1 accent-[var(--nx-accent)]" />
+          <input type="checkbox" role="switch" checked={local.fallback} onChange={(e) => localAiStore.set({ fallback: e.target.checked })} className="nx-switch mt-0.5" />
           <span>
             <span className="font-medium">Lokaal eerst, anders de cloud</span>
             <span className="block text-xs text-nx-muted">

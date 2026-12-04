@@ -108,7 +108,7 @@ export function BackupSection({
       </div>
       <div className="space-y-2 rounded-lg border border-nx-border p-3">
         <label className="flex items-center gap-2 font-medium">
-          <input type="checkbox" checked={auto.enabled} onChange={(e) => setAutoBackup({ enabled: e.target.checked })} className="accent-[var(--nx-accent)]" />
+          <input type="checkbox" role="switch" checked={auto.enabled} onChange={(e) => setAutoBackup({ enabled: e.target.checked })} className="nx-switch" />
           Automatische back-up in Bestanden
         </label>
         <p className="text-xs text-nx-muted">NEXUS maakt zelf een back-up terwijl het open staat en bewaart die in Bestanden. Met een account staat ze zo ook in je account, en heb je ze terug als een toestel stuk of kwijt is. Alleen de nieuwste blijven staan.</p>
@@ -131,7 +131,7 @@ export function BackupSection({
             </select>
           </label>
           <label className="flex items-center gap-2">
-            <input type="checkbox" checked={auto.withFiles} disabled={!auto.enabled} onChange={(e) => setAutoBackup({ withFiles: e.target.checked })} className="accent-[var(--nx-accent)]" />
+            <input type="checkbox" role="switch" checked={auto.withFiles} disabled={!auto.enabled} onChange={(e) => setAutoBackup({ withFiles: e.target.checked })} className="nx-switch" />
             Ook je bestanden
           </label>
         </div>

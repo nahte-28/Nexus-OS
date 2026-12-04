@@ -316,7 +316,7 @@ function Settings() {
   return (
     <div className="space-y-4">
       <label className="flex items-center gap-2">
-        <input type="checkbox" checked={settings.auto} onChange={(e) => change({ auto: e.target.checked })} className="accent-[var(--nx-accent)]" />
+        <input type="checkbox" role="switch" checked={settings.auto} onChange={(e) => change({ auto: e.target.checked })} className="nx-switch" />
         Automatisch een herstelpunt maken bij het openen van NEXUS, na een update en na een wijziging
       </label>
       <fieldset className="space-y-1" disabled={!settings.auto}>
@@ -355,7 +355,7 @@ function Settings() {
           </select>
         </label>
         <label className="flex items-start gap-2">
-          <input type="checkbox" checked={settings.thin} onChange={(e) => change({ thin: e.target.checked })} className="mt-1 accent-[var(--nx-accent)]" />
+          <input type="checkbox" role="switch" checked={settings.thin} onChange={(e) => change({ thin: e.target.checked })} className="nx-switch mt-0.5" />
           <span>
             Slim uitdunnen
             <span className="block text-xs text-nx-muted">Alles van de laatste dag, daarna één per dag, en na een week één per week. Zo reik je verder terug met minder herstelpunten.</span>

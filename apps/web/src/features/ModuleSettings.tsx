@@ -71,7 +71,7 @@ function Switch({ title, description, defaultOff, checked, disabled = false, onC
   return (
     <li>
       <label className={`flex items-start gap-2 ${disabled ? 'opacity-60' : ''}`}>
-        <input type="checkbox" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} className="mt-1 accent-[var(--nx-accent)]" />
+        <input type="checkbox" role="switch" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} className="nx-switch mt-0.5" />
         <span>
           <span className="font-medium">{title}</span>
           {disabled && <span className="ml-2 text-xs text-nx-muted">binnenkort</span>}

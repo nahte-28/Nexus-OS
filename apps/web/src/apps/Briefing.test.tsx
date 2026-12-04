@@ -33,7 +33,7 @@ describe('Dagbriefing', () => {
   it('shows the Dagstart settings in Bezorging and an empty history', () => {
     render(<Briefing />)
     fireEvent.click(screen.getByRole('tab', { name: 'Bezorging' }))
-    expect(screen.getByRole('checkbox', { name: 'Dagstart aan' })).toBeTruthy()
+    expect(screen.getByRole('switch', { name: 'Dagstart aan' })).toBeTruthy()
     expect(screen.getByRole('region', { name: 'Voorbeeld' })).toBeTruthy()
     fireEvent.click(screen.getByRole('tab', { name: 'Geschiedenis' }))
     expect(screen.getByText(/Nog geen Dagstart verstuurd/)).toBeTruthy()

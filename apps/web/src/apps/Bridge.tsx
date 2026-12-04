@@ -506,9 +506,10 @@ function Permissions() {
             <label key={d.id} className="flex items-center gap-2">
               <input
                 type="checkbox"
+                role="switch"
                 checked={!settings.blocked.includes(d.id)}
                 onChange={(e) => bridgeStore.setBlocked(d.id, !e.target.checked)}
-                className="accent-[var(--nx-accent)]"
+                className="nx-switch"
               />
               {d.name}
             </label>
@@ -522,7 +523,7 @@ function Permissions() {
         <p>Bestanden (tot 10 MB) openen nooit vanzelf: jij kiest Opslaan of In Bestanden zetten, en daarna verdwijnt het versleutelde bestand uit je opslag. Verdergaan opent pas iets als jij erop drukt.</p>
       </div>
       <label className="flex items-start gap-2">
-        <input type="checkbox" checked={settings.autoClipboard} onChange={(e) => bridgeStore.setSettings({ autoClipboard: e.target.checked })} className="mt-1 accent-[var(--nx-accent)]" />
+        <input type="checkbox" role="switch" checked={settings.autoClipboard} onChange={(e) => bridgeStore.setSettings({ autoClipboard: e.target.checked })} className="nx-switch mt-0.5" />
         <span>
           <span className="font-medium">Klembord meteen overnemen</span>
           <span className="block text-xs text-nx-muted">Tekst die een ander toestel van zijn klembord stuurt, komt meteen op het klembord van dit toestel, als NEXUS hier open en actief is. Anders kies je zelf Kopiëren.</span>

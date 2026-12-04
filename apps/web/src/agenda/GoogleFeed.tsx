@@ -73,13 +73,13 @@ export function GoogleFeed({ feed = agendaFeed }: { feed?: AgendaFeed }) {
       <fieldset className="flex flex-wrap gap-4">
         <legend className="sr-only">Wat er mee gaat</legend>
         <label className="flex items-center gap-2">
-          <input type="checkbox" checked disabled /> Lessen
+          <input type="checkbox" role="switch" className="nx-switch" checked disabled /> Lessen
         </label>
         <label className="flex items-center gap-2">
-          <input type="checkbox" checked={options.appointments} disabled={busy} onChange={(e) => change({ ...options, appointments: e.target.checked })} /> Afspraken uit NEXUS
+          <input type="checkbox" role="switch" className="nx-switch" checked={options.appointments} disabled={busy} onChange={(e) => change({ ...options, appointments: e.target.checked })} /> Afspraken uit NEXUS
         </label>
         <label className="flex items-center gap-2">
-          <input type="checkbox" checked={options.deadlines} disabled={busy} onChange={(e) => change({ ...options, deadlines: e.target.checked })} /> Deadlines
+          <input type="checkbox" role="switch" className="nx-switch" checked={options.deadlines} disabled={busy} onChange={(e) => change({ ...options, deadlines: e.target.checked })} /> Deadlines
         </label>
       </fieldset>
 

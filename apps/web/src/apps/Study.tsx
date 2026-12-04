@@ -143,7 +143,7 @@ function Focus() {
           ))}
         </div>
         <label className="mt-2 flex items-center gap-2">
-          <input type="checkbox" checked={settings.phone} onChange={(e) => focusStore.updateSettings({ phone: e.target.checked })} />
+          <input type="checkbox" role="switch" className="nx-switch" checked={settings.phone} onChange={(e) => focusStore.updateSettings({ phone: e.target.checked })} />
           Melding aan het einde ook op gsm en horloge
         </label>
       </details>
