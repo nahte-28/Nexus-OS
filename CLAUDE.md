@@ -66,11 +66,14 @@ Testing Library, Playwright + axe. `packages/core`: pure TypeScript-logica met t
 1. Analyseer de vraag; bij meerdere lezingen kies de meest waarschijnlijke en zeg welke.
 2. Bekijk de bestaande code van het gebied (`grep`, de dichtstbijzijnde gelijkaardige module).
 3. Bepaal de afhankelijkheden en geraakte modules en platformen (web, desktop, gsm, horloge, SQL).
-4. Maak een plan (superpowers:writing-plans bij meer dan een paar stappen).
+4. Maak een plan (superpowers:writing-plans bij meer dan een paar stappen). Laat een plan van meer
+   dan een paar stappen nakijken door de agent `nexus-reviewer` (modus plan) voor je bouwt.
 5. Implementeer in kleine stappen, core eerst met tests.
 6. Draai de passende tests (zie hierboven); bij falen alleen de falende opnieuw tot ze slagen.
 7. Controleer beveiliging (`nexus-security`) en prestaties (`nexus-performance`).
-8. Verifieer dat bestaande functies blijven werken (volledige `npm test`, rooktest).
+8. Verifieer dat bestaande functies blijven werken (volledige `npm test`, rooktest). Laat daarna
+   `nexus-reviewer` (modus code) de diff koud nakijken en herstel tot hij `Akkoord` geeft (max. drie
+   rondes, anders leg je het verschil aan Ethan voor); dan `nexus-pr-check` voor de projectregels.
 9. Documenteer: changelog-regel als de gebruiker iets merkt, README bij nieuwe setup-stappen,
    en in de PR wat live getest is en wat Ethan nog moet doen.
 
@@ -94,6 +97,8 @@ Testing Library, Playwright + axe. `packages/core`: pure TypeScript-logica met t
   `SCHEMA_STEPS` dezelfde controle als `npm run sql:check`.
 - `/nieuwe-migratie <naam> <doel>` maakt migratie, test, `run.sh`-regel, `SCHEMA_STEPS`-stap en bundel
   in één keer. De agent `nexus-pr-check` toetst een branch aan de regels hierboven vóór de PR.
+  De agent `nexus-reviewer` is het tweede paar ogen: een frisse Claude zonder jouw redenering die
+  het plan en de code op fouten nakijkt (geen extern model, de code blijft bij Anthropic).
 - `.mcp.json` zet context7 klaar (actuele documentatie van React, Vite, TypeScript, Tailwind);
   Claude Code vraagt één keer of je hem vertrouwt. In de cloud-sandbox is hij niet bereikbaar.
 - Ponytail (plugin `ponytail@ponytail`, vastgezet op v5.3.3 in `.claude/settings.json`) laat Claude

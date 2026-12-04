@@ -16,7 +16,8 @@ repo; install them per machine with the commands at the bottom (checked 2026-11-
 | Startup, bundle, lists, timers | `nexus-performance` (+ vercel-react-best-practices, client-side rules only) |
 | Bug or failing test | superpowers:systematic-debugging |
 | See it running, screenshots | Playwright via the repo's e2e setup (webapp-testing ideas), the built-in `run` skill |
-| Before the PR | superpowers:verification-before-completion, superpowers:requesting-code-review or /code-review |
+| After a plan | agent `nexus-reviewer` in mode plan |
+| Before the PR | superpowers:verification-before-completion, agent `nexus-reviewer` in mode code (loop until `Akkoord`), then agent `nexus-pr-check` |
 | Architecture clean-up (only when asked) | improve-codebase-architecture |
 | Find or write skills | find-skills, skill-creator / superpowers:writing-skills |
 
