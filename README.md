@@ -163,7 +163,7 @@ Microfoon naast Versturen, en "Antwoorden voorlezen" in NEXUS AI › Wat NEXUS A
 
 - **Whisper op deze pc** (standaard, Windows- en Linux-app): `apps/desktop/src-tauri/src/speech.rs` gebruikt whisper.cpp via `whisper-rs`. Het model `ggml-base.bin` (142 MB, meertalig) wordt één keer gedownload van de modelpagina van whisper.cpp en gecontroleerd met de SHA-1 uit `models/README.md` van whisper.cpp; het staat in de lokale appmap. De opname (16 kHz mono, hoogstens 60 s) gaat alleen naar de app zelf.
 - **Spraak van de browser**: `SpeechRecognition` (Chrome stuurt de audio naar Google). Staat uit bij "Alleen lokaal".
-- **Voorlezen**: `speechSynthesis` met de stemmen van de computer.
+- **Voorlezen**: standaard `speechSynthesis` met de stemmen van de computer. Bij Spraak › Stem kan de gebruiker ook een van de vier NEXUS-stemmen kiezen (`NEXUS_VOICES` in `packages/core/src/voices.ts`, via ElevenLabs, model `eleven_flash_v2_5`). Dat werkt met de **eigen ElevenLabs-sleutel van de gebruiker**: hij blijft versleuteld op het toestel (zoals de eigen AI-sleutel), gaat alleen mee met één voorleesverzoek naar `/api/tts` en wordt niet bewaard of gelogd; afmelden verwijdert hem. De server vraagt alleen die vier stemmen op bij één vast ElevenLabs-adres, voor elk ingelogd account. Er is geen Vercel-variabele nodig. Zonder sleutel, bij een fout of in "Alleen lokaal" leest de computer voor. De stemmen komen uit de ElevenLabs-bibliotheek: via de API vraagt dat een betaald ElevenLabs-abonnement.
 - Windows-spraak (Windows.Media.SpeechRecognition) werkt niet: die vraagt een MSIX-pakket en dicteren gaat via de cloud van Microsoft.
 
 ### Pc bedienen met NEXUS AI

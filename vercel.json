@@ -52,6 +52,9 @@
     "api/ai.ts": {
       "maxDuration": 60
     },
+    "api/tts.ts": {
+      "maxDuration": 30
+    },
     "api/study.ts": {
       "maxDuration": 60
     },

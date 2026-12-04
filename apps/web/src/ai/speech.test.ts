@@ -28,11 +28,11 @@ afterEach(() => {
 
 describe('usableEngine', () => {
   it('uses the browser when Whisper is not possible here, and nothing in alleen lokaal', () => {
-    expect(usableEngine({ engine: 'whisper', readAloud: false }, false).engine).toBeNull()
+    expect(usableEngine({ engine: 'whisper', readAloud: false, voice: null }, false).engine).toBeNull()
     vi.stubGlobal('webkitSpeechRecognition', FakeRecognition)
-    expect(usableEngine({ engine: 'whisper', readAloud: false }, false).engine).toBe('browser')
-    expect(usableEngine({ engine: 'browser', readAloud: false }, false).engine).toBe('browser')
-    const local = usableEngine({ engine: 'browser', readAloud: false }, true)
+    expect(usableEngine({ engine: 'whisper', readAloud: false, voice: null }, false).engine).toBe('browser')
+    expect(usableEngine({ engine: 'browser', readAloud: false, voice: null }, false).engine).toBe('browser')
+    const local = usableEngine({ engine: 'browser', readAloud: false, voice: null }, true)
     expect(local.engine).toBeNull()
     expect(local.why).toMatch(/Alleen lokaal/)
   })

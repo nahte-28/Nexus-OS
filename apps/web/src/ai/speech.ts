@@ -1,11 +1,16 @@
 import { capRecording, parseSpeechSettings, resampleTo16k, speakable, speechEnded, toMono, type SpeechEngine, type SpeechSettings } from '@nexus/core'
-import { isDesktopApp } from '../platform/desktop'
+import { apiBase, isDesktopApp } from '../platform/desktop'
 import { readStorage, writeStorage } from '../state/storage'
+import { loadSupabase } from '../sync/config'
+import { localAiStore } from './local'
+import { readVoiceKey, VOICE_KEY_HEADER } from './voiceKey'
 
 /**
  * Spraak in NEXUS AI. Listening: Whisper on this computer (desktop app, apps/desktop/src-tauri/src/
  * speech.rs) or the browser's own recognition. Reading aloud: the computer's own voices
- * (speechSynthesis), never a cloud service. A setting of this device.
+ * (speechSynthesis), or with an ElevenLabs voice when the person picked one and set their own key
+ * (the text then goes through /api/tts to ElevenLabs; never in "Alleen lokaal"). A setting of this
+ * device.
  */
 
 const KEY = 'nexus.ai.speech'
@@ -215,8 +220,87 @@ export const speakingStore = {
   },
 }
 
-/** Reads text aloud with a Dutch voice of this computer, if there is one. */
+/** Reads text aloud with the voice the person picked, or a Dutch voice of this computer. */
 export function speak(text: string): void {
+  const { voice } = current
+  if (voice && !localAiStore.getSnapshot().on) void speakWithVoice(text, voice)
+  else speakOnDevice(text)
+}
+
+/** Why the picked voice did not work the last time (the device voice read it instead), or null. */
+let voiceProblem: string | null = null
+const problemListeners = new Set<() => void>()
+function setVoiceProblem(next: string | null): void {
+  voiceProblem = next
+  problemListeners.forEach((l) => l())
+}
+export const voiceProblemStore = {
+  getSnapshot: () => voiceProblem,
+  subscribe(listener: () => void) {
+    problemListeners.add(listener)
+    return () => problemListeners.delete(listener)
+  },
+}
+
+let request: AbortController | null = null
+let playing: { audio: HTMLAudioElement; url: string } | null = null
+
+function stopAudio(): void {
+  request?.abort()
+  request = null
+  if (!playing) return
+  playing.audio.pause()
+  URL.revokeObjectURL(playing.url)
+  playing = null
+}
+
+async function speakWithVoice(text: string, voice: string): Promise<void> {
+  const words = speakable(text)
+  if (!words) return
+  stopSpeaking()
+  const abort = new AbortController()
+  request = abort
+  try {
+    const key = await readVoiceKey()
+    if (!key) throw new Error('Zet je eigen ElevenLabs-sleutel in NEXUS AI › Spraak.')
+    const access = (await (await loadSupabase())?.auth.getSession())?.data.session?.access_token
+    if (!access) throw new Error('Meld je aan in de Account-app om een stem te gebruiken.')
+    const response = await fetch(`${apiBase}/api/tts`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${access}`, [VOICE_KEY_HEADER]: key },
+      body: JSON.stringify({ text: words, voice }),
+      signal: abort.signal,
+    })
+    if (!response.ok) {
+      const body = (await response.json().catch(() => null)) as { error?: string } | null
+      throw new Error(body?.error ?? `De stem gaf een fout (${response.status}).`)
+    }
+    const blob = await response.blob()
+    if (abort.signal.aborted) return
+    const url = URL.createObjectURL(blob)
+    const audio = new Audio(url)
+    const done = () => {
+      if (playing?.audio !== audio) return
+      URL.revokeObjectURL(url)
+      playing = null
+      setSpeaking(false)
+    }
+    audio.onended = done
+    audio.onerror = done
+    playing = { audio, url }
+    await audio.play()
+    setSpeaking(true)
+    setVoiceProblem(null)
+  } catch (err) {
+    if (abort.signal.aborted) return
+    stopAudio()
+    setVoiceProblem(err instanceof Error ? err.message : 'De stem werkt niet.')
+    speakOnDevice(text)
+  }
+}
+
+/** Reads text aloud with a Dutch voice of this computer, if there is one. */
+function speakOnDevice(text: string): void {
   const synth = globalThis.speechSynthesis
   if (!synth) return
   const words = speakable(text)
@@ -233,6 +317,7 @@ export function speak(text: string): void {
 }
 
 export function stopSpeaking(): void {
+  stopAudio()
   globalThis.speechSynthesis?.cancel()
   setSpeaking(false)
 }
