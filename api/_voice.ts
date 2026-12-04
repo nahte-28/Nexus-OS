@@ -2,7 +2,8 @@ import { capVoiceText, cleanVoiceKey, isVoiceId, VOICE_MODEL } from './_core.js'
 import { cors, emailForToken, json } from './_shared.js'
 
 /**
- * NEXUS AI reads an answer aloud with an ElevenLabs voice. The key is the person's own (header
+ * NEXUS AI reads an answer aloud with an ElevenLabs voice. Served by api/ai.ts at /api/ai?voice=1:
+ * the Hobby plan of Vercel allows at most 12 functions, so this is no function of its own. The key is the person's own (header
  * x-nexus-tts-key): they pay for their own use, and it is used for this one request, never stored
  * or logged here. Only the voices in NEXUS_VOICES and a fixed ElevenLabs URL are reachable, so this
  * is no general proxy. Any signed-in account may use it.
@@ -10,10 +11,6 @@ import { cors, emailForToken, json } from './_shared.js'
 
 const MAX_BODY_BYTES = 20_000
 const OUTPUT_FORMAT = 'mp3_44100_64'
-
-export function OPTIONS(request: Request): Response {
-  return new Response(null, { status: 204, headers: cors(request) })
-}
 
 /** A Dutch message for an error answer of ElevenLabs. */
 export function voiceErrorText(status: number, body: unknown): string {
@@ -28,7 +25,7 @@ export function voiceErrorText(status: number, body: unknown): string {
   return `ElevenLabs gaf een fout (${status}).`
 }
 
-export async function POST(request: Request): Promise<Response> {
+export async function readAloud(request: Request): Promise<Response> {
   const key = cleanVoiceKey(request.headers.get('x-nexus-tts-key') ?? '')
   if (!key) return json(request, 400, 'Zet eerst je eigen ElevenLabs-sleutel in NEXUS AI › Spraak.')
   const token = request.headers.get('authorization')?.replace(/^Bearer\s+/i, '')

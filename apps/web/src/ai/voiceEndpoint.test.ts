@@ -1,10 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { NEXUS_VOICES } from '@nexus/core'
-import { POST, voiceErrorText } from '../../../../api/tts'
+import { POST } from '../../../../api/ai'
+import { voiceErrorText } from '../../../../api/_voice'
 
 const KEY = 'sk_0123456789abcdef0123456789abcdef'
 const request = (headers: Record<string, string> = {}, body: unknown = { text: 'Hallo', voice: NEXUS_VOICES[0].id }) =>
-  new Request('https://nexus.test/api/tts', { method: 'POST', headers, body: JSON.stringify(body) })
+  new Request('https://nexus.test/api/ai?voice=1', { method: 'POST', headers, body: JSON.stringify(body) })
 const signedIn = { authorization: 'Bearer good', 'x-nexus-tts-key': KEY }
 
 function stubWorld(elevenlabs: (url: string, init: RequestInit) => Response) {
@@ -21,7 +22,7 @@ function stubWorld(elevenlabs: (url: string, init: RequestInit) => Response) {
   return fetchMock
 }
 
-describe('voice endpoint', () => {
+describe('voice endpoint (/api/ai?voice=1)', () => {
   afterEach(() => {
     vi.unstubAllEnvs()
     vi.unstubAllGlobals()

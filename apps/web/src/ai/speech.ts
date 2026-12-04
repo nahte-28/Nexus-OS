@@ -9,7 +9,7 @@ import { readVoiceKey, VOICE_KEY_HEADER } from './voiceKey'
  * Spraak in NEXUS AI. Listening: Whisper on this computer (desktop app, apps/desktop/src-tauri/src/
  * speech.rs) or the browser's own recognition. Reading aloud: the computer's own voices
  * (speechSynthesis), or with an ElevenLabs voice when the person picked one and set their own key
- * (the text then goes through /api/tts to ElevenLabs; never in "Alleen lokaal"). A setting of this
+ * (the text then goes through /api/ai?voice=1 to ElevenLabs; never in "Alleen lokaal"). A setting of this
  * device.
  */
 
@@ -275,7 +275,7 @@ async function speakWithVoice(text: string, voice: string): Promise<void> {
     if (!key) throw new VoiceError('Zet je eigen ElevenLabs-sleutel in NEXUS AI › Spraak.')
     const access = (await (await loadSupabase())?.auth.getSession())?.data.session?.access_token
     if (!access) throw new VoiceError('Meld je aan in de Account-app om een stem te gebruiken.')
-    const response = await fetch(`${apiBase}/api/tts`, {
+    const response = await fetch(`${apiBase}/api/ai?voice=1`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', authorization: `Bearer ${access}`, [VOICE_KEY_HEADER]: key },
       body: JSON.stringify({ text: words, voice }),

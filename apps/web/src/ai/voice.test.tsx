@@ -82,7 +82,7 @@ describe('voorlezen met een NEXUS-stem', () => {
     speak('**Klaar!** Zie [de Agenda](https://x.be)')
     await waitFor(() => expect(FakeAudio.played).toBe(1))
     const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
-    expect(url).toMatch(/\/api\/tts$/)
+    expect(url).toMatch(/\/api\/ai\?voice=1$/)
     const headers = init.headers as Record<string, string>
     expect(headers.authorization).toBe('Bearer tok')
     expect(headers[VOICE_KEY_HEADER]).toBe(KEY)
