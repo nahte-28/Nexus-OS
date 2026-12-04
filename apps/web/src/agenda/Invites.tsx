@@ -256,7 +256,7 @@ function FreeMoment({ appointment: a, friends }: { appointment: Appointment; fri
       )}
       {shares !== null && (
         <label className="flex items-center gap-2 text-xs text-nx-muted">
-          <input type="checkbox" checked={shares} disabled={busy} onChange={(e) => void work(() => setFreeBusyShares(e.target.checked))} className="accent-[var(--nx-accent)]" />
+          <input type="checkbox" role="switch" checked={shares} disabled={busy} onChange={(e) => void work(() => setFreeBusyShares(e.target.checked))} className="nx-switch" />
           Vrienden zien wanneer ik bezet ben (niet wat)
         </label>
       )}

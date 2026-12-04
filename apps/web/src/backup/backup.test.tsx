@@ -65,14 +65,14 @@ describe('Automatische back-up', () => {
   it('shows the automatic back-ups and puts one back after asking', async () => {
     const restore = vi.fn(async () => ({ notes: 0, life: 1, reminders: 0, files: 0, flows: 0, focus: 0 }))
     render(<BackupSection restore={restore} />)
-    expect(screen.getByRole('checkbox', { name: 'Automatische back-up in Bestanden' })).toHaveProperty('checked', true)
+    expect(screen.getByRole('switch', { name: 'Automatische back-up in Bestanden' })).toHaveProperty('checked', true)
     const list = await screen.findByRole('list', { name: 'Automatische back-ups' })
     fireEvent.click(list.querySelectorAll('button')[0])
     fireEvent.click(await screen.findByRole('button', { name: 'Terugzetten' }))
     await waitFor(() => expect(restore).toHaveBeenCalled())
     expect(await screen.findByText(/Teruggezet: 1 deadlines/)).toBeTruthy()
 
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Automatische back-up in Bestanden' }))
+    fireEvent.click(screen.getByRole('switch', { name: 'Automatische back-up in Bestanden' }))
     const { profilesStore } = await import('../profiles/store')
     expect(profilesStore.getSnapshot().state.autoBackup.enabled).toBe(false)
   })

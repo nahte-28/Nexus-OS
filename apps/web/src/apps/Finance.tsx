@@ -1236,14 +1236,14 @@ function Settings({ hidden, onHidden }: { hidden: boolean; onHidden: (v: boolean
     <>
       <Section title="Meldingen">
         <label className="flex items-center gap-2">
-          <input type="checkbox" checked={state.settings.alerts} onChange={(e) => setAlerts(e.target.checked)} />
+          <input type="checkbox" role="switch" className="nx-switch" checked={state.settings.alerts} onChange={(e) => setAlerts(e.target.checked)} />
           <span>Melding als een budget zijn drempel of 100% haalt</span>
         </label>
         <p className="text-xs text-nx-muted">Herinneringen voor abonnementen stel je per abonnement in.</p>
       </Section>
       <Section title="Privacy">
         <label className="flex items-center gap-2">
-          <input type="checkbox" checked={hidden} onChange={(e) => onHidden(e.target.checked)} />
+          <input type="checkbox" role="switch" className="nx-switch" checked={hidden} onChange={(e) => onHidden(e.target.checked)} />
           <span>Bedragen verbergen op dit apparaat</span>
         </label>
         <p className="text-xs text-nx-muted">

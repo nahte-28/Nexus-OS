@@ -157,15 +157,15 @@ export function ExamBlock() {
           </div>
         </div>
         <label className="flex items-center gap-2">
-          <input type="checkbox" checked={settings.lunch} onChange={(e) => change({ lunch: e.target.checked })} />
+          <input type="checkbox" role="switch" className="nx-switch" checked={settings.lunch} onChange={(e) => change({ lunch: e.target.checked })} />
           Middagpauze van 12:30 tot 13:30
         </label>
         <label className="flex items-center gap-2">
-          <input type="checkbox" checked={settings.review} onChange={(e) => change({ review: e.target.checked })} />
+          <input type="checkbox" role="switch" className="nx-switch" checked={settings.review} onChange={(e) => change({ review: e.target.checked })} />
           De dag voor een examen is herhaling van dat vak
         </label>
         <label className="flex items-center gap-2">
-          <input type="checkbox" checked={settings.lessons} onChange={(e) => change({ lessons: e.target.checked })} />
+          <input type="checkbox" role="switch" className="nx-switch" checked={settings.lessons} onChange={(e) => change({ lessons: e.target.checked })} />
           Lessen in mijn agenda tellen mee
         </label>
       </section>

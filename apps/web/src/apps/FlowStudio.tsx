@@ -203,9 +203,10 @@ function MyFlows({ onEdit, onNew }: { onEdit: (flow: FlowDefinition) => void; on
                   <label className="flex items-center gap-2">
                     <input
                       type="checkbox"
+                      role="switch"
                       checked={flow.enabled}
                       onChange={(e) => flowsStore.setEnabled(flow.id, e.target.checked)}
-                      className="accent-[var(--nx-accent)]"
+                      className="nx-switch"
                       aria-label={`${flow.name} aan`}
                     />
                     Aan
@@ -947,7 +948,7 @@ function FlowSettingsTab() {
   return (
     <div className="space-y-4">
       <label className="flex items-center gap-2">
-        <input type="checkbox" checked={settings.paused} onChange={(e) => setSettings({ paused: e.target.checked })} className="accent-[var(--nx-accent)]" />
+        <input type="checkbox" role="switch" checked={settings.paused} onChange={(e) => setSettings({ paused: e.target.checked })} className="nx-switch" />
         Alles pauzeren: geen enkele flow loopt, tot je dit weer uitzet
       </label>
       <FlowsSyncSetting />
@@ -956,9 +957,10 @@ function FlowSettingsTab() {
         <label className="flex items-center gap-2">
           <input
             type="checkbox"
+            role="switch"
             checked={settings.quiet.enabled}
             onChange={(e) => setSettings({ quiet: { ...settings.quiet, enabled: e.target.checked } })}
-            className="accent-[var(--nx-accent)]"
+            className="nx-switch"
           />
           Flows sturen dan geen meldingen (de rest gebeurt wel)
         </label>
@@ -1003,12 +1005,13 @@ function FlowsSyncSetting() {
       <label className="flex items-center gap-2">
         <input
           type="checkbox"
+          role="switch"
           checked={on}
           onChange={(e) => {
             setOn(e.target.checked)
             setFlowsSyncOn(e.target.checked)
           }}
-          className="accent-[var(--nx-accent)]"
+          className="nx-switch"
         />
         Flows, pauze, stille uren en runs op al mijn apparaten
       </label>

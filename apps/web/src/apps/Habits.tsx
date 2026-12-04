@@ -160,7 +160,7 @@ function Reminder({ remindAt, target, onChange }: { remindAt: string | null; tar
   return (
     <div className="flex flex-wrap items-center gap-2">
       <label className="flex items-center gap-2">
-        <input type="checkbox" checked={remindAt !== null} onChange={(e) => onChange({ remindAt: e.target.checked ? '20:00' : null })} />
+        <input type="checkbox" role="switch" className="nx-switch" checked={remindAt !== null} onChange={(e) => onChange({ remindAt: e.target.checked ? '20:00' : null })} />
         Herinnering als het nog open staat om
       </label>
       <input type="time" aria-label="Herinnering om" disabled={remindAt === null} value={remindAt ?? '20:00'} onChange={(e) => e.target.value && onChange({ remindAt: e.target.value })} className={`${field} w-28`} />

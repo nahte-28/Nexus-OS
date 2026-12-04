@@ -111,7 +111,7 @@ export function SharePanel({ note, sources = defaultSources }: { note: Note; sou
               <li key={a.user ?? a.group} className="flex flex-wrap items-center gap-2">
                 <span className="min-w-0 flex-1">{a.group ? `Team ${a.name}` : a.name}</span>
                 <label className="flex items-center gap-1 text-xs">
-                  <input type="checkbox" checked={a.canEdit} disabled={busy} onChange={(e) => void run(() => connection().api.grant(share!.id, to, e.target.checked))} className="accent-[var(--nx-accent)]" />
+                  <input type="checkbox" role="switch" checked={a.canEdit} disabled={busy} onChange={(e) => void run(() => connection().api.grant(share!.id, to, e.target.checked))} className="nx-switch" />
                   mag bewerken
                 </label>
                 <button type="button" className={button} disabled={busy} onClick={() => void run(() => connection().api.revoke(share!.id, to))} aria-label={`Niet meer delen met ${a.name}`}>

@@ -15,11 +15,11 @@ export function DiscordSettings() {
       ) : (
         <>
           <label className="flex items-center gap-2">
-            <input type="checkbox" checked={settings.on} onChange={(e) => setDiscordSettings({ on: e.target.checked })} className="accent-[var(--nx-accent)]" />
+            <input type="checkbox" role="switch" checked={settings.on} onChange={(e) => setDiscordSettings({ on: e.target.checked })} className="nx-switch" />
             Mijn gamingstatus op Discord tonen
           </label>
           <label className="flex items-center gap-2">
-            <input type="checkbox" checked={settings.showGame} disabled={!settings.on} onChange={(e) => setDiscordSettings({ showGame: e.target.checked })} className="accent-[var(--nx-accent)]" />
+            <input type="checkbox" role="switch" checked={settings.showGame} disabled={!settings.on} onChange={(e) => setDiscordSettings({ showGame: e.target.checked })} className="nx-switch" />
             Tonen welke game (anders alleen "Aan het gamen")
           </label>
           {problem && settings.on && <p className="text-nx-muted">{problem} NEXUS probeert het elke minuut opnieuw.</p>}

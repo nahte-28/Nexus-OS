@@ -112,7 +112,7 @@ describe('Time Machine', () => {
   it('sets the retention policy and says what it cleared', () => {
     render(<TimeMachine />)
     fireEvent.click(screen.getByRole('tab', { name: 'Instellingen' }))
-    fireEvent.click(screen.getByRole('checkbox', { name: /Slim uitdunnen/ }))
+    fireEvent.click(screen.getByRole('switch', { name: /Slim uitdunnen/ }))
     expect(timeMachineStore.getSnapshot().settings.thin).toBe(true)
     fireEvent.click(screen.getByRole('checkbox', { name: 'Spaces' }))
     expect(timeMachineStore.getSnapshot().settings.autoScopes).toEqual(['profiles', 'flows'])

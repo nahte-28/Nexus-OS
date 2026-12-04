@@ -604,7 +604,8 @@ function NotificationSettings({ id, onPick }: EditorProps) {
       <label className="flex items-start gap-2">
         <input
           type="checkbox"
-          className="mt-1"
+          role="switch"
+          className="nx-switch mt-0.5"
           checked={p.quietNonEssential}
           onChange={(e) => set({ quietNonEssential: e.target.checked })}
         />
@@ -775,7 +776,7 @@ function Schedule() {
   return (
     <div className="space-y-4">
       <label className="flex items-center gap-2">
-        <input type="checkbox" checked={s.enabled} onChange={(e) => setSchedule({ enabled: e.target.checked })} />
+        <input type="checkbox" role="switch" className="nx-switch" checked={s.enabled} onChange={(e) => setSchedule({ enabled: e.target.checked })} />
         Automatisch wisselen volgens tijdschema
       </label>
       <div className="grid gap-2 sm:grid-cols-2">
@@ -870,7 +871,7 @@ function AgendaSettings() {
     <fieldset className="space-y-3 rounded-lg border border-nx-border p-3">
       <legend className="px-1 font-semibold">Volgens je lesrooster</legend>
       <label className="flex items-center gap-2">
-        <input type="checkbox" checked={a.enabled} onChange={(e) => set({ enabled: e.target.checked })} />
+        <input type="checkbox" role="switch" className="nx-switch" checked={a.enabled} onChange={(e) => set({ enabled: e.target.checked })} />
         Profiel wisselen wanneer een les begint
       </label>
       <div className="grid gap-2 sm:grid-cols-3">

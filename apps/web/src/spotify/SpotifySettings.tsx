@@ -62,11 +62,11 @@ export function SpotifySettings() {
           <PlaylistChoice label="Studeren" value={settings.study} lists={lists} onChange={(study) => setSpotifySettings({ study })} />
           <PlaylistChoice label="Gamen" value={settings.gaming} lists={lists} onChange={(gaming) => setSpotifySettings({ gaming })} />
           <label className="flex items-center gap-2">
-            <input type="checkbox" checked={settings.pause} onChange={(e) => setSpotifySettings({ pause: e.target.checked })} className="accent-[var(--nx-accent)]" />
+            <input type="checkbox" role="switch" checked={settings.pause} onChange={(e) => setSpotifySettings({ pause: e.target.checked })} className="nx-switch" />
             Pauzeren tijdens een pauze en als je stopt; daarna gaat de muziek verder
           </label>
           <label className="flex items-center gap-2">
-            <input type="checkbox" checked={settings.shuffle} onChange={(e) => setSpotifySettings({ shuffle: e.target.checked })} className="accent-[var(--nx-accent)]" />
+            <input type="checkbox" role="switch" checked={settings.shuffle} onChange={(e) => setSpotifySettings({ shuffle: e.target.checked })} className="nx-switch" />
             Willekeurige volgorde
           </label>
           <div className="flex flex-wrap gap-2">

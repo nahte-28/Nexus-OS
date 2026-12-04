@@ -27,7 +27,7 @@ export function AiContextSettings() {
         <p className="text-xs text-nx-muted">Een module die uitstaat, gaat niet mee naar NEXUS AI: de assistent kan ze niet lezen of veranderen, en het Weekoverzicht en het geldadvies laten ze weg. Dit geldt voor dit apparaat.</p>
         {AI_MODULES.map((m) => (
           <label key={m.id} className="flex items-start gap-2">
-            <input type="checkbox" checked={context[m.id]} onChange={(e) => aiContextStore.set(m.id, e.target.checked)} className="mt-1 accent-[var(--nx-accent)]" />
+            <input type="checkbox" role="switch" checked={context[m.id]} onChange={(e) => aiContextStore.set(m.id, e.target.checked)} className="nx-switch mt-0.5" />
             <span>
               <span className="font-medium">{m.title}</span>
               <span className="block text-xs text-nx-muted">{m.description}</span>
@@ -40,12 +40,13 @@ export function AiContextSettings() {
         <label className="flex items-start gap-2 rounded-lg border border-nx-border bg-nx-surface-2 p-3">
           <input
             type="checkbox"
+            role="switch"
             checked={PC_ACTIONS.every((name) => always.includes(name))}
             onChange={(e) => {
               setAlwaysAllowed(PC_ACTIONS, e.target.checked)
               setAlways(alwaysAllowedList())
             }}
-            className="mt-1 accent-[var(--nx-accent)]"
+            className="nx-switch mt-0.5"
           />
           <span>
             <span className="font-medium">Je pc zonder vragen</span>

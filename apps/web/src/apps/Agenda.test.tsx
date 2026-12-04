@@ -132,13 +132,13 @@ describe('Agenda', () => {
   it('sets up Dagstart and shows what the next one will say', () => {
     render(<Agenda />)
     fireEvent.click(screen.getByRole('tab', { name: 'Dagstart' }))
-    expect((screen.getByRole('checkbox', { name: 'Dagstart aan' }) as HTMLInputElement).checked).toBe(true)
+    expect((screen.getByRole('switch', { name: 'Dagstart aan' }) as HTMLInputElement).checked).toBe(true)
     fireEvent.change(screen.getByLabelText('Tijdstip'), { target: { value: '06:45' } })
     expect(within(screen.getByRole('region', { name: 'Voorbeeld' })).getByText(/om 06:45$/)).toBeTruthy()
     const sunday = within(screen.getByRole('group', { name: 'Dagen' })).getByRole('button', { name: 'zo' })
     fireEvent.click(sunday)
     expect(sunday.getAttribute('aria-pressed')).toBe('false')
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Dagstart aan' }))
+    fireEvent.click(screen.getByRole('switch', { name: 'Dagstart aan' }))
     expect(screen.getByLabelText('Tijdstip').matches(':disabled')).toBe(true)
   })
 
@@ -146,7 +146,7 @@ describe('Agenda', () => {
     render(<Agenda />)
     fireEvent.click(screen.getByRole('tab', { name: 'Week' }))
     expect(screen.getByText(/Afgelopen week/)).toBeTruthy()
-    const auto = screen.getByRole('checkbox', { name: /Elke zondag/ }) as HTMLInputElement
+    const auto = screen.getByRole('switch', { name: /Elke zondag/ }) as HTMLInputElement
     expect(auto.checked).toBe(true)
     fireEvent.click(auto)
     expect(localStorage.getItem('nexus.review.auto')).toBe('off')

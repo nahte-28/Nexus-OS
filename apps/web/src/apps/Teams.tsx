@@ -743,7 +743,7 @@ function ClassAgendaToggle({ team }: { team: StudyGroup }) {
   return (
     <div className="space-y-1 rounded-lg border border-nx-border px-3 py-2">
       <label className="flex items-center gap-2">
-        <input type="checkbox" checked={on} onChange={(e) => classAgendaStore.setGroup(team.id, e.target.checked === !!team.klas ? null : e.target.checked)} />
+        <input type="checkbox" role="switch" className="nx-switch" checked={on} onChange={(e) => classAgendaStore.setGroup(team.id, e.target.checked === !!team.klas ? null : e.target.checked)} />
         Groepsdeadlines in mijn Agenda zetten
       </label>
       <p className="text-xs text-nx-muted">

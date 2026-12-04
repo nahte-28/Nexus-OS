@@ -238,7 +238,7 @@ describe('Financiën', () => {
     expect(screen.getByRole('form', { name: 'Nieuw spaardoel' })).toBeTruthy()
 
     tab('Instellingen')
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Bedragen verbergen op dit apparaat' }))
+    fireEvent.click(screen.getByRole('switch', { name: 'Bedragen verbergen op dit apparaat' }))
     tab('Transacties')
     expect(screen.getAllByText(/€ •••/).length).toBeGreaterThan(0)
     expect(screen.queryByText(/50,00/)).toBeNull()

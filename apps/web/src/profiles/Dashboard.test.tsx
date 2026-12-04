@@ -20,7 +20,7 @@ describe('Workspace Studio 2.0 dashboard', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Notities breder' }))
     fireEvent.click(screen.getByRole('button', { name: 'Notities hoger' }))
     expect(active().layout).toEqual({ notes: { w: 2, h: 3 } })
-    expect((screen.getByRole('checkbox', { name: /Lege plekken opvullen/ }) as HTMLInputElement).checked).toBe(false)
+    expect((screen.getByRole('switch', { name: /Lege plekken opvullen/ }) as HTMLInputElement).checked).toBe(false)
 
     fireEvent.click(screen.getByRole('button', { name: 'Apparaten naar voren' }))
     expect(active().widgets).toEqual(['deadlines', 'devices', 'notes'])

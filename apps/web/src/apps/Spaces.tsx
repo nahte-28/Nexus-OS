@@ -264,9 +264,10 @@ function Rules() {
       <label className="flex items-start gap-2">
         <input
           type="checkbox"
+          role="switch"
           checked={state.suggestOnProfile}
           onChange={(e) => spacesStore.update((s) => ({ ...s, suggestOnProfile: e.target.checked, settingsUpdatedAt: Date.now() }))}
-          className="mt-1 accent-[var(--nx-accent)]"
+          className="nx-switch mt-0.5"
         />
         <span>
           Als een profiel aangaat (ook School Mode), stel de Space voor die ik in dat profiel het laatst gebruikte.

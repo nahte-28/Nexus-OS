@@ -38,11 +38,11 @@ export function MessagePushSettings({ api = defaultApi }: { api?: MessagePush | 
       {prefs && (
         <>
           <label className="flex items-center gap-2">
-            <input type="checkbox" checked={prefs.dm} onChange={(e) => change({ ...prefs, dm: e.target.checked })} />
+            <input type="checkbox" role="switch" className="nx-switch" checked={prefs.dm} onChange={(e) => change({ ...prefs, dm: e.target.checked })} />
             Privéberichten van vrienden
           </label>
           <label className="flex items-center gap-2">
-            <input type="checkbox" checked={prefs.team} onChange={(e) => change({ ...prefs, team: e.target.checked })} />
+            <input type="checkbox" role="switch" className="nx-switch" checked={prefs.team} onChange={(e) => change({ ...prefs, team: e.target.checked })} />
             Teamchat en nieuwe teamtaken voor jou
           </label>
         </>

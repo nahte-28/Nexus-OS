@@ -484,7 +484,7 @@ function WidgetGrid({ compact, editing, now, onOpenApp }: { compact: boolean; ed
           </div>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <label className="flex items-center gap-2">
-              <input type="checkbox" checked={fill} onChange={(e) => setFill(e.target.checked)} />
+              <input type="checkbox" role="switch" className="nx-switch" checked={fill} onChange={(e) => setFill(e.target.checked)} />
               Lege plekken opvullen: widgets rekken mee tot het scherm vol is
             </label>
             {undo ? (

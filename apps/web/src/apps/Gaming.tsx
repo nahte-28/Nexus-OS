@@ -392,7 +392,7 @@ function SleepGuardSettings({ state }: { state: GamingState }) {
     <fieldset className="space-y-2 rounded-lg border border-nx-border p-3">
       <legend className="px-1 font-semibold">Slaapbewaker</legend>
       <label className="flex items-center gap-2">
-        <input type="checkbox" checked={g.enabled} onChange={(e) => set({ enabled: e.target.checked })} />
+        <input type="checkbox" role="switch" className="nx-switch" checked={g.enabled} onChange={(e) => set({ enabled: e.target.checked })} />
         Op een avond voor een lesdag een melding om op tijd te stoppen
       </label>
       <div className="flex flex-wrap gap-2">
