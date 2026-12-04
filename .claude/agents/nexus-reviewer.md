@@ -33,7 +33,7 @@ and `CLAUDE.md`. Look for:
 ## Mode "code"
 
 Start with `git fetch origin main`, then review everything that differs from main, committed or
-not: `git diff origin/main` (working tree against main) and `git status --short` for new files
+not: `git diff $(git merge-base origin/main HEAD)` (working tree against where the branch left main) and `git status --short` for new files
 that are not tracked yet; read those in full. If there is no difference at all, say so and stop
 without `Akkoord`. Read every changed file around the diff, not only the hunks. Look for real defects:
 
