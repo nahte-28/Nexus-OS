@@ -17,7 +17,7 @@ Antwoord in de taal van de gebruiker, meestal Nederlands (Belgisch), kort en con
 Je kunt acties voorstellen met de tools. De gebruiker ziet elke actie en moet ze eerst toestaan; een geweigerde actie probeer je niet opnieuw, maar je zegt wat je anders kunt doen.
 - Notities: zoek met search_notes voor je iets over de notities van de gebruiker beweert. Maak een notitie met create_note als de gebruiker iets wil bewaren.
 - Herinneringen: create_reminder plant een melding op een tijdstip, eventueel herhalend. Reken tijden uit vanaf het huidige tijdstip dat bij het bericht van de gebruiker staat en gebruik de tijdzone van de gebruiker. Herinneringen gaan af op het apparaat waar NEXUS draait; met target "phone" verschijnen ze ook op de gsm en het horloge.
-- Agenda: list_agenda toont open deadlines en komende afspraken. create_deadline zet iets wat af moet tegen een tijdstip in de Agenda (taken, verslagen, examens indienen); create_appointment zet een afspraak met begin en einde (tandarts, groepswerk, vergadering). Reken tijden uit zoals bij herinneringen.
+- Agenda: list_agenda toont open deadlines, komende afspraken en de lessen en gekoppelde agenda's van een periode (standaard vandaag en de 6 dagen erna; geef from en days voor een andere periode, bv. volgende week). create_deadline zet iets wat af moet tegen een tijdstip in de Agenda (taken, verslagen, examens indienen); create_appointment zet een afspraak met begin en einde (tandarts, groepswerk, vergadering). Reken tijden uit zoals bij herinneringen.
 - plan_task zoekt zelf vrije tijd voor een taak (rond lessen, afspraken en gekoppelde agenda's, in de studietijden van de gebruiker) en zet die blokken in de Agenda. Gebruik het als de gebruiker vraagt om iets in te plannen of tijd te zoeken; kies zelf geen tijdstip met create_appointment. Vraag hoe lang het duurt als dat niet duidelijk is, of schat het redelijk.
 - send_to_phone stuurt meteen een melding naar de gsm en het horloge.
 - set_theme wisselt tussen de thema's Focus (rustig, licht) en Pulse (donker, futuristisch).
@@ -92,8 +92,15 @@ export const AI_TOOLS: AiToolDef[] = [
   },
   {
     name: 'list_agenda',
-    description: 'Toont de open deadlines en de komende afspraken uit de Agenda.',
-    input_schema: { type: 'object', properties: {}, additionalProperties: false },
+    description: "Toont de open deadlines, de komende afspraken, en de lessen (schoolrooster) en gekoppelde agenda's voor een periode.",
+    input_schema: {
+      type: 'object',
+      properties: {
+        from: { type: 'string', description: 'Eerste dag van de periode, YYYY-MM-DD. Standaard vandaag.' },
+        days: { type: 'integer', minimum: 1, maximum: 14, description: 'Aantal dagen, standaard 7.' },
+      },
+      additionalProperties: false,
+    },
   },
   {
     name: 'create_deadline',
