@@ -1,5 +1,5 @@
 import type { AiPersonality } from '@nexus/core'
-import { appointmentsOf, factProblem, matchApps, nextOccurrence, openProblem, parseVolume, PC_FOLDERS, PC_WINDOW_ACTIONS, pickApp, pickWindow, type PcFolder, type PcWindowAction, openDeadlines, parseAppointment, repeatLabel, parseDeadline, parseReminder, REPEAT_LABELS, TARGET_LABELS, PLAN_TASK_MAX_MINUTES, type Note, type TaskToPlan, type ThemeId } from '@nexus/core'
+import { appointmentsOf, AGENDA_RANGE_MAX_DAYS, factProblem, lessonsInRange, type AgendaInput, matchApps, nextOccurrence, openProblem, parseVolume, PC_FOLDERS, PC_WINDOW_ACTIONS, pickApp, pickWindow, type PcFolder, type PcWindowAction, openDeadlines, parseAppointment, repeatLabel, parseDeadline, parseReminder, REPEAT_LABELS, TARGET_LABELS, PLAN_TASK_MAX_MINUTES, type Note, type TaskToPlan, type ThemeId } from '@nexus/core'
 import { phonesOf, type ConnectEngine } from '../connect/engine'
 import type { LifeStore } from '../life/store'
 import type { PcApi } from '../platform/pc'
@@ -15,6 +15,8 @@ export interface ToolContext {
   now(): number
   /** Inplannen: finds free time for a task and puts the blocks in the Agenda. */
   planTask?(task: TaskToPlan): Promise<{ blocks: Array<{ start: number; end: number }>; short: Array<{ minutes: number }> }>
+  /** Lessons (school calendar or typed-in timetable) and linked calendars, as the Agenda shows them. */
+  calendar?: () => Pick<AgendaInput, 'calendarEvents' | 'googleEvents' | 'timetable'>
   /** The computer, in the desktop app only (pc bedienen). */
   pc?: PcApi | null
   /** How NEXUS AI talks (persoonlijkheid). */
@@ -168,9 +170,25 @@ export const TOOL_SPECS: Record<string, ToolSpec> = {
   list_agenda: {
     label: 'Agenda bekijken',
     readOnly: true,
-    describe: () => 'Je open deadlines en komende afspraken bekijken.',
-    validate: () => null,
-    run: async (_input, ctx) => {
+    describe: () => "Je lessen, gekoppelde agenda's, open deadlines en komende afspraken bekijken.",
+    validate: (input) =>
+      input.from !== undefined && (typeof input.from !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(input.from))
+        ? 'from moet een datum zijn als YYYY-MM-DD.'
+        : input.days !== undefined && (typeof input.days !== 'number' || input.days < 1 || input.days > AGENDA_RANGE_MAX_DAYS)
+          ? `days moet tussen 1 en ${AGENDA_RANGE_MAX_DAYS} liggen.`
+          : null,
+    run: async (input, ctx) => {
+      const from = typeof input.from === 'string' ? new Date(`${input.from}T12:00:00`).getTime() : ctx.now()
+      const days = typeof input.days === 'number' ? input.days : 7
+      const lessons = ctx.calendar
+        ? lessonsInRange(ctx.calendar(), from, days).map((e) => ({
+            type: e.kind === 'lesson' ? 'les' : 'agenda',
+            title: e.title,
+            start: when(e.at),
+            end: new Date(e.end).toLocaleTimeString('nl-BE', { hour: '2-digit', minute: '2-digit' }),
+            ...(e.detail ? { where: e.detail } : {}),
+          }))
+        : []
       const items = ctx.life.getSnapshot()
       const deadlines = openDeadlines(items).map((d) => ({ type: 'deadline', title: d.title, due: new Date(d.dueAt).toISOString() }))
       const appointments = appointmentsOf(items).flatMap((a) => {
@@ -180,7 +198,8 @@ export const TOOL_SPECS: Record<string, ToolSpec> = {
         return [{ type: 'afspraak', title: a.title, start: new Date(next.startAt).toISOString(), end: new Date(next.endAt).toISOString(), location: a.location || undefined, repeat: a.repeat ? repeatLabel(a.repeat, a.startAt) : undefined }]
       })
       const all = [...deadlines, ...appointments].slice(0, 60)
-      return all.length ? JSON.stringify(all) : 'Geen open deadlines of komende afspraken.'
+      if (!all.length && !lessons.length) return 'Geen lessen, open deadlines of komende afspraken.'
+      return JSON.stringify({ lessenEnAgenda: lessons.slice(0, 120), deadlinesEnAfspraken: all })
     },
   },
 

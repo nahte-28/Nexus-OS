@@ -329,6 +329,28 @@ export interface AgendaInput {
 }
 
 /** Everything on one local day (from [dayStart], a local midnight), in time order. */
+/** At most this many days of lessons and calendar events in one look at the agenda. */
+export const AGENDA_RANGE_MAX_DAYS = 14
+
+/**
+ * Lessons (school calendar or typed-in timetable) and events from linked calendars over [days]
+ * days from the local day of [from], in time order: what NEXUS AI reads to know your week.
+ */
+export function lessonsInRange(input: Pick<AgendaInput, 'calendarEvents' | 'googleEvents' | 'timetable'>, from: number, days: number): Array<Extract<AgendaEntry, { kind: 'lesson' | 'event' }>> {
+  const start = new Date(from)
+  start.setHours(0, 0, 0, 0)
+  const out: Array<Extract<AgendaEntry, { kind: 'lesson' | 'event' }>> = []
+  const count = Math.min(Math.max(Math.round(days), 1), AGENDA_RANGE_MAX_DAYS)
+  for (let i = 0; i < count; i++) {
+    const day = new Date(start)
+    day.setDate(start.getDate() + i)
+    for (const e of agendaDay({ ...input, items: [], reminders: [] }, day.getTime())) {
+      if (e.kind === 'lesson' || e.kind === 'event') out.push(e)
+    }
+  }
+  return out.sort((a, b) => a.at - b.at)
+}
+
 export function agendaDay({ calendarEvents, googleEvents = [], timetable, items, reminders }: AgendaInput, dayStart: number): AgendaEntry[] {
   const end = new Date(dayStart)
   end.setDate(end.getDate() + 1)

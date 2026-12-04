@@ -181,8 +181,31 @@ describe('AssistantSession', () => {
     await TOOL_SPECS.create_appointment.run({ title: 'Tandarts', startAt: '2026-10-21T14:00:00+02:00', location: 'Antwerpen' }, ctx)
     expect(life.map((i) => i.kind)).toEqual(['deadline', 'appointment'])
     expect(life[1]).toMatchObject({ endAt: Date.parse('2026-10-21T15:00:00+02:00'), location: 'Antwerpen', remind: [60] })
-    const agenda = JSON.parse(await TOOL_SPECS.list_agenda.run({}, ctx)) as Array<{ title: string }>
-    expect(agenda.map((a) => a.title)).toEqual(['Verslag', 'Tandarts'])
+    const agenda = JSON.parse(await TOOL_SPECS.list_agenda.run({}, ctx)) as { deadlinesEnAfspraken: Array<{ title: string }> }
+    expect(agenda.deadlinesEnAfspraken.map((a) => a.title)).toEqual(['Verslag', 'Tandarts'])
+  })
+
+  it('sees the lessons of the school calendar and the linked calendars of a period', async () => {
+    const { ctx } = fakeContext()
+    const at = (d: number, h: number) => new Date(2026, 11, d, h).getTime()
+    ctx.calendar = () => ({
+      calendarEvents: [
+        { start: at(7, 8), end: at(7, 10), subject: 'Digital fundamentals', room: 'B201' },
+        { start: at(15, 8), end: at(15, 10), subject: 'Linux' },
+      ],
+      googleEvents: [{ start: at(8, 18), end: at(8, 22), subject: 'Werken' }],
+      timetable: [],
+    })
+    expect(TOOL_SPECS.list_agenda.validate({ from: 'maandag' }, ctx)).toMatch(/YYYY-MM-DD/)
+    expect(TOOL_SPECS.list_agenda.validate({ days: 30 }, ctx)).toMatch(/tussen 1 en 14/)
+    const week = JSON.parse(await TOOL_SPECS.list_agenda.run({ from: '2026-12-07', days: 7 }, ctx)) as { lessenEnAgenda: Array<{ type: string; title: string; where?: string; end: string }> }
+    expect(week.lessenEnAgenda.map((e) => [e.type, e.title])).toEqual([
+      ['les', 'Digital fundamentals'],
+      ['agenda', 'Werken'],
+    ])
+    expect(week.lessenEnAgenda[0]).toMatchObject({ where: 'B201', end: '10:00' })
+    const next = JSON.parse(await TOOL_SPECS.list_agenda.run({ from: '2026-12-14', days: 2 }, ctx)) as { lessenEnAgenda: Array<{ title: string }> }
+    expect(next.lessenEnAgenda.map((e) => e.title)).toEqual(['Linux'])
   })
 
   it('plans a task with the time of the deadline of the same name', async () => {

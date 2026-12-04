@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { agendaDay, appointmentRef, lifeConflictCopy, deadlineNotices, parseAppointment, deadlineRef, openDeadlines, parseDeadline, plannedDeadlineNotices, projectProgress, toLifeItem, type Appointment, type Deadline, type Project } from './life'
+import { agendaDay, lessonsInRange, appointmentRef, lifeConflictCopy, deadlineNotices, parseAppointment, deadlineRef, openDeadlines, parseDeadline, plannedDeadlineNotices, projectProgress, toLifeItem, type Appointment, type Deadline, type Project } from './life'
 
 const H = 60 * 60_000
 const deadline = (over: Partial<Deadline> = {}): Deadline => ({
@@ -147,5 +147,37 @@ describe('lifeConflictCopy', () => {
     expect(copy.title.endsWith(' (conflictkopie)')).toBe(true)
     expect(toLifeItem(copy)).toEqual(copy)
     expect(lifeConflictCopy(appt({ remind: [] }), appt())).toBeNull()
+  })
+})
+
+describe('lessonsInRange', () => {
+  const monday = new Date(2026, 11, 7, 12).getTime()
+  const at = (d: number, h: number) => new Date(2026, 11, d, h).getTime()
+  it('gives the lessons of the school calendar and linked events over the days, in time order', () => {
+    const got = lessonsInRange(
+      {
+        calendarEvents: [
+          { start: at(8, 10), end: at(8, 12), subject: 'Linux', room: 'B201' },
+          { start: at(7, 8), end: at(7, 10), subject: 'Digital fundamentals' },
+          { start: at(20, 8), end: at(20, 10), subject: 'Te laat' },
+        ],
+        googleEvents: [{ start: at(7, 19), end: at(7, 21), subject: 'Werken' }],
+        timetable: [],
+      },
+      monday,
+      7,
+    )
+    expect(got.map((e) => [e.kind, e.title])).toEqual([
+      ['lesson', 'Digital fundamentals'],
+      ['event', 'Werken'],
+      ['lesson', 'Linux'],
+    ])
+    expect(got[2]).toMatchObject({ detail: 'B201' })
+  })
+
+  it('uses the typed-in timetable without a school calendar, and keeps the range within 14 days', () => {
+    const got = lessonsInRange({ calendarEvents: [], googleEvents: [], timetable: [{ id: 'l', day: 1, start: '08:30', end: '10:30', subject: 'Web tech' }] }, monday, 60)
+    expect(got).toHaveLength(2)
+    expect(new Date(got[0].at).getHours()).toBe(8)
   })
 })

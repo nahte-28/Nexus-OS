@@ -5,6 +5,8 @@ import { lifeStore } from '../life/store'
 import { apiBase } from '../platform/desktop'
 import { jarvis } from '../platform/jarvis'
 import { pc } from '../platform/pc'
+import { profilesStore } from '../profiles/store'
+import { linkedEvents } from '@nexus/core'
 import { personalityStore } from './personality'
 import { aiMemory } from './memory'
 import { openableApps } from '../apps/registry'
@@ -38,6 +40,10 @@ export const assistant = new AssistantSession(
     setTheme: (theme) => applyTheme(theme),
     now: Date.now,
     pc,
+    calendar: () => {
+      const state = profilesStore.getSnapshot().state
+      return { calendarEvents: state.calendarEvents, googleEvents: linkedEvents(state), timetable: state.lessons }
+    },
     personality: personalityStore.getSnapshot,
     memory: aiMemory,
     nexusApps: { list: openableApps, open: (id) => openApp(id as AppId) },
