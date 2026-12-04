@@ -45,14 +45,21 @@ export function VoiceSettings() {
             <span className="block text-xs text-nx-muted">Niets gaat online.</span>
           </span>
         </label>
-        {NEXUS_VOICES.map((v) => (
-          <label key={v.id} className="flex items-start gap-2">
-            <input type="radio" name="speech-voice" checked={settings.voice === v.id} onChange={() => speechStore.set({ voice: v.id })} className="mt-1 accent-[var(--nx-accent)]" />
-            <span>
-              <span className="font-medium">{v.name}</span>
-              <span className="block text-xs text-nx-muted">{v.about}</span>
-            </span>
-          </label>
+        {[false, true].map((free) => (
+          <div key={String(free)} className="space-y-1.5">
+            <p className="pt-1 text-xs text-nx-muted">
+              {free ? 'Ook met een gratis ElevenLabs-account: Engelse stemmen die Nederlands lezen, met een accent' : 'Nederlandse en Vlaamse stemmen: vragen een betaald ElevenLabs-abonnement'}
+            </p>
+            {NEXUS_VOICES.filter((v) => Boolean(v.free) === free).map((v) => (
+              <label key={v.id} className="flex items-start gap-2">
+                <input type="radio" name="speech-voice" checked={settings.voice === v.id} onChange={() => speechStore.set({ voice: v.id })} className="mt-1 accent-[var(--nx-accent)]" />
+                <span>
+                  <span className="font-medium">{v.name}</span>
+                  <span className="block text-xs text-nx-muted">{v.about}</span>
+                </span>
+              </label>
+            ))}
+          </div>
         ))}
       </fieldset>
 
@@ -99,7 +106,7 @@ export function VoiceSettings() {
           <ol className="list-decimal space-y-0.5 pl-5 text-xs text-nx-muted">
             <li>Maak een account op elevenlabs.io.</li>
             <li>Ga naar Developers › API Keys en maak een sleutel, het liefst met alleen toegang tot Text to Speech.</li>
-            <li>Plak de sleutel hierboven. Deze stemmen komen uit de ElevenLabs-bibliotheek: via de API vraagt dat een betaald ElevenLabs-abonnement.</li>
+            <li>Plak de sleutel hierboven. De Nederlandse en Vlaamse stemmen komen uit de ElevenLabs-bibliotheek: via de API vraagt dat een betaald ElevenLabs-abonnement. Sarah, Matilda, George en Will werken ook gratis.</li>
           </ol>
         </div>
       )}

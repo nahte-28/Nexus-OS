@@ -2,11 +2,12 @@ import { describe, expect, it } from 'vitest'
 import { capVoiceText, cleanVoiceKey, isVoiceId, NEXUS_VOICES, voiceKeyHint, VOICE_MAX_CHARS } from './voices'
 
 describe('voices', () => {
-  it('offers four voices with their own id', () => {
-    expect(NEXUS_VOICES).toHaveLength(4)
-    expect(new Set(NEXUS_VOICES.map((v) => v.id)).size).toBe(4)
+  it('offers eight voices with their own id, four of them for the free ElevenLabs plan', () => {
+    expect(NEXUS_VOICES).toHaveLength(8)
+    expect(new Set(NEXUS_VOICES.map((v) => v.id)).size).toBe(8)
+    expect(NEXUS_VOICES.filter((v) => v.free)).toHaveLength(4)
     expect(isVoiceId(NEXUS_VOICES[0].id)).toBe(true)
-    expect(isVoiceId('JBFqnCBsd6RMkjVDRZzb')).toBe(false)
+    expect(isVoiceId('21m00Tcm4TlvDq8ikWAM')).toBe(false)
     expect(isVoiceId(null)).toBe(false)
   })
 

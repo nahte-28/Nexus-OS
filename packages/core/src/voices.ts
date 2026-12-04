@@ -8,6 +8,8 @@ export interface NexusVoice {
   name: string
   /** One line for the picker, in Dutch. */
   about: string
+  /** A default ElevenLabs voice: works with the free ElevenLabs plan too. The others need a paid plan. */
+  free?: boolean
 }
 
 export const NEXUS_VOICES: readonly NexusVoice[] = [
@@ -15,6 +17,11 @@ export const NEXUS_VOICES: readonly NexusVoice[] = [
   { id: 'ANHrhmaFeVN0QJaa0PhL', name: 'Vlaamse vrouwenstem', about: 'Levendig, met veel variatie in de stem.' },
   { id: 's7Z6uboUuE4Nd8Q2nye6', name: 'Hans', about: 'Kalme, heldere Vlaamse mannenstem.' },
   { id: 'OlBRrVAItyi00MuGMbna', name: 'Roos', about: 'Rustige Nederlandse vrouwenstem, alsof ze het aan een vriend uitlegt.' },
+  // The default voices of ElevenLabs: English-speaking voices that read Dutch with an accent.
+  { id: 'EXAVITQu4vr4xnSDxMaL', name: 'Sarah', about: 'Zachte vrouwenstem.', free: true },
+  { id: 'XrExE9yKIg1WjnnlVkGX', name: 'Matilda', about: 'Vriendelijke vrouwenstem.', free: true },
+  { id: 'JBFqnCBsd6RMkjVDRZzb', name: 'George', about: 'Warme mannenstem.', free: true },
+  { id: 'bIHbv24MWmeRgasZH58o', name: 'Will', about: 'Vriendelijke, jonge mannenstem.', free: true },
 ]
 
 export function isVoiceId(value: unknown): value is string {

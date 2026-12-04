@@ -39,7 +39,7 @@ describe('voice endpoint (/api/ai?voice=1)', () => {
 
   it('only reads aloud with a NEXUS voice and some text', async () => {
     stubWorld(() => new Response('', { status: 500 }))
-    expect((await POST(request(signedIn, { text: 'Hallo', voice: 'JBFqnCBsd6RMkjVDRZzb' }))).status).toBe(400)
+    expect((await POST(request(signedIn, { text: 'Hallo', voice: '21m00Tcm4TlvDq8ikWAM' }))).status).toBe(400)
     expect((await POST(request(signedIn, { text: '  ', voice: NEXUS_VOICES[0].id }))).status).toBe(400)
     expect((await POST(request(signedIn, { text: 'x'.repeat(30_000), voice: NEXUS_VOICES[0].id }))).status).toBe(413)
   })
