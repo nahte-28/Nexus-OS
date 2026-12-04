@@ -113,18 +113,29 @@ export const WAKE_GRAMMAR = [
   '[unk]',
 ]
 
-/** How sure the model must be of both words; a false wake in CI had 0.52 and 0.78. */
-export const WAKE_MIN_CONF = 0.9
+/**
+ * How sure the model must be of "nexus": the word that matters. A false wake in CI had 0.78 on it.
+ * 0.9 on both words (2026-12-03) also refused real wake-ups: Ethan's "hey" sounds a bit like the
+ * "hay" and "hi" next to it in the grammar, which lowers its confidence without being wrong.
+ */
+export const WAKE_MIN_CONF = 0.85
+/** How sure the model must be of "hey": lower, see above. */
+export const WAKE_MIN_CONF_HEY = 0.5
 
 /**
  * "Hey NEXUS" in a final result of the on-device model: both words right after each other and
  * both heard with confidence, so "hey" alone, "[unk] nexus" or a doubtful guess do not wake NEXUS.
  */
-export function isWakePhrase(heard: readonly HeardWord[], minConf = WAKE_MIN_CONF): boolean {
+export function isWakePhrase(heard: readonly HeardWord[], minConf = WAKE_MIN_CONF, minConfHey = WAKE_MIN_CONF_HEY): boolean {
   return heard.some((w, i) => {
     const next = heard[i + 1]
-    return w.word === 'hey' && next?.word === 'nexus' && w.conf >= minConf && next.conf >= minConf
+    return w.word === 'hey' && next?.word === 'nexus' && w.conf >= minConfHey && next.conf >= minConf
   })
+}
+
+/** What the on-device model heard last, for "Wat hoort NEXUS?": the words with their certainty. */
+export function heardLine(heard: readonly HeardWord[]): string {
+  return heard.map((w) => `${w.word === '[unk]' ? '…' : w.word} ${Math.round(w.conf * 100)} %`).join(' · ')
 }
 
 /**

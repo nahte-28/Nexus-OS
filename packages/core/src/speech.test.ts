@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { capRecording, cleanDictation, isWakePhrase, WAKE_GRAMMAR, speechEnded, parseSpeechSettings, resampleTo16k, speakable, SPEECH_DEFAULTS, toMono, WHISPER_RATE } from './speech'
+import { capRecording, cleanDictation, heardLine, isWakePhrase, WAKE_GRAMMAR, speechEnded, parseSpeechSettings, resampleTo16k, speakable, SPEECH_DEFAULTS, toMono, WHISPER_RATE } from './speech'
 
 describe('speech settings', () => {
   it('defaults to Whisper without reading aloud, and keeps valid choices', () => {
@@ -81,7 +81,17 @@ describe('Hey NEXUS', () => {
     ]
     expect(isWakePhrase(guess)).toBe(false)
     expect(isWakePhrase(heard('hey nexus', 0.95))).toBe(true)
-    expect(isWakePhrase([{ word: 'hey', conf: 1 }, { word: 'nexus', conf: 0.89 }])).toBe(false)
+    expect(isWakePhrase([{ word: 'hey', conf: 1 }, { word: 'nexus', conf: 0.8 }])).toBe(false)
+  })
+
+  it('wakes on a sure "nexus" after a less sure "hey", as a Flemish "hey" often is', () => {
+    expect(isWakePhrase([{ word: 'hey', conf: 0.62 }, { word: 'nexus', conf: 0.93 }])).toBe(true)
+    expect(isWakePhrase([{ word: 'hey', conf: 1 }, { word: 'nexus', conf: 0.86 }])).toBe(true)
+    expect(isWakePhrase([{ word: 'hey', conf: 0.4 }, { word: 'nexus', conf: 1 }])).toBe(false)
+  })
+
+  it('shows what it heard, with its certainty', () => {
+    expect(heardLine([{ word: 'hey', conf: 0.62 }, { word: 'nexus', conf: 0.934 }, { word: '[unk]', conf: 1 }])).toBe('hey 62 % · nexus 93 % · … 100 %')
   })
 
   it('gives other speech somewhere to go besides the wake words', () => {

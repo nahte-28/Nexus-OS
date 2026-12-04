@@ -1,3 +1,4 @@
+import { heardLine } from '@nexus/core'
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { isDesktopApp, desktopAppName } from '../platform/desktop'
 import { localAiStore } from './local'
@@ -104,6 +105,11 @@ export function SpeechSettings() {
       </label>
       {wake.enabled && wake.status === 'loading' && <p className="text-xs text-nx-muted">"Hey NEXUS" start op. De eerste keer duurt dat even (downloaden).</p>}
       {wake.enabled && wake.status === 'listening' && <p className="text-xs text-nx-success">Luistert naar "Hey NEXUS".</p>}
+      {wake.enabled && wake.lastHeard && (
+        <p className="text-xs text-nx-muted" aria-live="polite">
+          Laatst gehoord: {heardLine(wake.lastHeard)}. Voor "Hey NEXUS" moet nexus minstens 85 % halen.
+        </p>
+      )}
       {wake.enabled && wake.status === 'error' && <p className="text-xs text-nx-danger">{wake.error}</p>}
     </section>
   )
