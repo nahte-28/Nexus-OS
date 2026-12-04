@@ -184,7 +184,7 @@ startTogetherForWatch(supabase, () => isFeatureOn('friends') || isFeatureOn('tea
 startPresence(supabase, () => isFeatureOn('friends') || isFeatureOn('teams'))
 // Beheer: shows in the sidebar for an admin of this NEXUS.
 startAdminCheck(supabase)
-// NEXUS AI: your own AI key leaves this device when you sign out.
+// NEXUS AI: your own AI and voice keys leave this device when you sign out.
 startOwnKeyGuard(supabase)
 // Sentinel: new devices and sign-ins go in the activity log on this device.
 startSentinel(supabase, defaultEngine)

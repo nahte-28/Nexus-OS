@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { capRecording, cleanDictation, heardLine, isWakePhrase, WAKE_GRAMMAR, speechEnded, parseSpeechSettings, resampleTo16k, speakable, SPEECH_DEFAULTS, toMono, WHISPER_RATE } from './speech'
+import { NEXUS_VOICES } from './voices'
 
 describe('speech settings', () => {
   it('defaults to Whisper without reading aloud, and keeps valid choices', () => {
     expect(parseSpeechSettings(null)).toEqual(SPEECH_DEFAULTS)
-    expect(parseSpeechSettings({ engine: 'browser', readAloud: true })).toEqual({ engine: 'browser', readAloud: true })
+    expect(parseSpeechSettings({ engine: 'browser', readAloud: true })).toEqual({ engine: 'browser', readAloud: true, voice: null })
     expect(parseSpeechSettings({ engine: 'cloud', readAloud: 'ja' })).toEqual(SPEECH_DEFAULTS)
+    expect(parseSpeechSettings({ voice: NEXUS_VOICES[1].id }).voice).toBe(NEXUS_VOICES[1].id)
+    expect(parseSpeechSettings({ voice: 'zomaar-een-stem' }).voice).toBeNull()
   })
 })
 

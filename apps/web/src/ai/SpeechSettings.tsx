@@ -2,7 +2,8 @@ import { heardLine } from '@nexus/core'
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { isDesktopApp, desktopAppName } from '../platform/desktop'
 import { localAiStore } from './local'
-import { speak, speechStore, usableEngine, whisper } from './speech'
+import { speechStore, usableEngine, whisper } from './speech'
+import { VoiceSettings } from './VoiceSettings'
 import { WAKE_MODEL_MB, wakeStore } from './wake'
 
 const small = 'rounded-md border border-nx-border px-2 py-1 text-xs hover:bg-nx-surface-2 disabled:opacity-50'
@@ -84,14 +85,10 @@ export function SpeechSettings() {
         <input type="checkbox" role="switch" checked={settings.readAloud} onChange={(e) => speechStore.set({ readAloud: e.target.checked })} className="nx-switch mt-0.5" />
         <span>
           <span className="font-medium">Antwoorden voorlezen</span>
-          <span className="block text-xs text-nx-muted">Met de stemmen van je computer; niets gaat online.</span>
+          <span className="block text-xs text-nx-muted">Met de stem van je computer, of met een NEXUS-stem als je die kiest.</span>
         </span>
       </label>
-      {settings.readAloud && (
-        <button type="button" className={small} onClick={() => speak('Hallo, ik ben NEXUS AI. Zo klink ik.')}>
-          Stem testen
-        </button>
-      )}
+      {settings.readAloud && <VoiceSettings />}
 
       <label className="flex items-start gap-2">
         <input type="checkbox" role="switch" checked={wake.enabled} disabled={!engine} onChange={(e) => wakeStore.setEnabled(e.target.checked)} className="nx-switch mt-0.5" />

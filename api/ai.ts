@@ -1,6 +1,7 @@
 import Anthropic from '@anthropic-ai/sdk'
 import { aiAccess, aiErrorText, aiKey, allowedEmails, cors, DEFAULT_MODEL, env, json } from './_shared.js'
 import { AI_SYSTEM_PROMPT, AI_TOOLS } from './_core.js'
+import { readAloud } from './_voice.js'
 
 export { allowedEmails, DEFAULT_MODEL }
 
@@ -53,6 +54,8 @@ export function OPTIONS(request: Request): Response {
 }
 
 export async function POST(request: Request): Promise<Response> {
+  // /api/ai?voice=1 reads an answer aloud (api/_voice.ts); it shares this function for the Hobby limit.
+  if (new URL(request.url).searchParams.has('voice')) return readAloud(request)
   const denied = await aiAccess(request)
   if (denied) return denied
 

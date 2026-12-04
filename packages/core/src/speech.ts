@@ -1,3 +1,5 @@
+import { isVoiceId } from './voices'
+
 /**
  * Spraak in NEXUS AI: talking to NEXUS AI and hearing the answer. Pure helpers: the settings, the
  * audio shape Whisper needs (16 kHz mono) and text that reads well aloud.
@@ -8,11 +10,13 @@ export type SpeechEngine = 'whisper' | 'browser'
 
 export interface SpeechSettings {
   engine: SpeechEngine
-  /** Read NEXUS AI's answers aloud with the computer's own voices. */
+  /** Read NEXUS AI's answers aloud. */
   readAloud: boolean
+  /** An ElevenLabs voice (NEXUS_VOICES); null reads with the computer's own voices. */
+  voice: string | null
 }
 
-export const SPEECH_DEFAULTS: SpeechSettings = { engine: 'whisper', readAloud: false }
+export const SPEECH_DEFAULTS: SpeechSettings = { engine: 'whisper', readAloud: false, voice: null }
 export const WHISPER_RATE = 16_000
 export const SPEECH_MAX_SECONDS = 60
 
@@ -21,6 +25,7 @@ export function parseSpeechSettings(raw: unknown): SpeechSettings {
   return {
     engine: r.engine === 'browser' ? 'browser' : 'whisper',
     readAloud: r.readAloud === true,
+    voice: isVoiceId(r.voice) ? r.voice : null,
   }
 }
 

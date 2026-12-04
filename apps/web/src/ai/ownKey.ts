@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { getValue, update } from '../state/db'
+import { removeVoiceKey } from './voiceKey'
 
 /**
  * Your own Anthropic key for NEXUS AI. It stays on this device, encrypted with a key the browser
@@ -120,11 +121,14 @@ export function useOwnKey(): OwnKeyState {
   )
 }
 
-/** Signing out of this device removes your own key from it. */
+/** Signing out of this device removes your own keys (AI and voice) from it. */
 export function startOwnKeyGuard(client: SupabaseClient | null): () => void {
   if (!client) return () => {}
   const { data } = client.auth.onAuthStateChange((event) => {
-    if (event === 'SIGNED_OUT') void removeOwnKey().catch(() => {})
+    if (event === 'SIGNED_OUT') {
+      void removeOwnKey().catch(() => {})
+      void removeVoiceKey().catch(() => {})
+    }
   })
   return () => data.subscription.unsubscribe()
 }

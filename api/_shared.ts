@@ -13,7 +13,7 @@ export function cors(request: Request): Record<string, string> {
   if (!origin || !ALLOWED_ORIGINS.has(origin)) return {}
   return {
     'Access-Control-Allow-Origin': origin,
-    'Access-Control-Allow-Headers': 'authorization, content-type, x-nexus-ai-key',
+    'Access-Control-Allow-Headers': 'authorization, content-type, x-nexus-ai-key, x-nexus-tts-key',
     'Access-Control-Allow-Methods': 'POST, OPTIONS',
     Vary: 'Origin',
   }
