@@ -147,6 +147,9 @@ describe('Spraak › Stem', () => {
   it('laat een stem kiezen en vraagt dan om de sleutel', async () => {
     render(<VoiceSettings />)
     expect(screen.queryByLabelText('ElevenLabs-sleutel')).toBeNull()
+    expect(screen.getByText(/Ook met een gratis ElevenLabs-account/)).toBeTruthy()
+    fireEvent.click(screen.getByRole('radio', { name: /Sarah/ }))
+    expect(speechStore.getSnapshot().voice).toBe(NEXUS_VOICES.find((v) => v.name === 'Sarah')!.id)
     fireEvent.click(screen.getByRole('radio', { name: /Roos/ }))
     expect(speechStore.getSnapshot().voice).toBe(NEXUS_VOICES[3].id)
     fireEvent.change(await screen.findByLabelText('ElevenLabs-sleutel'), { target: { value: KEY } })

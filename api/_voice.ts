@@ -18,7 +18,7 @@ export function voiceErrorText(status: number, body: unknown): string {
   const code = typeof detail === 'object' && detail ? `${detail.status ?? ''} ${detail.message ?? ''}` : String(detail ?? '')
   if (status === 401) return 'Je ElevenLabs-sleutel werkt niet. Kijk hem na in NEXUS AI › Spraak.'
   if (status === 402 || /paid_plan|library|payment/i.test(code)) {
-    return 'Deze stem komt uit de ElevenLabs-bibliotheek, en die werkt via de API alleen met een betaald ElevenLabs-abonnement. Kies een andere stem of neem een abonnement.'
+    return 'Deze stem komt uit de ElevenLabs-bibliotheek, en die werkt via de API alleen met een betaald ElevenLabs-abonnement. Kies een van de standaardstemmen (Sarah, Matilda, George of Will), of neem een abonnement.'
   }
   if (status === 429 || /quota|limit/i.test(code)) return 'Je ElevenLabs-tegoed is op, of je zit even aan de limiet. Probeer het later opnieuw.'
   if (status === 404 || /voice_not_found/i.test(code)) return 'Deze stem is niet beschikbaar op je ElevenLabs-account.'
