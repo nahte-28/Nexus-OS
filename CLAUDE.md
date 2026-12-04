@@ -95,6 +95,8 @@ Testing Library, Playwright + axe. `packages/core`: pure TypeScript-logica met t
   en in geheimbestanden (`.env`, `.env.local`, `nexus-update-key.txt`); `.env.example` mag wel.
   `.claude/hooks/sql-check.mjs` draait na elke wijziging aan een migratie, SQL-test, `run.sh` of
   `SCHEMA_STEPS` dezelfde controle als `npm run sql:check`.
+- `/beveiligingscheck` loopt NEXUS na op 27 beveiligingspunten en schrijft een rapport in
+  `docs/beveiliging/<datum>.md` (eerste: 2026-12-04); fixes daarna elk in een eigen PR.
 - `/nieuwe-migratie <naam> <doel>` maakt migratie, test, `run.sh`-regel, `SCHEMA_STEPS`-stap en bundel
   in één keer. De agent `nexus-pr-check` toetst een branch aan de regels hierboven vóór de PR.
   De agent `nexus-reviewer` is het tweede paar ogen: een frisse Claude zonder jouw redenering die

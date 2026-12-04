@@ -11,6 +11,7 @@ repo; install them per machine with the commands at the bottom (checked 2026-11-
 |---|---|
 | New feature or module | superpowers:brainstorming → superpowers:writing-plans → `nexus-architecture` + `nexus-module-builder` → superpowers:test-driven-development |
 | UI, widget, visual change | `nexus-design-system` (+ frontend-design for ideas, web-design-guidelines / ui-ux-pro-max for an audit, unslop in polish mode for AI-looking leftovers) |
+| Full security audit (before a release, every few months) | `/beveiligingscheck` (project skill, report in `docs/beveiliging/`) |
 | SQL, RLS, auth, sharing, crypto, `api/` | `nexus-security` (+ supabase, supabase-postgres-best-practices, security-audit for a full audit, built-in /security-review on the diff) |
 | External service, desktop, phone, watch | `nexus-integration` (+ claude-api for NEXUS AI) |
 | Startup, bundle, lists, timers | `nexus-performance` (+ vercel-react-best-practices, client-side rules only) |
