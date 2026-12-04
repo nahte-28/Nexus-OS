@@ -17,7 +17,7 @@ repo; install them per machine with the commands at the bottom (checked 2026-11-
 | Bug or failing test | superpowers:systematic-debugging |
 | See it running, screenshots | Playwright via the repo's e2e setup (webapp-testing ideas), the built-in `run` skill |
 | After a plan | agent `nexus-reviewer` in mode plan |
-| Before the PR | superpowers:verification-before-completion, agent `nexus-reviewer` in mode code (loop until `Akkoord`), then agent `nexus-pr-check` |
+| Before the PR | superpowers:verification-before-completion, agent `nexus-reviewer` in mode code (loop until `Akkoord`; replaces requesting-code-review and /code-review here, use those only when asked), then agent `nexus-pr-check` |
 | Architecture clean-up (only when asked) | improve-codebase-architecture |
 | Find or write skills | find-skills, skill-creator / superpowers:writing-skills |
 
