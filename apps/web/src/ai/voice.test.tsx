@@ -101,6 +101,26 @@ describe('voorlezen met een NEXUS-stem', () => {
     expect(voiceProblemStore.getSnapshot()).toBe('Je ElevenLabs-tegoed is op.')
   })
 
+  it('zegt in het Nederlands dat afspelen geblokkeerd is of dat er geen verbinding is', async () => {
+    await saveVoiceKey(KEY)
+    speechStore.set({ voice: NEXUS_VOICES[0].id })
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(new Uint8Array([1]), { status: 200 })))
+    vi.stubGlobal('Audio', class extends FakeAudio {
+      async play() {
+        throw new DOMException('play() failed', 'NotAllowedError')
+      }
+    })
+    speak('Hallo')
+    await waitFor(() => expect(spoken).toEqual(['Hallo']))
+    expect(voiceProblemStore.getSnapshot()).toMatch(/Klik ergens in NEXUS/)
+
+    spoken.length = 0
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('Failed to fetch') }))
+    speak('Opnieuw')
+    await waitFor(() => expect(spoken).toEqual(['Opnieuw']))
+    expect(voiceProblemStore.getSnapshot()).toBe('De stem is niet bereikbaar. Kijk je internetverbinding na.')
+  })
+
   it('leest met de stem van de computer voor zonder sleutel, zonder iets te versturen', async () => {
     speechStore.set({ voice: NEXUS_VOICES[0].id })
     const fetchMock = vi.fn()

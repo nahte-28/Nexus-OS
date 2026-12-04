@@ -242,6 +242,16 @@ export const voiceProblemStore = {
   },
 }
 
+/** A problem with a Dutch text for the person; anything else that goes wrong gets a Dutch text below. */
+class VoiceError extends Error {}
+
+/** Dutch text for whatever went wrong while reading aloud with the picked voice. */
+function voiceProblemText(err: unknown): string {
+  if (err instanceof VoiceError) return err.message
+  if (err instanceof DOMException && err.name === 'NotAllowedError') return 'Je browser liet het afspelen niet toe zonder dat je eerst iets aanklikt. Klik ergens in NEXUS en probeer opnieuw.'
+  return 'De stem is niet bereikbaar. Kijk je internetverbinding na.'
+}
+
 let request: AbortController | null = null
 let playing: { audio: HTMLAudioElement; url: string } | null = null
 
@@ -262,9 +272,9 @@ async function speakWithVoice(text: string, voice: string): Promise<void> {
   request = abort
   try {
     const key = await readVoiceKey()
-    if (!key) throw new Error('Zet je eigen ElevenLabs-sleutel in NEXUS AI › Spraak.')
+    if (!key) throw new VoiceError('Zet je eigen ElevenLabs-sleutel in NEXUS AI › Spraak.')
     const access = (await (await loadSupabase())?.auth.getSession())?.data.session?.access_token
-    if (!access) throw new Error('Meld je aan in de Account-app om een stem te gebruiken.')
+    if (!access) throw new VoiceError('Meld je aan in de Account-app om een stem te gebruiken.')
     const response = await fetch(`${apiBase}/api/tts`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', authorization: `Bearer ${access}`, [VOICE_KEY_HEADER]: key },
@@ -273,7 +283,7 @@ async function speakWithVoice(text: string, voice: string): Promise<void> {
     })
     if (!response.ok) {
       const body = (await response.json().catch(() => null)) as { error?: string } | null
-      throw new Error(body?.error ?? `De stem gaf een fout (${response.status}).`)
+      throw new VoiceError(body?.error ?? `De stem gaf een fout (${response.status}).`)
     }
     const blob = await response.blob()
     if (abort.signal.aborted) return
@@ -294,7 +304,7 @@ async function speakWithVoice(text: string, voice: string): Promise<void> {
   } catch (err) {
     if (abort.signal.aborted) return
     stopAudio()
-    setVoiceProblem(err instanceof Error ? err.message : 'De stem werkt niet.')
+    setVoiceProblem(voiceProblemText(err))
     speakOnDevice(text)
   }
 }

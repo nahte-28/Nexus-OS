@@ -12,7 +12,7 @@ export interface NexusVoice {
 
 export const NEXUS_VOICES: readonly NexusVoice[] = [
   { id: 'tRyB8BgRzpNUv3o2XWD4', name: 'Walter', about: 'Warme Vlaamse mannenstem.' },
-  { id: 'ANHrhmaFeVN0QJaa0PhL', name: 'Fien', about: 'Levendige Vlaamse vrouwenstem.' },
+  { id: 'ANHrhmaFeVN0QJaa0PhL', name: 'Vlaamse vrouwenstem', about: 'Levendig, met veel variatie in de stem.' },
   { id: 's7Z6uboUuE4Nd8Q2nye6', name: 'Hans', about: 'Kalme, heldere Vlaamse mannenstem.' },
   { id: 'OlBRrVAItyi00MuGMbna', name: 'Roos', about: 'Rustige Nederlandse vrouwenstem, alsof ze het aan een vriend uitlegt.' },
 ]
