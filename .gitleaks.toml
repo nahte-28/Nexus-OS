@@ -1,0 +1,13 @@
+# Secret scan for NEXUS (CI job "security", see .github/workflows/ci.yml).
+# Gitleaks' default rules, minus known test data that only looks like a key.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Public test vectors for NEXUS Connect crypto, shared by the web and Android tests"
+paths = ['''(^|/)connect-vectors\.json$''']
+
+[[allowlists]]
+description = "The dummy ElevenLabs key the voice tests use"
+regexTarget = "match"
+regexes = ['''sk_0123456789abcdef0123456789abcdef''']
