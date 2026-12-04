@@ -20,6 +20,8 @@ export interface WakeState {
   enabled: boolean
   status: WakeStatus
   error?: string
+  /** The last words the model heard (not stored, not sent): so you can see why it did or did not wake. */
+  lastHeard?: HeardWord[]
 }
 
 let state: WakeState = { enabled: readStorage(KEY) === '1', status: 'off' }
@@ -95,7 +97,10 @@ async function listen(onWake: () => void): Promise<Ear> {
   recognizer.setWords(true)
   recognizer.on('result', (m) => {
     const words = (m as { result?: { result?: HeardWord[] } }).result?.result
-    if (words && isWakePhrase(words)) onWake()
+    if (!words?.length) return
+    // Only what may be the wake words; everything else stays out of sight.
+    if (words.some((w) => w.word === 'hey' || w.word === 'nexus')) set({ lastHeard: words })
+    if (isWakePhrase(words)) onWake()
   })
   // ScriptProcessor: small and works in every browser NEXUS runs in; 4096 samples ≈ 0.1 s.
   const node = audio.createScriptProcessor(4096, 1, 1)
