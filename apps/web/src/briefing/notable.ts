@@ -16,6 +16,9 @@ const PUSH_KEY = 'nexus.notable.push'
 const SENT_KEY = 'nexus.notable.sent'
 const MAX_SENT = 200
 const CHECK_MS = 60 * 60_000
+/** Notifications only between these hours. */
+const QUIET_UNTIL = 7
+const QUIET_FROM = 22
 
 /** What Opvallend reads, leaving out apps that are switched off. */
 export function notableInput(now = Date.now()): NotableInput {
@@ -77,6 +80,9 @@ export function useNotables(now: number): Notable[] {
 /** Notifies the findings this device has not notified yet, on this device and the phone. */
 export async function fireNotables(effects: DeadlineEffects, now = Date.now()): Promise<number> {
   if (!pushOn() || !isFeatureOn('briefing')) return 0
+  // Not at night: the windows move at midnight, and nobody needs "zakt weg" at 00:30.
+  const hour = new Date(now).getHours()
+  if (hour < QUIET_UNTIL || hour >= QUIET_FROM) return 0
   const done = new Set(sent())
   const fresh = currentNotables(now).filter((n) => !done.has(n.id))
   if (fresh.length === 0) return 0

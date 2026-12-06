@@ -80,6 +80,7 @@ export function gradeNotables(state: GradesState): Notable[] {
       out.push({ id: `grade-target:${course.id}:${course.target}:${result.score}`, kind: 'grade', app: 'grades', title: `${course.name}: je doel is niet meer haalbaar`, detail: `Ook met 20/20 op de rest haal je ${formatMark(course.target)} niet meer. Je staat op ${formatMark(result.score!)}.` })
       continue
     }
+    // Finished courses count in the average too: it is your usual level, as in Cijfers.
     const others = scored.filter((c) => c.course.id !== course.id)
     if (others.length < 2) continue
     let sum = 0

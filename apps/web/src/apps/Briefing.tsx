@@ -208,7 +208,7 @@ function NotableSection() {
       <label className="flex items-center justify-between gap-3 text-xs">
         <span>
           Meteen melden op dit toestel en je gsm
-          <span className="block text-nx-muted">Elke afwijking één keer. Vergeleken met je eigen gemiddelde, zonder AI.</span>
+          <span className="block text-nx-muted">Elke afwijking één keer, tussen 7 en 22 uur. Vergeleken met je eigen gemiddelde, zonder AI.</span>
         </span>
         <input type="checkbox" role="switch" className="nx-switch" checked={push} onChange={(e) => setNotablePush(e.target.checked)} />
       </label>

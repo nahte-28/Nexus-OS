@@ -15,6 +15,7 @@ describe('Dagbriefing', () => {
   afterEach(() => {
     cleanup()
     setFeature('briefing', false)
+    gradesStore.adopt({ revision: 0, courses: [] })
   })
 
   it('puts a late deadline first and ticks it off', async () => {
@@ -51,6 +52,5 @@ describe('Dagbriefing', () => {
     act(() => gradesStore.adopt({ revision: 1, courses: [course('Wiskunde', 8), course('Frans', 14), course('Engels', 13)] }))
     expect(await within(region).findByText('Wiskunde staat duidelijk lager')).toBeTruthy()
     expect(within(region).getByRole('switch', { name: /Meteen melden/ })).toBeTruthy()
-    act(() => gradesStore.adopt({ revision: 2, courses: [] }))
   })
 })
