@@ -69,6 +69,7 @@ export const SCHEMA_STEPS: SchemaStep[] = [
   { file: '20261124090000_hardening.sql', label: 'Database veiliger en sneller (aanbevolen)', needs: [{ fn: 'nexus_hardening_version' }] },
   { file: '20261125090000_agenda_feed.sql', label: 'Lessen en afspraken in Google Agenda', needs: [{ table: 'agenda_feeds' }, { fn: 'agenda_feed' }] },
   { file: '20261126110000_settings_docs.sql', label: 'Nieuwe apps syncen zonder eigen SQL', needs: [{ fn: 'nexus_settings_docs_version' }] },
+  { file: '20261206090000_rpc_lockdown.sql', label: 'Minder databasefuncties bereikbaar zonder login (aanbevolen)', needs: [{ fn: 'nexus_rpc_lockdown_version' }] },
 ]
 
 /** What nexus_schema_status() returns. */
