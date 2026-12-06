@@ -52,7 +52,8 @@ points, usually API keys and admin routes. This is the NEXUS version.
    Only `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` and public client IDs may start with `VITE_`.
 7. **Environment variables**: compare `.env.example` with what `api/` reads (`env('...')`,
    `process.env.`). Every server secret is documented there without a value.
-8. **Secret scan of the history**:
+8. **Secret scan of the history** (CI job `security` runs gitleaks with `.gitleaks.toml` on main and
+   every PR; in a shallow clone run `git fetch --unshallow` first):
    `git log --all -p | grep -nE "sk-ant-[A-Za-z0-9_-]{30,}|-----BEGIN [A-Z ]*PRIVATE KEY-----|sb_secret_|AKIA[0-9A-Z]{16}|ghp_[A-Za-z0-9]{30,}"`
    plus decoding every committed JWT (`eyJ...`) and checking its `role` is `anon`.
    The Android `nexus-dev.keystore` is committed on purpose (sideload builds install over each
@@ -103,7 +104,9 @@ points, usually API keys and admin routes. This is the NEXUS version.
 ### F. Code and dependencies
 
 23. **Vulnerable dependencies**: `npm audit` (split runtime vs. build-only with `npm ls <pkg>`),
-    `cargo audit` in `apps/desktop/src-tauri` if installed, Gradle in CI only.
+    `cargo audit` in `apps/desktop/src-tauri` if installed, Gradle in CI only. The CI job
+    `security` already blocks high/critical issues in shipped npm packages and any RustSec
+    vulnerability; Dependabot (`.github/dependabot.yml`) opens monthly grouped updates.
 24. **Unused packages**: dependencies in each `package.json` that nothing imports
     (`grep -rn "from '<pkg>'"`). Report, don't remove (CLAUDE.md: ask first).
 25. **No debug in production**: no source maps in `apps/web/dist`, no `console.log` of tokens,
