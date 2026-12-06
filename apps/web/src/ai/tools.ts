@@ -319,7 +319,7 @@ export const TOOL_SPECS: Record<string, ToolSpec> = {
     available: hasData,
     run: async (input, ctx) => {
       const state = await ctx.data!.finance()
-      const empty = [state.transactions, state.subscriptions, state.budgets, state.goals, state.recurring].every((list: Array<{ deletedAt: number | null }>) => !list.some((x) => x.deletedAt === null))
+      const empty = [state.transactions, state.subscriptions, state.budgets, state.goals, state.recurring, state.shared].every((list: Array<{ deletedAt: number | null }>) => !list.some((x) => x.deletedAt === null))
       return empty ? 'Er staat nog niets in Financiën.' : financeFacts(state, ctx.now(), str(input.month))
     },
   },
