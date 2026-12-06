@@ -30,7 +30,7 @@ semver = "1"
 ed25519-dalek = "3"
 # Spraak in NEXUS AI: Whisper (whisper.cpp) on this computer, and the model's checksum (speech.rs).
 whisper-rs = "0.16"
-sha1 = "0.10"
+sha1 = "0.11"
 
 # Pc bedienen on Windows (pc.rs): the speaker volume (Core Audio) and the open windows;
 # dicteren (dictate.rs) types into the program you are in; hardware.rs reads memory and GPUs.
