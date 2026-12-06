@@ -4,13 +4,13 @@ reset role;
 do $$
 declare n int;
 begin
-  -- 1. Niet ingelogd: geen gewone RPC's meer, wel de drie met een eenmalige code en de hulpfuncties van rijbeveiliging.
+  -- 1. Niet ingelogd: geen gewone RPC's meer, wel de functies met een eenmalige code.
   if has_function_privilege('anon', 'public.accept_friend(uuid)', 'execute') then raise exception 'anon kan accept_friend nog'; end if;
   if has_function_privilege('anon', 'public.admin_overview()', 'execute') then raise exception 'anon kan admin_overview nog'; end if;
   if not has_function_privilege('authenticated', 'public.accept_friend(uuid)', 'execute') then raise exception 'ingelogd kan accept_friend niet meer'; end if;
   if not has_function_privilege('anon', 'public.push_action(text, text, text)', 'execute') then raise exception 'push_action zonder login werkt niet meer'; end if;
   if not has_function_privilege('anon', 'public.message_reply(text, text, jsonb)', 'execute') then raise exception 'antwoorden vanuit een melding werkt niet meer'; end if;
-  if not has_function_privilege('anon', 'public.is_study_group_member(uuid)', 'execute') then raise exception 'hulpfunctie van rijbeveiliging is weg voor anon'; end if;
+  -- (Hulpfuncties van rijbeveiliging: sinds 20261206090000_rpc_lockdown.sql niet meer voor anon, zie rpc_lockdown.sql.)
   select count(*) into n from pg_proc p join pg_namespace s on s.oid = p.pronamespace
     where s.nspname = 'public' and p.prosecdef and has_function_privilege('anon', p.oid, 'execute')
       and p.proname <> all (array['message_reply_keys', 'message_reply', 'push_action', 'agenda_feed', 'are_friends', 'is_study_group_member',
