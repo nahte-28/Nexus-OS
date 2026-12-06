@@ -12,8 +12,12 @@ import { makeBroker, type CallLog } from './broker'
  */
 export const SANDBOX_POLICY = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:"
 
-/** Served with SANDBOX_POLICY as its header policy; see vercel.json. */
-export const SANDBOX_PAGE = '/sandbox.html'
+/**
+ * Served with SANDBOX_POLICY as its header policy and a year in the browser cache (vercel.json):
+ * a sandboxed frame does not go through the service worker, so the cache is what keeps widgets
+ * working offline. Raise v whenever public/sandbox.html changes.
+ */
+export const SANDBOX_PAGE = '/sandbox.html?v=1'
 
 const SDK_SHIM = `(() => {
   let n = 0
@@ -87,14 +91,19 @@ export function SandboxFrame({
 
   useEffect(() => {
     const call = makeBroker({ extId, name, granted: grantedKey ? (grantedKey.split(',') as ExtPermission[]) : [], onLog: (e) => log.current?.(e) })
+    // The opaque origin cannot be named as target; the page is the widget's own code anyway.
+    // Sent on 'ready' and again on the frame's load event, in case 'ready' came before this listener;
+    // the page takes only the first.
+    const load = () => frame.current?.contentWindow?.postMessage({ nexus: 'load', html: srcdoc }, '*')
+    const el = frame.current
+    el?.addEventListener('load', load)
     const onMessage = (e: MessageEvent) => {
       const win = frame.current?.contentWindow
       // Only this widget's own frame; with an opaque origin, the source is what identifies it.
       if (!win || e.source !== win) return
       const m = e.data as { nexus?: unknown; id?: unknown; method?: unknown; args?: unknown; message?: unknown }
       if (m?.nexus === 'ready') {
-        // The opaque origin cannot be named as target; the page is the widget's own code anyway.
-        win.postMessage({ nexus: 'load', html: srcdoc }, '*')
+        load()
         return
       }
       if (m?.nexus === 'error') {
@@ -106,7 +115,10 @@ export function SandboxFrame({
       win.postMessage({ nexus: 'reply', id: m.id, ...result }, '*')
     }
     window.addEventListener('message', onMessage)
-    return () => window.removeEventListener('message', onMessage)
+    return () => {
+      window.removeEventListener('message', onMessage)
+      el?.removeEventListener('load', load)
+    }
   }, [extId, name, grantedKey, srcdoc])
 
   if (!capabilities.sandbox) {

@@ -11,6 +11,8 @@
   // own strict policy (vercel.json). The frame is sandboxed without same-origin. It asks its parent
   // for the widget page once, accepts it only from NEXUS itself, and replaces itself with it.
   (() => {
+    // Only ever in a sandboxed frame (opaque origin): never write a page with NEXUS's own rights.
+    if (self.origin !== 'null') return
     const home = new URL(location.href).origin
     addEventListener('message', function load(e) {
       if (e.source !== parent || e.origin !== home) return

@@ -87,7 +87,7 @@ describe('Developer Hub app', () => {
       const frame = screen.getByTitle('Sandbox') as HTMLIFrameElement
       expect(frame.getAttribute('sandbox')).toBe('allow-scripts')
       // Its own page with its own policy, not srcdoc (that would inherit NEXUS's policy).
-      expect(frame.getAttribute('src')).toBe('/sandbox.html')
+      expect(frame.getAttribute('src')).toMatch(/^\/sandbox\.html\?v=\d+$/)
       expect(frame.hasAttribute('srcdoc')).toBe(false)
     } else {
       expect(screen.getByText(/draaien niet in de Windows-app/)).toBeTruthy()

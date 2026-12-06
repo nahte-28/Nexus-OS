@@ -21,7 +21,7 @@ test('de webversie heeft een strenge content-policy en eigen widgets werken nog'
   expect(errors).toEqual([])
 
   // A widget still cannot reach the network: its page has its own policy without connect-src.
-  const frame = page.frames().find((f) => f.url().endsWith('/sandbox.html'))!
+  const frame = page.frames().find((f) => f.url().includes('/sandbox.html'))!
   const reached = await frame.evaluate(() => fetch('https://example.com').then(() => true, () => false))
   expect(reached).toBe(false)
 

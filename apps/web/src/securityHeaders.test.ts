@@ -9,7 +9,8 @@ const config = JSON.parse(readFileSync(resolve(__dirname, '../../../vercel.json'
 }
 
 /** The headers Vercel sends for a path: every matching rule, later rules winning. */
-function headersFor(path: string): Record<string, string> {
+function headersFor(url: string): Record<string, string> {
+  const path = url.split('?')[0]
   const out: Record<string, string> = {}
   for (const rule of config.headers) if (new RegExp(`^${rule.source}$`).test(path)) for (const h of rule.headers) out[h.key] = h.value
   return out
@@ -49,6 +50,8 @@ describe('security headers', () => {
     for (const part of SANDBOX_POLICY.split(';')) expect(policy).toContain(part.trim())
     expect(directive(policy, 'default-src')).toEqual(["'none'"])
     expect(directive(policy, 'connect-src')).toBeUndefined()
+    // Widgets keep working offline from the browser cache (the service worker skips sandboxed frames).
+    expect(headersFor(SANDBOX_PAGE)['Cache-Control']).toContain('max-age=31536000')
   })
 
   it('allows eval only in the speech worker of "Hey NEXUS", which can only reach NEXUS itself', () => {
