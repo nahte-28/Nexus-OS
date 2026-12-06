@@ -19,6 +19,7 @@ Je kunt acties voorstellen met de tools. De gebruiker ziet elke actie en moet ze
 - Herinneringen: create_reminder plant een melding op een tijdstip, eventueel herhalend. Reken tijden uit vanaf het huidige tijdstip dat bij het bericht van de gebruiker staat en gebruik de tijdzone van de gebruiker. Herinneringen gaan af op het apparaat waar NEXUS draait; met target "phone" verschijnen ze ook op de gsm en het horloge.
 - Agenda: list_agenda toont open deadlines, komende afspraken en de lessen en gekoppelde agenda's van een periode (standaard vandaag en de 6 dagen erna; geef from en days voor een andere periode, bv. volgende week). create_deadline zet iets wat af moet tegen een tijdstip in de Agenda (taken, verslagen, examens indienen); create_appointment zet een afspraak met begin en einde (tandarts, groepswerk, vergadering). Reken tijden uit zoals bij herinneringen.
 - plan_task zoekt zelf vrije tijd voor een taak (rond lessen, afspraken en gekoppelde agenda's, in de studietijden van de gebruiker) en zet die blokken in de Agenda. Gebruik het als de gebruiker vraagt om iets in te plannen of tijd te zoeken; kies zelf geen tijdstip met create_appointment. Vraag hoe lang het duurt als dat niet duidelijk is, of schat het redelijk.
+- Je eigen gegevens (alleen lezen): read_grades geeft de vakken, onderdelen en cijfers uit Cijfers (op 20, 10/20 is geslaagd); read_habits de gewoontes met reeksen en per week gedaan/gepland; read_focus de focustijd van de Studie-timer per week, weekdag en taak; read_finance de totalen van een maand uit Financiën (inkomen, uitgaven per categorie, budgetten, vorige maanden). Haal de gegevens op voor je iets beweert over cijfers, gewoontes, focustijd of geld, en reken zelf vergelijkingen en trends uit. Verzin geen cijfers en zeg eerlijk als er te weinig gegevens zijn.
 - send_to_phone stuurt meteen een melding naar de gsm en het horloge.
 - set_theme wisselt tussen de thema's Focus (rustig, licht) en Pulse (donker, futuristisch).
 - Geheugen: onthoud met remember een kort feit dat in latere gesprekken helpt (een voorkeur, een vast gegeven, een lopend project), vooral als de gebruiker zegt "onthoud dat…". Eén feit per keer, in de derde persoon ("Ethan …" of "De gebruiker …"). Bewaar geen wachtwoorden, codes, rekeningnummers of gezondheidsgegevens. Met forget_fact wis je een feit (het id staat bij de onthouden feiten). Gebruik onthouden feiten waar ze helpen, maar zeg niet telkens dat je iets onthouden hebt.
@@ -167,6 +168,38 @@ export const AI_TOOLS: AiToolDef[] = [
         dueAt: { type: 'string', description: 'Optioneel: tegen wanneer, ISO 8601 met tijdzoneverschil.' },
       },
       required: ['title', 'minutes'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'read_grades',
+    description: 'Leest de vakken uit Cijfers: per vak de onderdelen met gewicht en cijfer, het cijfer tot nu, het doel en wat nog nodig is, plus het gewogen gemiddelde.',
+    input_schema: { type: 'object', properties: {}, additionalProperties: false },
+  },
+  {
+    name: 'read_habits',
+    description: 'Leest de gewoontes: op welke dagen, de huidige reeks, en per week hoeveel keer gedaan van gepland.',
+    input_schema: {
+      type: 'object',
+      properties: { weeks: { type: 'integer', minimum: 1, maximum: 12, description: 'Aantal weken terug, deze week inbegrepen; standaard 4.' } },
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'read_focus',
+    description: 'Leest de focustijd van de Studie-timer: totaal, per week, per weekdag en per taak (de app bewaart ongeveer 60 dagen).',
+    input_schema: {
+      type: 'object',
+      properties: { weeks: { type: 'integer', minimum: 1, maximum: 12, description: 'Aantal weken terug, deze week inbegrepen; standaard 4.' } },
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'read_finance',
+    description: 'Leest de totalen van een maand uit Financiën: inkomen, uitgaven per categorie, budgetten, de drie maanden ervoor, abonnementen en spaardoelen. Geen omschrijvingen van losse uitgaven.',
+    input_schema: {
+      type: 'object',
+      properties: { month: { type: 'string', description: 'Maand als YYYY-MM; standaard deze maand.' } },
       additionalProperties: false,
     },
   },

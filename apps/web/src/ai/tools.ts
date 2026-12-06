@@ -1,4 +1,5 @@
-import type { AiPersonality } from '@nexus/core'
+import type { AiPersonality, FinanceState, GradesState, HabitsState } from '@nexus/core'
+import { financeFacts, monthLabel, focusData, gradesData, habitsData, weeksProblem } from '@nexus/core'
 import { appointmentsOf, AGENDA_RANGE_MAX_DAYS, factProblem, lessonsInRange, type AgendaInput, matchApps, nextOccurrence, openProblem, parseVolume, PC_FOLDERS, PC_WINDOW_ACTIONS, pickApp, pickWindow, type PcFolder, type PcWindowAction, openDeadlines, parseAppointment, repeatLabel, parseDeadline, parseReminder, REPEAT_LABELS, TARGET_LABELS, PLAN_TASK_MAX_MINUTES, type Note, type TaskToPlan, type ThemeId } from '@nexus/core'
 import { phonesOf, type ConnectEngine } from '../connect/engine'
 import type { LifeStore } from '../life/store'
@@ -25,6 +26,13 @@ export interface ToolContext {
   memory?: { all(): Array<{ id: string; text: string }>; relevant(question: string): Array<{ id: string; text: string }>; remember(text: string): { id: string; known: boolean }; forget(id: string): { text: string } | null }
   /** NEXUS's own apps: which may be opened, and opening one in the shell. */
   nexusApps?: { list(): Array<{ id: string; title: string }>; open(id: string): boolean }
+  /** The person's own data, read-only (Vraag het aan je data). */
+  data?: {
+    grades(): Promise<GradesState>
+    habits(): Promise<HabitsState>
+    focus(): Promise<Array<{ at: number; minutes: number; task?: string }>>
+    finance(): Promise<FinanceState>
+  }
   /** JARVIS next to NEXUS: the folder chosen in the JARVIS app, and starting it. */
   jarvis?: { folder(): string | null; start(folder: string): Promise<void> }
 }
@@ -60,6 +68,8 @@ function fileName(path: string): string {
 
 const onPc = (ctx: ToolContext) => Boolean(ctx.pc)
 const withWindows = (ctx: ToolContext) => Boolean(ctx.pc?.windows)
+const hasData = (ctx: ToolContext) => Boolean(ctx.data)
+const weeksOf = (input: Record<string, unknown>) => (typeof input.weeks === 'number' ? input.weeks : 4)
 const NO_PC = 'Dit kan alleen in de Windows- of Linux-app van NEXUS.'
 
 function phones(ctx: ToolContext) {
@@ -270,6 +280,45 @@ export const TOOL_SPECS: Record<string, ToolSpec> = {
       if (blocks.length === 0) return 'Er is geen vrij moment gevonden in de studietijden (Studie > Planning). Er is niets ingepland.'
       const left = short[0] ? ` Nog ${short[0].minutes} min vond geen plek${dueAt ? ' voor de deadline' : ''}.` : ''
       return `In de Agenda gezet als "Werken aan: ${title}": ${blocks.map((b) => `${new Date(b.start).toISOString()} tot ${new Date(b.end).toISOString()}`).join('; ')}.${left}`
+    },
+  },
+
+  read_grades: {
+    label: 'Cijfers lezen',
+    readOnly: true,
+    describe: () => 'Je vakken en cijfers uit Cijfers lezen.',
+    validate: () => null,
+    available: hasData,
+    run: async (_input, ctx) => gradesData(await ctx.data!.grades()),
+  },
+
+  read_habits: {
+    label: 'Gewoontes lezen',
+    readOnly: true,
+    describe: (input) => `Je gewoontes en reeksen van de laatste ${weeksOf(input)} weken lezen.`,
+    validate: (input) => weeksProblem(input.weeks),
+    available: hasData,
+    run: async (input, ctx) => habitsData(await ctx.data!.habits(), ctx.now(), weeksOf(input)),
+  },
+
+  read_focus: {
+    label: 'Focustijd lezen',
+    readOnly: true,
+    describe: (input) => `Je focustijd van de laatste ${weeksOf(input)} weken lezen.`,
+    validate: (input) => weeksProblem(input.weeks),
+    available: hasData,
+    run: async (input, ctx) => focusData(await ctx.data!.focus(), ctx.now(), weeksOf(input)),
+  },
+
+  read_finance: {
+    label: 'Financiën lezen',
+    readOnly: true,
+    describe: (input) => (typeof input.month === 'string' ? `De totalen van ${monthLabel(input.month)} uit Financiën lezen.` : 'De totalen van deze maand uit Financiën lezen.'),
+    validate: (input) => (input.month === undefined || (typeof input.month === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(input.month)) ? null : 'month moet een maand zijn als YYYY-MM.'),
+    available: hasData,
+    run: async (input, ctx) => {
+      const state = await ctx.data!.finance()
+      return state.transactions.length === 0 && state.subscriptions.length === 0 ? 'Er staat nog niets in Financiën.' : financeFacts(state, ctx.now(), str(input.month))
     },
   },
 

@@ -2,6 +2,10 @@ import type { ThemeId } from '@nexus/core'
 import { defaultEngine } from '../connect/ConnectContext'
 import { proposeTaskPlan, saveTaskPlan } from '../life/autoPlan'
 import { lifeStore } from '../life/store'
+import { financeStore } from '../finance/store'
+import { gradesStore } from '../grades/store'
+import { habitsStore } from '../habits/store'
+import { focusStore } from '../study/timer'
 import { apiBase } from '../platform/desktop'
 import { jarvis } from '../platform/jarvis'
 import { pc } from '../platform/pc'
@@ -47,6 +51,12 @@ export const assistant = new AssistantSession(
     personality: personalityStore.getSnapshot,
     memory: aiMemory,
     nexusApps: { list: openableApps, open: (id) => openApp(id as AppId) },
+    data: {
+      grades: async () => gradesStore.getSnapshot(),
+      habits: async () => habitsStore.getSnapshot(),
+      focus: async () => focusStore.getSnapshot().log,
+      finance: async () => financeStore.getSnapshot(),
+    },
     jarvis: jarvis.available ? { folder: () => readStorage('nexus.jarvis')?.trim() || null, start: jarvis.start } : undefined,
     planTask: async (task) => {
       const plan = proposeTaskPlan(task)
