@@ -29,8 +29,8 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -64,13 +64,13 @@ jobs:
         env:
           NEXUS_UPDATE_SIGNING_KEY: ${{ secrets.NEXUS_UPDATE_SIGNING_KEY }}
         run: node apps/desktop/scripts/sign-update.mjs nexus-os-setup.exe
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: nexus-os-windows
           path: nexus-os-setup.exe
       - name: Publish the installer
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: desktop-v1.0.${{ github.run_number }}
           name: NEXUS OS voor Windows 1.0.${{ github.run_number }}
@@ -93,8 +93,8 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -132,7 +132,7 @@ jobs:
         env:
           NEXUS_UPDATE_SIGNING_KEY: ${{ secrets.NEXUS_UPDATE_SIGNING_KEY }}
         run: node apps/desktop/scripts/sign-update.mjs nexus-os.deb nexus-os.AppImage
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: nexus-os-linux
           path: |
@@ -140,7 +140,7 @@ jobs:
             nexus-os.AppImage
       - name: Add the Linux files to the release
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: desktop-v1.0.${{ github.run_number }}
           name: NEXUS OS voor Windows en Linux 1.0.${{ github.run_number }}

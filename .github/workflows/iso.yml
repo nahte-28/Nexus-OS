@@ -25,7 +25,7 @@ jobs:
     permissions:
       contents: write # to publish the ISO as a release on main
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0 # the version of nexus-os-updates comes from the history of distro/apt
       - name: Download the newest NEXUS for Linux
@@ -97,7 +97,7 @@ jobs:
           grep -a "zonder grafische versnelling" distro/iso/out/serial.log
       - name: Check the boot menus (older and newer pc's)
         run: distro/iso/bootmenu.sh distro/iso/out
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: nexus-os-iso-test
@@ -107,7 +107,7 @@ jobs:
             distro/iso/out/serial.log
       - name: Publish the ISO
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: iso-v${{ env.ISO_VERSION }}
           name: NEXUS OS ${{ env.ISO_VERSION }} (ISO)

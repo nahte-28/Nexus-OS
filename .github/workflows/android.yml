@@ -22,18 +22,18 @@ jobs:
       run:
         working-directory: apps/android-companion
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: 17
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v6
       - name: Use the same encryption test vectors as the web app
         run: diff app/src/test/resources/connect-vectors.json ../../packages/core/src/fixtures/connect-vectors.json
       - run: ./gradlew --no-daemon testDebugUnitTest assembleDebug
       - run: cp app/build/outputs/apk/debug/app-debug.apk nexus-companion.apk
       - run: cp wear/build/outputs/apk/debug/wear-debug.apk nexus-watch.apk
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: nexus-companion
           path: |
@@ -41,7 +41,7 @@ jobs:
             apps/android-companion/nexus-watch.apk
       - name: Publish the APK
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: companion-v1.0.${{ github.run_number }}
           name: NEXUS Companion 1.0.${{ github.run_number }}
