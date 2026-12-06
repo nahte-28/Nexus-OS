@@ -67,6 +67,7 @@ import { startBridge } from './bridge/store'
 import { startIntelligence } from './intelligence/store'
 import { showSystemNotification } from './connect/engine'
 import { isFeatureOn, onFeaturesChange } from './features/store'
+import { startNotableAlerts } from './briefing/notable'
 import { startFinanceAlerts, startFinanceSync } from './finance/store'
 import { startLifeSync } from './life/sync'
 import { startCalendarSync } from './profiles/calendar'
@@ -127,6 +128,8 @@ setInboxDeviceName(() => {
 startCapturesSync(supabase, () => isFeatureOn('capture'), onFeaturesChange)
 // Dagbriefing: the history of sent Dagstarts.
 startBriefingSync(supabase, () => isFeatureOn('briefing'), onFeaturesChange)
+// Opvallend: what deviates from your own usual, notified once each when you switched that on.
+startNotableAlerts(defaultEngine)
 // Project Hub: board, milestones and activity of the Agenda projects.
 startProjectHubSync(supabase, () => isFeatureOn('projectHub'), onFeaturesChange)
 // Kennis: collections, tags and versions of Notities.

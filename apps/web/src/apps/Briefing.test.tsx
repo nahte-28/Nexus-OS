@@ -5,6 +5,7 @@ import { Briefing } from './Briefing'
 import { briefingStore } from '../briefing/store'
 import { setFeature } from '../features/store'
 import { lifeStore } from '../life/store'
+import { gradesStore } from '../grades/store'
 
 describe('Dagbriefing', () => {
   beforeEach(() => {
@@ -39,5 +40,17 @@ describe('Dagbriefing', () => {
     expect(screen.getByText(/Nog geen Dagstart verstuurd/)).toBeTruthy()
     act(() => briefingStore.update((s) => ({ ...s, log: [{ id: '2026-11-03:phone', date: '2026-11-03', channel: 'phone', at: Date.now(), title: 'Dagstart di 3 nov.: 2 lessen', test: false }] })))
     expect(within(screen.getByRole('list', { name: 'Geschiedenis' })).getByText(/Gsm en horloge/)).toBeTruthy()
+  })
+
+  it('shows what is notable against your own average', async () => {
+    const course = (id: string, score: number) => ({ id, name: id, credits: 6, target: 10, updatedAt: 1, deletedAt: null, parts: [{ id: 'a', name: 'Examen', weight: 50, score, max: 20 }, { id: 'b', name: 'Project', weight: 50, score: null, max: 20 }] })
+    render(<Briefing />)
+    fireEvent.click(screen.getByRole('tab', { name: 'Overzicht' }))
+    const region = await screen.findByRole('region', { name: 'Opvallend' })
+    expect(within(region).getByText(/Niets opvallends/)).toBeTruthy()
+    act(() => gradesStore.adopt({ revision: 1, courses: [course('Wiskunde', 8), course('Frans', 14), course('Engels', 13)] }))
+    expect(await within(region).findByText('Wiskunde staat duidelijk lager')).toBeTruthy()
+    expect(within(region).getByRole('switch', { name: /Meteen melden/ })).toBeTruthy()
+    act(() => gradesStore.adopt({ revision: 2, courses: [] }))
   })
 })
