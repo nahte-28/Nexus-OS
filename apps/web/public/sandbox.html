@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<title>Widget</title>
+</head>
+<body>
+<script>
+  // The page a Developer Hub widget runs in (devhub/SandboxFrame.tsx). NEXUS itself allows no
+  // inline scripts, and a srcdoc frame would inherit that policy, so widgets get this page with its
+  // own strict policy (vercel.json). The frame is sandboxed without same-origin. It asks its parent
+  // for the widget page once, accepts it only from NEXUS itself, and replaces itself with it.
+  (() => {
+    const home = new URL(location.href).origin
+    addEventListener('message', function load(e) {
+      if (e.source !== parent || e.origin !== home) return
+      const m = e.data
+      if (!m || m.nexus !== 'load' || typeof m.html !== 'string') return
+      removeEventListener('message', load)
+      document.open()
+      document.write(m.html)
+      document.close()
+    })
+    parent.postMessage({ nexus: 'ready' }, home)
+  })()
+</script>
+</body>
+</html>

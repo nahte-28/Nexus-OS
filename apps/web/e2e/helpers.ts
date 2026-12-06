@@ -3,6 +3,8 @@ import { expect, type Page } from '@playwright/test'
 /** Every blueprint module, Flow Studio and developer mode on; the tour already seen. */
 export async function startWithEverything(page: Page): Promise<void> {
   await page.addInitScript(() => {
+    // Not in frames: a widget's sandboxed page has no storage at all.
+    if (window !== window.top) return
     if (sessionStorage.getItem('e2e.ready')) return
     sessionStorage.setItem('e2e.ready', '1')
     localStorage.setItem('nexus.features', JSON.stringify({ spaces: true, inbox: true, timeMachine: true, bridge: true, intelligence: true, devHub: true, capture: true, briefing: true, projectHub: true, knowledge: true, studyLab: true, gaming: true, teams: true, controlCenter: true, launcher: true, sentinel: true, vault: true, offline: true, marketplace: true, integration: true, darts: true, goals: true, clock: true, calculator: true, network: true, weather: true, contacts: true, browser: true, friends: true, jarvis: true }))
@@ -39,9 +41,15 @@ export async function appTitles(page: Page): Promise<string[]> {
   return names.map((t) => t.trim()).filter(Boolean)
 }
 
-/** Collects errors that escape to the page; console noise (a missing API in preview) is not one. */
+/**
+ * Collects errors that escape to the page, and anything the content policy blocked (vite preview
+ * sends the headers from vercel.json). Other console noise (a missing API in preview) is not one.
+ */
 export function trackErrors(page: Page): string[] {
   const errors: string[] = []
   page.on('pageerror', (e) => errors.push(e.message))
+  page.on('console', (m) => {
+    if (/Content Security Policy/i.test(m.text())) errors.push(m.text())
+  })
   return errors
 }

@@ -7,8 +7,13 @@ import { makeBroker, type CallLog } from './broker'
  * The page a widget runs in. The frame is sandboxed without same-origin, so it has its own empty
  * origin: no NEXUS storage, cookies, session or DOM. Its content policy also blocks the network,
  * other scripts and frames; the only way out is nexus.call, which the broker answers.
+ * The frame loads public/sandbox.html, which has this same policy as its header (vercel.json) and
+ * asks for the page below. A srcdoc frame would inherit NEXUS's own policy, which allows no inline scripts.
  */
 export const SANDBOX_POLICY = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:"
+
+/** Served with SANDBOX_POLICY as its header policy; see vercel.json. */
+export const SANDBOX_PAGE = '/sandbox.html'
 
 const SDK_SHIM = `(() => {
   let n = 0
@@ -87,6 +92,11 @@ export function SandboxFrame({
       // Only this widget's own frame; with an opaque origin, the source is what identifies it.
       if (!win || e.source !== win) return
       const m = e.data as { nexus?: unknown; id?: unknown; method?: unknown; args?: unknown; message?: unknown }
+      if (m?.nexus === 'ready') {
+        // The opaque origin cannot be named as target; the page is the widget's own code anyway.
+        win.postMessage({ nexus: 'load', html: srcdoc }, '*')
+        return
+      }
       if (m?.nexus === 'error') {
         log.current?.({ at: Date.now(), method: 'script', outcome: 'fout', detail: String(m.message ?? '').slice(0, 300) })
         return
@@ -102,5 +112,6 @@ export function SandboxFrame({
   if (!capabilities.sandbox) {
     return <p className="text-sm text-nx-muted">Eigen widgets draaien niet in de Windows-app. Open NEXUS in de browser om ze te zien.</p>
   }
-  return <iframe ref={frame} title={title} sandbox="allow-scripts" srcDoc={srcdoc} referrerPolicy="no-referrer" className={`w-full bg-transparent ${framed ? 'rounded-lg border border-nx-border' : ''}`} style={{ height }} />
+  // A new page for every change, so the frame asks again.
+  return <iframe key={srcdoc} ref={frame} title={title} sandbox="allow-scripts" src={SANDBOX_PAGE} referrerPolicy="no-referrer" className={`w-full bg-transparent ${framed ? 'rounded-lg border border-nx-border' : ''}`} style={{ height }} />
 }
