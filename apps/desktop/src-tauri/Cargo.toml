@@ -27,7 +27,7 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 semver = "1"
 # Checks that a downloaded update was signed by the release pipeline (signature.rs).
-ed25519-dalek = "2"
+ed25519-dalek = "3"
 # Spraak in NEXUS AI: Whisper (whisper.cpp) on this computer, and the model's checksum (speech.rs).
 whisper-rs = "0.16"
 sha1 = "0.10"
