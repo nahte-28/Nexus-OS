@@ -69,6 +69,7 @@ function fileName(path: string): string {
 const onPc = (ctx: ToolContext) => Boolean(ctx.pc)
 const withWindows = (ctx: ToolContext) => Boolean(ctx.pc?.windows)
 const hasData = (ctx: ToolContext) => Boolean(ctx.data)
+const isMonth = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(v)
 const weeksOf = (input: Record<string, unknown>) => (typeof input.weeks === 'number' ? input.weeks : 4)
 const NO_PC = 'Dit kan alleen in de Windows- of Linux-app van NEXUS.'
 
@@ -313,12 +314,13 @@ export const TOOL_SPECS: Record<string, ToolSpec> = {
   read_finance: {
     label: 'Financiën lezen',
     readOnly: true,
-    describe: (input) => (typeof input.month === 'string' ? `De totalen van ${monthLabel(input.month)} uit Financiën lezen.` : 'De totalen van deze maand uit Financiën lezen.'),
-    validate: (input) => (input.month === undefined || (typeof input.month === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(input.month)) ? null : 'month moet een maand zijn als YYYY-MM.'),
+    describe: (input) => (isMonth(input.month) ? `De totalen van ${monthLabel(input.month)} uit Financiën lezen.` : 'De totalen van deze maand uit Financiën lezen.'),
+    validate: (input) => (input.month === undefined || isMonth(input.month) ? null : 'month moet een maand zijn als YYYY-MM.'),
     available: hasData,
     run: async (input, ctx) => {
       const state = await ctx.data!.finance()
-      return state.transactions.length === 0 && state.subscriptions.length === 0 ? 'Er staat nog niets in Financiën.' : financeFacts(state, ctx.now(), str(input.month))
+      const empty = [state.transactions, state.subscriptions, state.budgets, state.goals, state.recurring].every((list: Array<{ deletedAt: number | null }>) => !list.some((x) => x.deletedAt === null))
+      return empty ? 'Er staat nog niets in Financiën.' : financeFacts(state, ctx.now(), str(input.month))
     },
   },
 

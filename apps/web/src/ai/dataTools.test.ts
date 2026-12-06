@@ -44,5 +44,8 @@ describe('Vraag het aan je data (tools)', () => {
     expect(TOOL_SPECS.read_finance.validate({ month: '2026-13' }, ctx)).toMatch(/YYYY-MM/)
     expect(TOOL_SPECS.read_finance.validate({ month: '2026-10' }, ctx)).toBeNull()
     expect(TOOL_SPECS.read_finance.describe({ month: '2026-10' })).toMatch(/oktober 2026/)
+    // An invalid month must not throw before validate can answer.
+    expect(TOOL_SPECS.read_finance.describe({ month: 'november 2026' })).toMatch(/deze maand/)
+    expect(TOOL_SPECS.read_finance.validate({ month: 'november 2026' }, ctx)).toMatch(/YYYY-MM/)
   })
 })
