@@ -7,6 +7,7 @@ import {
   FREE_TO,
   markDone,
   MIN_FREE_MINUTES,
+  NOTABLE_LABELS,
   overlapsOf,
   PRIORITY_LABELS,
   wallDate,
@@ -15,6 +16,7 @@ import {
   type BriefingPriority,
 } from '@nexus/core'
 import { briefingInput, briefingSyncProblem, useBriefingState } from '../briefing/store'
+import { setNotablePush, useNotablePush, useNotables } from '../briefing/notable'
 import { capturesStore } from '../capture/hub'
 import { useConnect } from '../connect/ConnectContext'
 import { habitsStore } from '../habits/store'
@@ -146,6 +148,7 @@ function Overview({ briefing, onTab }: { briefing: BriefingData; onTab: (t: Tab)
         </div>
         {top.length === 0 ? <p className="text-nx-muted">Niets dringends. Een goede dag om vooruit te werken.</p> : <PriorityList items={top} label="Eerst" />}
       </section>
+      {briefing.dayStart === startOfDay(Date.now()) && <NotableSection />}
       <section aria-label="Vrije blokken" className="space-y-2 rounded-lg border border-nx-border p-3">
         <h3 className="font-medium">Vrije blokken</h3>
         {briefing.free.length === 0 ? (
@@ -172,6 +175,44 @@ function Overview({ briefing, onTab }: { briefing: BriefingData; onTab: (t: Tab)
         {status && <span className="text-nx-muted">{status}</span>}
       </div>
     </div>
+  )
+}
+
+const APP_TITLES = { grades: 'Cijfers', habits: 'Gewoontes', study: 'Studie', finance: 'Financiën' } as const
+
+/** Opvallend: what deviates from your own usual, worked out on this device. */
+function NotableSection() {
+  const list = useNotables(Date.now())
+  const push = useNotablePush()
+  return (
+    <section aria-label="Opvallend" className="space-y-2 rounded-lg border border-nx-border p-3">
+      <h3 className="font-medium">Opvallend</h3>
+      {list.length === 0 ? (
+        <p className="text-nx-muted">Niets opvallends: je cijfers, gewoontes, focustijd en uitgaven lopen zoals gewoonlijk.</p>
+      ) : (
+        <ul aria-label="Opvallend" className="space-y-2">
+          {list.map((n) => (
+            <li key={n.id} className="flex items-start justify-between gap-2">
+              <span className="min-w-0">
+                <span className="mr-2 rounded bg-nx-surface-2 px-1.5 py-0.5 text-xs text-nx-muted">{NOTABLE_LABELS[n.kind]}</span>
+                {n.title}
+                <span className="block text-xs text-nx-muted">{n.detail}</span>
+              </span>
+              <button type="button" className={small} onClick={() => openApp(n.app)}>
+                {APP_TITLES[n.app]}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <label className="flex items-center justify-between gap-3 text-xs">
+        <span>
+          Meteen melden op dit toestel en je gsm
+          <span className="block text-nx-muted">Elke afwijking één keer, tussen 7 en 22 uur. Vergeleken met je eigen gemiddelde, zonder AI.</span>
+        </span>
+        <input type="checkbox" role="switch" className="nx-switch" checked={push} onChange={(e) => setNotablePush(e.target.checked)} />
+      </label>
+    </section>
   )
 }
 

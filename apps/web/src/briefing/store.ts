@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { briefingLines, dagstartBirthdayLine, linkedEvents, buildBriefing, logBriefing, mergeBriefing, parseBriefing, unsorted, type BriefingChannel, type BriefingInput, type BriefingState, type DagstartExtra } from '@nexus/core'
+import { briefingLines, dagstartBirthdayLine, notableLine, linkedEvents, buildBriefing, logBriefing, mergeBriefing, parseBriefing, unsorted, type BriefingChannel, type BriefingInput, type BriefingState, type DagstartExtra } from '@nexus/core'
 import { capturesStore } from '../capture/hub'
 import { isFeatureOn } from '../features/store'
 import { habitsStore } from '../habits/store'
@@ -11,6 +11,7 @@ import { weatherForDagstart } from '../weather/store'
 import { contactsStore } from '../contacts/store'
 import { createProblem, DocStore, startDocSync } from '../state/docStore'
 import { examsStore } from '../study/exams'
+import { currentNotables } from './notable'
 
 export const BRIEFING_MIGRATION = 'supabase/migrations/20261030120000_modules.sql'
 
@@ -46,7 +47,11 @@ export function dagstartExtra(): DagstartExtra | undefined {
   if (!briefing && !weather && !contacts) return undefined
   return (dayStart, at) => {
     const lines = [weather ? weatherForDagstart(dayStart) : null, contacts ? dagstartBirthdayLine(contacts, dayStart) : null].filter((l): l is string => l !== null)
-    return [...lines, ...(briefing ? briefingLines(buildBriefing(briefing, dayStart, at)) : [])]
+    // Opvallend only in today's Dagstart, worked out from the data as it is now: a Dagstart planned
+    // ahead for the phone would otherwise count the days still to come as days without habits or focus.
+    const now = Date.now()
+    const notable = briefing && dayStart === new Date(now).setHours(0, 0, 0, 0) ? notableLine(currentNotables(now)) : null
+    return [...lines, ...(briefing ? briefingLines(buildBriefing(briefing, dayStart, at)) : []), ...(notable ? [notable] : [])]
   }
 }
 
