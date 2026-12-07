@@ -16,6 +16,7 @@ import { useVoiceShortcut } from '../ai/voiceShortcut'
 import { useDictation } from '../ai/dictation'
 import { useWakeWord } from '../ai/wake'
 import { useSearchShortcut } from '../search/SearchButton'
+import { Notch } from './Notch'
 import { Taskbar, TASKBAR_HEIGHT } from './Taskbar'
 import { Window } from './Window'
 import { placeOf } from './windowPlaces'
@@ -81,6 +82,7 @@ export function Desktop() {
           <SpaceSuggestion />
         </main>
       </div>
+      <Notch />
       <Taskbar onOpenApp={openApp} onSearch={openSearch} />
       {searching !== null && (
         <Suspense fallback={null}>

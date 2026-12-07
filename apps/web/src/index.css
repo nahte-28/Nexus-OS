@@ -240,6 +240,42 @@ h3 {
   }
 }
 
+/*
+ * NEXUS-notch: the pill at the top of the desktop. Like the island it only moves with opacity and
+ * transform, but it grows from the top edge. The panel has a fixed width, so tabs never resize it.
+ */
+.nx-notch {
+  border-color: color-mix(in srgb, var(--nx-accent) 35%, var(--nx-border));
+  transform-origin: 50% 0;
+  transition:
+    opacity 220ms var(--ease-out),
+    transform 260ms var(--ease-out);
+  @starting-style {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.8, 0.7);
+  }
+}
+.nx-notch[data-mode='notice'],
+.nx-notch[data-mode='focus'] {
+  box-shadow: var(--nx-trace-glow);
+}
+.nx-notch-panel {
+  transform-origin: 50% 0;
+  transition:
+    opacity 180ms var(--ease-out),
+    transform 220ms var(--ease-out);
+  @starting-style {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.96);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nx-notch,
+  .nx-notch-panel {
+    transition: none;
+  }
+}
+
 /* A strip of the same board inside a panel (the head of Start): only the holes, fainter, no rail. */
 .nx-board {
   background-color: var(--nx-surface-2);
