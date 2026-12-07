@@ -50,6 +50,7 @@ export const WIDGET_APP: Partial<Record<WidgetId, AppId>> = {
   weather: 'weather',
   goals: 'goals',
   grades: 'grades',
+  focus_meter: 'study',
 }
 
 /** The widgets whose app is on. */

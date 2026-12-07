@@ -16,7 +16,7 @@ export type ProfileId = 'school' | 'personal' | 'gaming' | 'developer'
 export type AccentId = 'blue' | 'cyan' | 'violet' | 'green' | 'orange' | 'pink'
 export const ACCENT_IDS: AccentId[] = ['blue', 'cyan', 'violet', 'green', 'orange', 'pink']
 
-export type WidgetId = 'next_class' | 'deadlines' | 'notes' | 'ai_study' | 'klashub' | 'devices' | 'notifications' | 'finance' | 'gaming' | 'profile' | 'habits' | 'quick_note' | 'clock' | 'shortcuts' | 'agenda_week' | 'today' | 'weather' | 'goals' | 'grades'
+export type WidgetId = 'next_class' | 'deadlines' | 'notes' | 'ai_study' | 'klashub' | 'devices' | 'notifications' | 'finance' | 'gaming' | 'profile' | 'habits' | 'quick_note' | 'clock' | 'shortcuts' | 'agenda_week' | 'today' | 'weather' | 'goals' | 'grades' | 'focus_meter'
 
 export interface Profile {
   id: ProfileId
@@ -209,7 +209,7 @@ export function klashubLink(text: string): string | null {
   if (CALENDAR_HOSTS.includes(url.hostname.toLowerCase()) || /\.ics$/i.test(url.pathname)) return null
   return url.href
 }
-export const PROFILES_SCHEMA = 19
+export const PROFILES_SCHEMA = 20
 
 export const PROFILE_IDS: ProfileId[] = ['school', 'personal', 'gaming', 'developer']
 
@@ -223,7 +223,7 @@ export const DEFAULT_PROFILES: Record<ProfileId, Profile> = {
     description: 'Lessen, deadlines en studeren, met minder afleiding.',
     theme: 'focus',
     apps: ['klashub', 'agenda', 'study', 'grades', 'habits', 'flashcards', 'insights', 'files', 'notes', 'reminders', 'assistant', 'notifications', 'devices', 'account', 'about'],
-    widgets: ['today', 'agenda_week', 'deadlines', 'next_class', 'notes', 'ai_study', 'klashub', 'quick_note', 'profile', 'goals', 'grades', 'weather', 'clock', 'shortcuts'],
+    widgets: ['today', 'agenda_week', 'deadlines', 'next_class', 'notes', 'ai_study', 'klashub', 'quick_note', 'profile', 'focus_meter', 'goals', 'grades', 'weather', 'clock', 'shortcuts'],
     quietNonEssential: true,
     allowApps: [],
     accent: null,
@@ -234,7 +234,7 @@ export const DEFAULT_PROFILES: Record<ProfileId, Profile> = {
     description: 'Alles van NEXUS, zoals je het gewend bent.',
     theme: 'focus',
     apps: ['agenda', 'notes', 'files', 'study', 'grades', 'habits', 'journal', 'flashcards', 'insights', 'finance', 'notifications', 'assistant', 'reminders', 'klashub', 'devices', 'account', 'about'],
-    widgets: ['today', 'agenda_week', 'deadlines', 'notes', 'habits', 'finance', 'notifications', 'quick_note', 'profile', 'devices', 'goals', 'grades', 'weather', 'clock', 'shortcuts'],
+    widgets: ['today', 'agenda_week', 'deadlines', 'notes', 'habits', 'finance', 'notifications', 'quick_note', 'profile', 'devices', 'focus_meter', 'goals', 'grades', 'weather', 'clock', 'shortcuts'],
     quietNonEssential: false,
     allowApps: [],
     accent: null,
@@ -856,12 +856,12 @@ export function parseProfilesState(raw: unknown): ProfilesState {
       profiles[id] = { ...profiles[id], widgets: [...widgets.slice(0, at), 'weather', ...widgets.slice(at)] }
     }
   }
-  // Copies from before the Doelen and Cijfers widgets get them right before the weather (or the clock), where they are a default.
-  if (typeof r.schema !== 'number' || r.schema < 19) {
+  // Copies from before the Doelen, Cijfers and Focus widgets get them right before the weather (or the clock), where they are a default.
+  if (typeof r.schema !== 'number' || r.schema < 20) {
     for (const id of PROFILE_IDS) {
       let widgets = profiles[id].widgets
       if (!Array.isArray(widgets)) continue
-      for (const w of ['goals', 'grades'] as const) {
+      for (const w of ['focus_meter', 'goals', 'grades'] as const) {
         if (widgets.includes(w) || !base.profiles[id].widgets.includes(w)) continue
         const anchor = widgets.includes('weather') ? 'weather' : 'clock'
         const at = widgets.includes(anchor) ? widgets.indexOf(anchor) : widgets.length

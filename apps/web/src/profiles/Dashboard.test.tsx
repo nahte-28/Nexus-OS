@@ -5,6 +5,7 @@ import { widgetsOnDevice } from '@nexus/core'
 import { profilesStore } from './store'
 import { placeKey, weatherStore } from '../weather/store'
 import { gradesStore } from '../grades/store'
+import { focusStore } from '../study/timer'
 import { goalsStore } from '../goals/store'
 import { emptyGoals, emptyGrades, newGoal } from '@nexus/core'
 
@@ -157,6 +158,19 @@ describe('Workspace Studio 2.0 dashboard', () => {
     expect(screen.getByRole('button', { name: 'Doelen openen' })).toBeTruthy()
     gradesStore.update(() => emptyGrades())
     goalsStore.update(() => emptyGoals())
+  })
+
+  it('shows the focus minutes of today on the gauge', () => {
+    profilesStore.updateProfile(active().id, { widgets: ['focus_meter'], layout: {} })
+    localStorage.removeItem('nexus.focus.log')
+    const empty = render(<Dashboard onOpenApp={() => {}} />)
+    const had = focusStore.getSnapshot().log.reduce((n, e) => n + e.minutes, 0)
+    expect(screen.getByRole('img', { name: `${had} van 120 minuten focus vandaag` })).toBeTruthy()
+    empty.unmount()
+    focusStore.addLog({ at: Date.now() - 1000, minutes: 45, task: '' })
+    render(<Dashboard onOpenApp={() => {}} />)
+    expect(screen.getByRole('img', { name: `${had + 45} van 120 minuten focus vandaag` })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Focus starten' })).toBeTruthy()
   })
 
   it('shows the week of the Agenda, open on the dashboard', () => {

@@ -1,5 +1,5 @@
 import { useMinute } from '../state/useNow'
-import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject } from 'react'
+import { createContext, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject } from 'react'
 import {
   activeHabits,
   agendaDay,
@@ -34,7 +34,7 @@ import {
   type WidgetTier,
   type WidgetSize,
 } from '@nexus/core'
-import { WIDGET_APP, forecastDay, weatherLabel, weatherTip, WEATHER_FRESH_MS, activeGoals, activeCourses, courseResult, formatMark, goalTitle, goalsSummary, gradesOverview, semesterGoalProgress, GOAL_STATUS_LABELS, alive, appOn, budgetStatus, widgetsOn, gameTimerMinutes, gamingWeek, liveGames, goalProgress, monthOf, nextCalendarEvent, nextLesson, noteTitle, openDeadlines, appointmentsOf, nextOccurrence, upcomingPayments, needsAbout, type AppId, type WidgetId } from '@nexus/core'
+import { WIDGET_APP, forecastDay, weatherLabel, weatherTip, WEATHER_FRESH_MS, activeGoals, activeCourses, courseResult, formatMark, goalTitle, goalsSummary, gradesOverview, semesterGoalProgress, GOAL_STATUS_LABELS, FOCUS_DAILY_AIM, focusMeter, alive, appOn, budgetStatus, widgetsOn, gameTimerMinutes, gamingWeek, liveGames, goalProgress, monthOf, nextCalendarEvent, nextLesson, noteTitle, openDeadlines, appointmentsOf, nextOccurrence, upcomingPayments, needsAbout, type AppId, type WidgetId } from '@nexus/core'
 import { assistant } from '../ai/runtime'
 import { LinkIcon, SparkIcon } from '../apps/icons'
 import { useConnect } from '../connect/ConnectContext'
@@ -677,6 +677,8 @@ function Widget({ id, rows, now, onOpenApp }: { id: WidgetId; rows: number; now:
       return <MyDay now={now} onOpenApp={onOpenApp} />
     case 'goals':
       return <GoalsWidget rows={rows} now={now} onOpenApp={onOpenApp} />
+    case 'focus_meter':
+      return <FocusMeterWidget now={now} onOpenApp={onOpenApp} />
     case 'grades':
       return <GradesWidget rows={rows} onOpenApp={onOpenApp} />
     case 'weather':
@@ -979,6 +981,52 @@ function GoalsWidget({ rows, now, onOpenApp }: { rows: number; now: number; onOp
       )}
       <button type="button" className={`${linkButton} mt-2`} onClick={() => onOpenApp('goals')}>
         Doelen openen
+      </button>
+    </Card>
+  )
+}
+
+/** Focus minutes today against a daily aim, as a copper gauge, with the last seven days underneath. */
+function FocusMeterWidget({ now, onOpenApp }: { now: number; onOpenApp: OpenApp }) {
+  const focus = useSyncExternalStore(focusStore.subscribe, focusStore.getSnapshot)
+  const meter = useMemo(() => focusMeter(focus.log, now), [focus.log, now])
+  const peak = Math.max(FOCUS_DAILY_AIM, ...meter.days)
+  const label = `${meter.today} van ${FOCUS_DAILY_AIM} minuten focus vandaag`
+  return (
+    <Card title="Focus">
+      <div className="relative mx-auto w-full max-w-[9rem]" role="img" aria-label={label}>
+        <svg viewBox="0 0 120 70" className="block w-full" aria-hidden="true">
+          <path d="M10 62 A50 50 0 0 1 110 62" pathLength="100" fill="none" strokeWidth="8" strokeLinecap="round" className="stroke-nx-border" />
+          {meter.share > 0 && (
+            <path d="M10 62 A50 50 0 0 1 110 62" pathLength="100" fill="none" strokeWidth="8" strokeLinecap="round" strokeDasharray={`${meter.share * 100} 100`} className="stroke-nx-accent" />
+          )}
+          <line
+            x1="60"
+            y1="62"
+            x2="60"
+            y2="26"
+            strokeWidth="2.5"
+            strokeLinecap="round"
+            className="stroke-nx-text"
+            style={{ transformOrigin: '60px 62px', transform: `rotate(${-90 + meter.share * 180}deg)`, transition: 'transform 500ms var(--ease-out)' }}
+          />
+          <circle cx="60" cy="62" r="4" className="fill-nx-text" />
+        </svg>
+        <p className="absolute inset-x-0 bottom-0 text-center text-lg font-semibold leading-none">
+          {meter.today}
+          <span className="ml-0.5 text-xs font-normal text-nx-muted">min</span>
+        </p>
+      </div>
+      <div className="mt-2 flex h-8 items-end gap-1" aria-hidden="true">
+        {meter.days.map((m, i) => (
+          <div key={i} className="flex-1 rounded-sm bg-nx-surface" style={{ height: '100%' }}>
+            <div className={`w-full origin-bottom rounded-sm ${i === 6 ? 'bg-nx-accent' : 'bg-nx-muted'}`} style={{ height: '100%', transform: `scaleY(${m / peak})`, opacity: i === 6 ? 1 : 0.5 }} />
+          </div>
+        ))}
+      </div>
+      <p className="mt-1 text-xs text-nx-muted">{meter.week > 0 ? `${meter.week} min de afgelopen 7 dagen` : 'Start een focusronde in Studie.'}</p>
+      <button type="button" className={`${linkButton} mt-1`} onClick={() => onOpenApp('study')}>
+        Focus starten
       </button>
     </Card>
   )

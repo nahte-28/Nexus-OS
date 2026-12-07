@@ -34,6 +34,7 @@ export const WIDGET_TITLES: Record<WidgetId, string> = {
   weather: 'Weer',
   goals: 'Doelen',
   grades: 'Cijfers',
+  focus_meter: 'Focus',
 }
 
 export const WIDGET_IDS = Object.keys(WIDGET_TITLES) as WidgetId[]
