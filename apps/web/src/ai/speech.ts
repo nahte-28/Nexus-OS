@@ -46,6 +46,10 @@ type RecognitionCtor = new () => {
   onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }> }) => void) | null
   onerror: ((e: { error: string }) => void) | null
   onend: (() => void) | null
+  // Progress events, only used to say what happened when nothing was heard.
+  onaudiostart?: (() => void) | null
+  onsoundstart?: (() => void) | null
+  onspeechstart?: (() => void) | null
   start(): void
   stop(): void
 }
@@ -183,7 +187,19 @@ function listenWithBrowser(options: ListenOptions = {}): Listening {
   recognition.onerror = (e) => {
     failure = e.error === 'not-allowed' ? 'Geef NEXUS toegang tot je microfoon.' : `Luisteren mislukte (${e.error}).`
   }
-  const ended = new Promise<void>((resolve) => (recognition.onend = () => resolve()))
+  // What the browser reported, so "heard nothing" can say where it went wrong.
+  const seen = { audio: false, sound: false, speech: false }
+  recognition.onaudiostart = () => (seen.audio = true)
+  recognition.onsoundstart = () => (seen.sound = true)
+  recognition.onspeechstart = () => (seen.speech = true)
+  const startedAt = Date.now()
+  let endedAfter: number | null = null
+  const ended = new Promise<void>((resolve) => {
+    recognition.onend = () => {
+      endedAfter ??= Date.now() - startedAt
+      resolve()
+    }
+  })
   recognition.start()
   return {
     ended: options.untilSilence ? ended : undefined,
@@ -191,6 +207,12 @@ function listenWithBrowser(options: ListenOptions = {}): Listening {
       recognition.stop()
       await ended
       if (failure && parts.length === 0) throw new Error(failure)
+      if (parts.length === 0) {
+        const yn = (v: boolean) => (v ? 'ja' : 'nee')
+        throw new Error(
+          `Ik hoorde niets (microfoon open: ${yn(seen.audio)}, geluid: ${yn(seen.sound)}, spraak: ${yn(seen.speech)}, gestopt na ${((endedAfter ?? 0) / 1000).toFixed(1)} s). Probeer opnieuw.`,
+        )
+      }
       return parts.join(' ').replace(/\s+/g, ' ').trim()
     },
     cancel() {

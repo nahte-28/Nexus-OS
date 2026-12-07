@@ -187,6 +187,36 @@ describe('Assistant', () => {
     vi.unstubAllGlobals()
     speechStore.set({ engine: 'whisper' })
   })
+  it('says what the browser reported when it heard nothing', async () => {
+    const { speechStore } = await import('../ai/speech')
+    class Recognition {
+      lang = ''
+      continuous = false
+      interimResults = false
+      onresult = null
+      onerror = null
+      onaudiostart: (() => void) | null = null
+      onend: (() => void) | null = null
+      start() {
+        this.onaudiostart?.()
+      }
+      stop() {
+        this.onend?.()
+      }
+    }
+    speechStore.set({ engine: 'browser' })
+    vi.stubGlobal('webkitSpeechRecognition', Recognition)
+    render(
+      <ThemeProvider>
+        <Assistant />
+      </ThemeProvider>,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Inspreken' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Stoppen met luisteren' }))
+    expect(await screen.findByText(/microfoon open: ja, geluid: nee, spraak: nee/)).toBeTruthy()
+    vi.unstubAllGlobals()
+    speechStore.set({ engine: 'whisper' })
+  })
   it('by voice it stops by itself when you stop talking, and sends', async () => {
     class Recognition {
       lang = ''
