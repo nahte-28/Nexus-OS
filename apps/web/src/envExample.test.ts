@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
-// .env.example is where you find every setting NEXUS needs; a new env('...') in api/ must be listed there.
+// .env.example lists every setting; a new env('X') or process.env.X in api/*.ts must be listed there.
 const root = resolve(__dirname, '../../..')
 const example = readFileSync(resolve(root, '.env.example'), 'utf8')
 const api = resolve(root, 'api')
@@ -31,7 +31,8 @@ describe('.env.example', () => {
       const m = line.match(/^(#? ?)([A-Z][A-Z0-9_]+)=(.*)$/)
       if (!m) continue
       const [, comment, name, value] = m
-      if (name.startsWith('VITE_')) expect(value, name).toMatch(/your-/)
+      if (name.startsWith('VITE_') && !comment) expect(value, name).toMatch(/your-/)
+      else if (name.startsWith('VITE_')) expect(value, name).toBe('')
       else {
         expect(comment, name).not.toBe('')
         expect(value === '' || /example\.com/.test(value), name).toBe(true)
