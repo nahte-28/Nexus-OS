@@ -97,6 +97,11 @@ export function Assistant() {
     if (mic === 'listening' && listening.current) return finish.current(send)
     if (!engine || mic !== 'idle') return
     stopSpeaking()
+    // "Hey NEXUS" holds the microphone; on a phone the browser's recognition then hears nothing.
+    // Let go of it first and give the system a moment to hand it over.
+    const wasBusy = voiceBusy.getSnapshot()
+    voiceBusy.set(true)
+    if (!wasBusy) await new Promise((r) => setTimeout(r, 250))
     try {
       // By voice (shortcut or "Hey NEXUS"): stop by itself when you stop talking, then send.
       const current = await startListening(engine, { untilSilence: send })
@@ -106,6 +111,7 @@ export function Assistant() {
         if (listening.current === current) void finish.current(true)
       })
     } catch (err) {
+      voiceBusy.set(false)
       setMicError(err instanceof Error && err.name === 'NotAllowedError' ? 'Geef NEXUS toegang tot je microfoon.' : err instanceof Error ? err.message : String(err))
     }
   }

@@ -156,6 +156,37 @@ describe('Assistant', () => {
     vi.unstubAllGlobals()
     speechStore.set({ engine: 'whisper' })
   })
+  it('lets "Hey NEXUS" release the microphone before the mic button starts listening', async () => {
+    let busyAtStart: boolean | null = null
+    const { speechStore } = await import('../ai/speech')
+    const { voiceBusy } = await import('../ai/voiceShortcut')
+    class Recognition {
+      lang = ''
+      continuous = false
+      interimResults = false
+      onresult = null
+      onerror = null
+      onend: (() => void) | null = null
+      start() {
+        busyAtStart = voiceBusy.getSnapshot()
+      }
+      stop() {
+        this.onend?.()
+      }
+    }
+    speechStore.set({ engine: 'browser' })
+    vi.stubGlobal('webkitSpeechRecognition', Recognition)
+    render(
+      <ThemeProvider>
+        <Assistant />
+      </ThemeProvider>,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Inspreken' }))
+    await waitFor(() => expect(busyAtStart).not.toBeNull())
+    expect(busyAtStart).toBe(true)
+    vi.unstubAllGlobals()
+    speechStore.set({ engine: 'whisper' })
+  })
   it('by voice it stops by itself when you stop talking, and sends', async () => {
     class Recognition {
       lang = ''
