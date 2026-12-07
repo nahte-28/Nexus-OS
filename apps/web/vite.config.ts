@@ -30,6 +30,28 @@ function companionConfig(mode: string): Plugin {
   }
 }
 
+/**
+ * `vite preview` sends the same headers as Vercel (vercel.json), so the Playwright smoke test runs
+ * under the real content policy and catches anything it would block.
+ */
+function vercelHeaders(): Plugin {
+  const config = JSON.parse(readFileSync(new URL('../../vercel.json', import.meta.url), 'utf8')) as {
+    headers: { source: string; headers: { key: string; value: string }[] }[]
+  }
+  // The sources only use plain paths and regex groups, so they read as regular expressions.
+  const rules = config.headers.map((r) => ({ match: new RegExp(`^${r.source}$`), headers: r.headers }))
+  return {
+    name: 'nexus-vercel-headers',
+    configurePreviewServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const path = (req.url ?? '/').split('?')[0]
+        for (const rule of rules) if (rule.match.test(path)) for (const h of rule.headers) res.setHeader(h.key, h.value)
+        next()
+      })
+    },
+  }
+}
+
 // Read from package.json so About and Developer follow every version bump.
 const appVersion = (JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version: string }).version
 
@@ -41,6 +63,7 @@ export default defineConfig(({ mode }) => ({
   },
   plugins: [
     companionConfig(mode),
+    vercelHeaders(),
     react(),
     tailwindcss(),
     VitePWA({
