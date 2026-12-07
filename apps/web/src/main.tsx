@@ -14,6 +14,7 @@ import { isDesktopApp } from './platform/desktop'
 import { CONSENT_PATH, hasPendingConsent } from './oauth/pending'
 import { CHECK_EVERY_MS, connectServiceWorker, updateReady } from './shell/swUpdate'
 import { startProfileClock } from './profiles/store'
+import { startFx } from './ui/fx'
 import { SyncProvider } from './sync/SyncContext'
 import { ThemeProvider } from './theme/ThemeContext'
 import './index.css'
@@ -33,6 +34,7 @@ if (!isDesktopApp) {
 }
 // School Mode and the other profiles follow their schedule while NEXUS runs.
 startProfileClock()
+startFx()
 
 watchGlobalErrors()
 startEventSources()
