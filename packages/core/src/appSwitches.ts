@@ -48,6 +48,8 @@ export const WIDGET_APP: Partial<Record<WidgetId, AppId>> = {
   agenda_week: 'agenda',
   today: 'agenda',
   weather: 'weather',
+  goals: 'goals',
+  grades: 'grades',
 }
 
 /** The widgets whose app is on. */

@@ -34,7 +34,7 @@ import {
   type WidgetTier,
   type WidgetSize,
 } from '@nexus/core'
-import { WIDGET_APP, forecastDay, weatherLabel, weatherTip, WEATHER_FRESH_MS, alive, appOn, budgetStatus, widgetsOn, gameTimerMinutes, gamingWeek, liveGames, goalProgress, monthOf, nextCalendarEvent, nextLesson, noteTitle, openDeadlines, appointmentsOf, nextOccurrence, upcomingPayments, needsAbout, type AppId, type WidgetId } from '@nexus/core'
+import { WIDGET_APP, forecastDay, weatherLabel, weatherTip, WEATHER_FRESH_MS, activeGoals, activeCourses, courseResult, formatMark, goalTitle, goalsSummary, gradesOverview, semesterGoalProgress, GOAL_STATUS_LABELS, alive, appOn, budgetStatus, widgetsOn, gameTimerMinutes, gamingWeek, liveGames, goalProgress, monthOf, nextCalendarEvent, nextLesson, noteTitle, openDeadlines, appointmentsOf, nextOccurrence, upcomingPayments, needsAbout, type AppId, type WidgetId } from '@nexus/core'
 import { assistant } from '../ai/runtime'
 import { LinkIcon, SparkIcon } from '../apps/icons'
 import { useConnect } from '../connect/ConnectContext'
@@ -42,6 +42,9 @@ import { ExtensionWidgets } from '../devhub/ExtensionWidgets'
 import { setFeature, useAppSwitches, useFeature } from '../features/store'
 import { financeStore } from '../finance/store'
 import { useVisibleApps } from '../apps/registry'
+import { goalsStore } from '../goals/store'
+import { gradesStore } from '../grades/store'
+import { focusStore } from '../study/timer'
 import { habitsStore } from '../habits/store'
 import { placeKey, refreshForecast, weatherStore } from '../weather/store'
 import { useGaming } from '../gaming/store'
@@ -672,6 +675,10 @@ function Widget({ id, rows, now, onOpenApp }: { id: WidgetId; rows: number; now:
       return <AgendaWeek rows={rows} now={now} onOpenApp={onOpenApp} />
     case 'today':
       return <MyDay now={now} onOpenApp={onOpenApp} />
+    case 'goals':
+      return <GoalsWidget rows={rows} now={now} onOpenApp={onOpenApp} />
+    case 'grades':
+      return <GradesWidget rows={rows} onOpenApp={onOpenApp} />
     case 'weather':
       return <WeatherWidget now={now} onOpenApp={onOpenApp} />
     default:
@@ -929,6 +936,82 @@ function HabitsWidget({ rows, now, onOpenApp }: { rows: number; now: number; onO
       )}
       <button type="button" className={`${linkButton} mt-2`} onClick={() => onOpenApp('habits')}>
         Gewoontes openen
+      </button>
+    </Card>
+  )
+}
+
+/** Semester goals with their own progress bar, worked out from Cijfers, Studie and Gewoontes. */
+function GoalsWidget({ rows, now, onOpenApp }: { rows: number; now: number; onOpenApp: OpenApp }) {
+  const goals = useSyncExternalStore(goalsStore.subscribe, goalsStore.getSnapshot)
+  const grades = useSyncExternalStore(gradesStore.subscribe, gradesStore.getSnapshot)
+  const habits = useSyncExternalStore(habitsStore.subscribe, habitsStore.getSnapshot)
+  const focus = useSyncExternalStore(focusStore.subscribe, focusStore.getSnapshot)
+  const facts = { grades, habits, focusLog: focus.log }
+  const list = activeGoals(goals).filter((g) => now <= new Date(`${g.end}T23:59:59`).getTime())
+  const summary = goalsSummary(goals, facts, now)
+  return (
+    <Card title="Doelen">
+      {list.length === 0 ? (
+        <p className="text-sm text-nx-muted">Nog geen doelen voor dit semester.</p>
+      ) : (
+        <>
+          <p className="mb-1 text-sm text-nx-muted">
+            {summary.good} van {summary.total} op schema
+          </p>
+          <ul className="space-y-2 text-sm">
+            {list.slice(0, 3 * rows).map((g) => {
+              const p = semesterGoalProgress(g, facts, now)
+              return (
+                <li key={g.id}>
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span className="truncate">{goalTitle(g, facts)}</span>
+                    <span className="shrink-0 text-xs text-nx-muted">{GOAL_STATUS_LABELS[p.status]}</span>
+                  </div>
+                  <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-nx-surface" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(p.share * 100)} aria-label={goalTitle(g, facts)}>
+                    <div className="h-full origin-left bg-nx-accent" style={{ transform: `scaleX(${p.share})` }} />
+                  </div>
+                </li>
+              )
+            })}
+          </ul>
+        </>
+      )}
+      <button type="button" className={`${linkButton} mt-2`} onClick={() => onOpenApp('goals')}>
+        Doelen openen
+      </button>
+    </Card>
+  )
+}
+
+/** Your average and the courses that still need attention, from Cijfers. */
+function GradesWidget({ rows, onOpenApp }: { rows: number; onOpenApp: OpenApp }) {
+  const state = useSyncExternalStore(gradesStore.subscribe, gradesStore.getSnapshot)
+  const overview = gradesOverview(state)
+  const courses = activeCourses(state)
+  const marked = courses.map((c) => ({ c, r: courseResult(c) })).filter((x) => x.r.score !== null)
+  return (
+    <Card title="Cijfers">
+      {courses.length === 0 ? (
+        <p className="text-sm text-nx-muted">Voeg in Cijfers je vakken toe om je gemiddelde te zien.</p>
+      ) : (
+        <>
+          <p className="text-2xl font-semibold">{overview.average === null ? '–' : formatMark(overview.average)}</p>
+          <p className="mb-1 text-xs text-nx-muted">
+            {overview.earned} van {overview.credits} studiepunten behaald
+          </p>
+          <ul className="space-y-0.5 text-sm">
+            {marked.slice(0, 3 * rows).map(({ c, r }) => (
+              <li key={c.id} className="flex items-baseline justify-between gap-2">
+                <span className="truncate">{c.name}</span>
+                <span className="shrink-0 text-nx-muted">{formatMark(r.score as number)}</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      <button type="button" className={`${linkButton} mt-2`} onClick={() => onOpenApp('grades')}>
+        Cijfers openen
       </button>
     </Card>
   )

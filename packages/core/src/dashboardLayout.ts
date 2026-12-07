@@ -32,6 +32,8 @@ export const WIDGET_TITLES: Record<WidgetId, string> = {
   agenda_week: 'Agenda deze week',
   today: 'Mijn dag',
   weather: 'Weer',
+  goals: 'Doelen',
+  grades: 'Cijfers',
 }
 
 export const WIDGET_IDS = Object.keys(WIDGET_TITLES) as WidgetId[]

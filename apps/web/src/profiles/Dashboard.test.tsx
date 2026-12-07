@@ -4,6 +4,9 @@ import { Dashboard } from './Dashboard'
 import { widgetsOnDevice } from '@nexus/core'
 import { profilesStore } from './store'
 import { placeKey, weatherStore } from '../weather/store'
+import { gradesStore } from '../grades/store'
+import { goalsStore } from '../goals/store'
+import { emptyGoals, emptyGrades, newGoal } from '@nexus/core'
 
 const active = () => profilesStore.getSnapshot().active
 
@@ -127,6 +130,33 @@ describe('Workspace Studio 2.0 dashboard', () => {
     expect(screen.getByText('Lichte regen')).toBeTruthy()
     expect(screen.getByText(/Vandaag 8° tot 14°, 70% kans op regen/)).toBeTruthy()
     weatherStore.update((s) => ({ ...s, places: [], cache: {} }))
+  })
+
+  it('shows your average in Cijfers and your semester goals in Doelen', () => {
+    profilesStore.updateProfile(active().id, { widgets: ['grades', 'goals'], layout: {} })
+    gradesStore.update(() => emptyGrades())
+    goalsStore.update(() => emptyGoals())
+    const empty = render(<Dashboard onOpenApp={() => {}} />)
+    expect(screen.getByText(/Voeg in Cijfers je vakken toe/)).toBeTruthy()
+    expect(screen.getByText('Nog geen doelen voor dit semester.')).toBeTruthy()
+    empty.unmount()
+
+    const now = Date.now()
+    gradesStore.update(() => ({
+      revision: 1,
+      courses: [{ id: 'c1', name: 'Linux', credits: 4, target: 12, parts: [{ id: 'p1', name: 'Examen', weight: 100, score: 15, max: 20 }], updatedAt: now, deletedAt: null }],
+    }))
+    const start = new Date(now - 7 * 86_400_000)
+    const end = new Date(now + 60 * 86_400_000)
+    const key = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+    goalsStore.update(() => ({ revision: 1, goals: [newGoal('g1', 'average', now, { start: key(start), end: key(end), target: 14 })] }))
+    render(<Dashboard onOpenApp={() => {}} />)
+    expect(screen.getAllByText('Linux').length).toBeGreaterThan(0)
+    expect(screen.getAllByText(/15\/20/).length).toBeGreaterThan(0)
+    expect(screen.getByRole('progressbar')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Doelen openen' })).toBeTruthy()
+    gradesStore.update(() => emptyGrades())
+    goalsStore.update(() => emptyGoals())
   })
 
   it('shows the week of the Agenda, open on the dashboard', () => {
