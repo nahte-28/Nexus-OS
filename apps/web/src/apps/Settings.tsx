@@ -9,6 +9,7 @@ import { setDeveloperMode, useDeveloperMode } from '../devtools/log'
 import { setFlowStudioEnabled, useFlowStudioEnabled } from '../flows/store'
 import { desktopAppName, desktopOsName, isAutostartEnabled, isDesktopApp, setAutostart } from '../platform/desktop'
 import { checkForUpdate, installUpdate, useUpdate } from '../platform/update'
+import { FxSettings } from '../ui/FxSettings'
 import { useTheme } from '../theme/ThemeContext'
 import { setCircuitMotion, useCircuitMotion } from '../desktop/circuitSetting'
 
@@ -44,6 +45,7 @@ export function Settings() {
       </fieldset>
       <p className="text-sm text-nx-muted">Je keuze wordt bewaard en geldt direct, zonder dat open vensters sluiten.</p>
       <CircuitSettings />
+      <FxSettings />
       {isDesktopApp && <WindowsSettings />}
       <fieldset className="space-y-2 border-t border-nx-border pt-4 text-sm">
         <legend className="mb-2 text-sm font-semibold text-nx-muted">Rondleiding</legend>

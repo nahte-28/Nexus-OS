@@ -797,3 +797,265 @@ h3 {
     transition: none !important;
   }
 }
+
+/*
+ * Knop- en schakelaareffecten (Instellingen › Knoppen en schakelaars, core/fx.ts). Eén effect tegelijk:
+ * `data-btn-fx` op <html> geldt voor de hoofdknoppen (button.bg-nx-accent), `data-fx` op één element
+ * voor de voorbeelden. Alleen opacity en transform; het runtime-deel (cursor, rimpel) staat in ui/fx.ts.
+ */
+@keyframes nx-fx-spin { to { transform: rotate(360deg); } }
+@keyframes nx-fx-rip { from { opacity: 0.35; transform: scale(0); } to { opacity: 0; transform: scale(var(--fx-r, 24)); } }
+@keyframes nx-fx-bar { from { transform: scaleX(0.08); } to { transform: scaleX(1); } }
+@keyframes nx-fx-pop { from { opacity: 0; transform: scale(0); } to { opacity: 1; transform: scale(1); } }
+
+:is([data-fx='magnetic'], [data-btn-fx='magnetic'] button.bg-nx-accent) {
+  position: relative;
+  isolation: isolate;
+  transition: transform 180ms var(--ease-out);
+  transform: translate(var(--fx-x, 0px), var(--fx-y, 0px));
+}
+:is([data-fx='liquid'], [data-btn-fx='liquid'] button.bg-nx-accent) {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+:is([data-fx='liquid'], [data-btn-fx='liquid'] button.bg-nx-accent)::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: color-mix(in srgb, var(--nx-accent) 65%, var(--nx-text));
+  transform: scaleY(0);
+  transform-origin: bottom;
+  transition: transform 260ms var(--ease-out);
+}
+:is([data-fx='liquid'], [data-btn-fx='liquid'] button.bg-nx-accent):hover::before {
+  transform: scaleY(1);
+}
+:is([data-fx='press'], [data-btn-fx='press'] button.bg-nx-accent) {
+  position: relative;
+  isolation: isolate;
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--nx-accent) 55%, black);
+  transition: transform 120ms var(--ease-out);
+}
+:is([data-fx='press'], [data-btn-fx='press'] button.bg-nx-accent):hover {
+  transform: translateY(-1px);
+}
+:is([data-fx='press'], [data-btn-fx='press'] button.bg-nx-accent):active {
+  transform: translateY(2px) scale(0.99);
+  box-shadow: 0 0 0 color-mix(in srgb, var(--nx-accent) 55%, black);
+}
+:is([data-fx='morph'], [data-btn-fx='morph'] button.bg-nx-accent) {
+  transition: transform 200ms var(--ease-out);
+}
+:is([data-fx='morph'], [data-btn-fx='morph'] button.bg-nx-accent):hover {
+  transform: scale(1.05, 0.95);
+}
+:is([data-fx='morph'], [data-btn-fx='morph'] button.bg-nx-accent):active {
+  transform: scale(0.94, 1.04);
+}
+:is([data-fx='elastic'], [data-btn-fx='elastic'] button.bg-nx-accent) {
+  transition: transform 380ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+:is([data-fx='elastic'], [data-btn-fx='elastic'] button.bg-nx-accent):active {
+  transform: scale(0.92);
+}
+:is([data-fx='chase'], [data-btn-fx='chase'] button.bg-nx-accent) {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+:is([data-fx='chase'], [data-btn-fx='chase'] button.bg-nx-accent)::before {
+  content: '';
+  position: absolute;
+  inset: -60%;
+  z-index: -2;
+  background: conic-gradient(from 0deg, transparent 0 55%, var(--nx-accent-text) 100%);
+  opacity: 0;
+  transition: opacity 160ms var(--ease-out);
+  animation: nx-fx-spin 1.6s linear infinite paused;
+}
+:is([data-fx='chase'], [data-btn-fx='chase'] button.bg-nx-accent)::after {
+  content: '';
+  position: absolute;
+  inset: 2px;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--nx-accent);
+}
+:is([data-fx='chase'], [data-btn-fx='chase'] button.bg-nx-accent):hover::before {
+  opacity: 0.9;
+  animation-play-state: running;
+}
+:is([data-fx='roll'], [data-btn-fx='roll'] button.bg-nx-accent) {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+:is([data-fx='roll'], [data-btn-fx='roll'] button.bg-nx-accent)::after {
+  content: attr(data-label);
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--nx-accent) 65%, var(--nx-text));
+  transform: translateY(100%);
+  transition: transform 220ms var(--ease-out);
+}
+:is([data-fx='roll'], [data-btn-fx='roll'] button.bg-nx-accent):hover::after {
+  transform: translateY(0);
+}
+:is([data-fx='ripple'], [data-btn-fx='ripple'] button.bg-nx-accent) {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+:is([data-fx='ripple'], [data-btn-fx='ripple'] button.bg-nx-accent)::after {
+  content: '';
+  position: absolute;
+  left: var(--fx-px, 50%);
+  top: var(--fx-py, 50%);
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  border-radius: 50%;
+  background: var(--nx-accent-text);
+  opacity: 0;
+  pointer-events: none;
+}
+:is([data-fx='ripple'], [data-btn-fx='ripple'] button.bg-nx-accent)[data-rip]::after {
+  animation: nx-fx-rip 520ms var(--ease-out);
+}
+:is([data-fx='split'], [data-btn-fx='split'] button.bg-nx-accent) {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+:is([data-fx='split'], [data-btn-fx='split'] button.bg-nx-accent)::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 50%;
+  z-index: -1;
+  background: color-mix(in srgb, var(--nx-accent) 65%, var(--nx-text));
+  transform: scaleX(0);
+  transform-origin: right;
+  transition: transform 240ms var(--ease-out);
+}
+:is([data-fx='split'], [data-btn-fx='split'] button.bg-nx-accent):hover::before {
+  transform: scaleX(1);
+}
+:is([data-fx='split'], [data-btn-fx='split'] button.bg-nx-accent)::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  width: 50%;
+  z-index: -1;
+  background: color-mix(in srgb, var(--nx-accent) 65%, var(--nx-text));
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 240ms var(--ease-out);
+}
+:is([data-fx='split'], [data-btn-fx='split'] button.bg-nx-accent):hover::after {
+  transform: scaleX(1);
+}
+:is([data-fx='spotlight'], [data-btn-fx='spotlight'] button.bg-nx-accent) {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+:is([data-fx='spotlight'], [data-btn-fx='spotlight'] button.bg-nx-accent)::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(90px circle at var(--fx-px, 50%) var(--fx-py, 50%), color-mix(in srgb, var(--nx-accent-text) 35%, transparent), transparent);
+  opacity: 0;
+  transition: opacity 160ms var(--ease-out);
+}
+:is([data-fx='spotlight'], [data-btn-fx='spotlight'] button.bg-nx-accent):hover::before {
+  opacity: 1;
+}
+:is([data-fx='progress'], [data-btn-fx='progress'] button.bg-nx-accent) {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+:is([data-fx='progress'], [data-btn-fx='progress'] button.bg-nx-accent)[aria-busy='true'] {
+  pointer-events: none;
+}
+:is([data-fx='progress'], [data-btn-fx='progress'] button.bg-nx-accent)[aria-busy='true']::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: color-mix(in srgb, var(--nx-accent) 65%, var(--nx-text));
+  transform-origin: left;
+  animation: nx-fx-bar 1.4s var(--ease-in-out) infinite;
+}
+:is([data-fx='success'], [data-btn-fx='success'] button.bg-nx-accent) {
+  position: relative;
+  isolation: isolate;
+
+}
+:is([data-fx='success'], [data-btn-fx='success'] button.bg-nx-accent)[data-done='true'] {
+  color: transparent;
+}
+:is([data-fx='success'], [data-btn-fx='success'] button.bg-nx-accent)[data-done='true']::after {
+  content: '\2713';
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--nx-accent-text);
+  animation: nx-fx-pop 320ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+:is(.nx-switch[data-sw='elastic'], [data-sw-fx='elastic'] .nx-switch) {
+  transition:
+    background-position 320ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-size 180ms var(--ease-out),
+    background-color 180ms var(--ease-out),
+    border-color 180ms var(--ease-out),
+    box-shadow 180ms var(--ease-out),
+    transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+:is(.nx-switch[data-sw='elastic'], [data-sw-fx='elastic'] .nx-switch):active {
+  transform: scaleX(1.12);
+}
+:is(.nx-switch[data-sw='liquid'], [data-sw-fx='liquid'] .nx-switch) {
+  transition:
+    background-position 420ms var(--ease-in-out),
+    background-size 420ms var(--ease-in-out),
+    background-color 220ms var(--ease-out),
+    border-color 220ms var(--ease-out),
+    box-shadow 220ms var(--ease-out),
+    transform 220ms var(--ease-out);
+}
+:is(.nx-switch[data-sw='liquid'], [data-sw-fx='liquid'] .nx-switch):active {
+  transform: scale(1.14, 0.88);
+}
+:is(.nx-switch[data-sw='rocker'], [data-sw-fx='rocker'] .nx-switch) {
+  transform: perspective(90px) rotateX(0deg);
+  transition:
+    background-position 180ms var(--ease-out),
+    background-size 180ms var(--ease-out),
+    background-color 180ms var(--ease-out),
+    border-color 180ms var(--ease-out),
+    box-shadow 180ms var(--ease-out),
+    transform 140ms var(--ease-out);
+}
+:is(.nx-switch[data-sw='rocker'], [data-sw-fx='rocker'] .nx-switch):active {
+  transform: perspective(90px) rotateX(24deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-fx], [data-btn-fx] button.bg-nx-accent, .nx-switch[data-sw], [data-sw-fx] .nx-switch {
+    transform: none !important;
+  }
+  [data-fx]::before, [data-fx]::after, [data-btn-fx] button.bg-nx-accent::before, [data-btn-fx] button.bg-nx-accent::after {
+    animation: none !important;
+  }
+}
