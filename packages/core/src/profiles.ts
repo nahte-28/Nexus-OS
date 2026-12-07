@@ -16,7 +16,7 @@ export type ProfileId = 'school' | 'personal' | 'gaming' | 'developer'
 export type AccentId = 'blue' | 'cyan' | 'violet' | 'green' | 'orange' | 'pink'
 export const ACCENT_IDS: AccentId[] = ['blue', 'cyan', 'violet', 'green', 'orange', 'pink']
 
-export type WidgetId = 'next_class' | 'deadlines' | 'notes' | 'ai_study' | 'klashub' | 'devices' | 'notifications' | 'finance' | 'gaming' | 'profile' | 'habits' | 'quick_note' | 'clock' | 'shortcuts' | 'agenda_week' | 'today'
+export type WidgetId = 'next_class' | 'deadlines' | 'notes' | 'ai_study' | 'klashub' | 'devices' | 'notifications' | 'finance' | 'gaming' | 'profile' | 'habits' | 'quick_note' | 'clock' | 'shortcuts' | 'agenda_week' | 'today' | 'weather'
 
 export interface Profile {
   id: ProfileId
@@ -209,7 +209,7 @@ export function klashubLink(text: string): string | null {
   if (CALENDAR_HOSTS.includes(url.hostname.toLowerCase()) || /\.ics$/i.test(url.pathname)) return null
   return url.href
 }
-export const PROFILES_SCHEMA = 17
+export const PROFILES_SCHEMA = 18
 
 export const PROFILE_IDS: ProfileId[] = ['school', 'personal', 'gaming', 'developer']
 
@@ -223,7 +223,7 @@ export const DEFAULT_PROFILES: Record<ProfileId, Profile> = {
     description: 'Lessen, deadlines en studeren, met minder afleiding.',
     theme: 'focus',
     apps: ['klashub', 'agenda', 'study', 'grades', 'habits', 'flashcards', 'insights', 'files', 'notes', 'reminders', 'assistant', 'notifications', 'devices', 'account', 'about'],
-    widgets: ['today', 'agenda_week', 'deadlines', 'next_class', 'notes', 'ai_study', 'klashub', 'quick_note', 'profile', 'clock', 'shortcuts'],
+    widgets: ['today', 'agenda_week', 'deadlines', 'next_class', 'notes', 'ai_study', 'klashub', 'quick_note', 'profile', 'weather', 'clock', 'shortcuts'],
     quietNonEssential: true,
     allowApps: [],
     accent: null,
@@ -234,7 +234,7 @@ export const DEFAULT_PROFILES: Record<ProfileId, Profile> = {
     description: 'Alles van NEXUS, zoals je het gewend bent.',
     theme: 'focus',
     apps: ['agenda', 'notes', 'files', 'study', 'grades', 'habits', 'journal', 'flashcards', 'insights', 'finance', 'notifications', 'assistant', 'reminders', 'klashub', 'devices', 'account', 'about'],
-    widgets: ['today', 'agenda_week', 'deadlines', 'notes', 'habits', 'finance', 'notifications', 'quick_note', 'profile', 'devices', 'clock', 'shortcuts'],
+    widgets: ['today', 'agenda_week', 'deadlines', 'notes', 'habits', 'finance', 'notifications', 'quick_note', 'profile', 'devices', 'weather', 'clock', 'shortcuts'],
     quietNonEssential: false,
     allowApps: [],
     accent: null,
@@ -256,7 +256,7 @@ export const DEFAULT_PROFILES: Record<ProfileId, Profile> = {
     description: 'Met de ontwikkelaarstools en het logboek erbij.',
     theme: 'pulse',
     apps: ['developer', 'assistant', 'agenda', 'files', 'notes', 'notifications', 'reminders', 'devices', 'account', 'about'],
-    widgets: ['today', 'agenda_week', 'deadlines', 'notes', 'quick_note', 'devices', 'profile', 'clock', 'shortcuts'],
+    widgets: ['today', 'agenda_week', 'deadlines', 'notes', 'quick_note', 'devices', 'profile', 'weather', 'clock', 'shortcuts'],
     quietNonEssential: false,
     allowApps: [],
     accent: null,
@@ -845,6 +845,15 @@ export function parseProfilesState(raw: unknown): ProfilesState {
       const widgets = profiles[id].widgets
       if (!Array.isArray(widgets) || widgets.includes('today') || !base.profiles[id].widgets.includes('today')) continue
       profiles[id] = { ...profiles[id], widgets: ['today', ...widgets] }
+    }
+  }
+  // Copies from before the Weer widget get it right before the clock, where it is a default.
+  if (typeof r.schema !== 'number' || r.schema < 18) {
+    for (const id of PROFILE_IDS) {
+      const widgets = profiles[id].widgets
+      if (!Array.isArray(widgets) || widgets.includes('weather') || !base.profiles[id].widgets.includes('weather')) continue
+      const at = widgets.includes('clock') ? widgets.indexOf('clock') : widgets.length
+      profiles[id] = { ...profiles[id], widgets: [...widgets.slice(0, at), 'weather', ...widgets.slice(at)] }
     }
   }
   const merged = { ...base.schedule, ...(typeof r.schedule === 'object' ? r.schedule : {}) }

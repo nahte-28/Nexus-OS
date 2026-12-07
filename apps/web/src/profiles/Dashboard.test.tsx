@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { Dashboard } from './Dashboard'
 import { widgetsOnDevice } from '@nexus/core'
 import { profilesStore } from './store'
+import { placeKey, weatherStore } from '../weather/store'
 
 const active = () => profilesStore.getSnapshot().active
 
@@ -101,6 +102,31 @@ describe('Workspace Studio 2.0 dashboard', () => {
     expect(deadlines().style.gridRow).toBe('1 / span 1')
     fireEvent.click(screen.getByRole('button', { name: 'Indeling aanpassen' }))
     expect(deadlines().style.gridRow).toBe('1 / span 2')
+  })
+
+  it('shows the weather of your first place, and asks for a place when there is none', () => {
+    profilesStore.updateProfile(active().id, { widgets: ['weather'], layout: {} })
+    weatherStore.update((s) => ({ ...s, places: [], cache: {} }))
+    const { unmount } = render(<Dashboard onOpenApp={() => {}} />)
+    expect(screen.getByText(/Kies in Weer je plaats/)).toBeTruthy()
+    unmount()
+
+    const place = { name: 'Antwerpen', region: 'België', lat: 51.22, lon: 4.4 }
+    const start = new Date()
+    start.setHours(0, 0, 0, 0)
+    const forecast = {
+      timezone: 'Europe/Brussels',
+      now: { at: Date.now(), temp: 11.6, feels: 9, code: 61, wind: 12, rain: 0.4, day: true },
+      hours: [],
+      days: [{ at: start.getTime(), code: 61, max: 14.2, min: 7.8, rainChance: 70, sunrise: start.getTime() + 8 * 3_600_000, sunset: start.getTime() + 17 * 3_600_000 }],
+    }
+    weatherStore.update((s) => ({ ...s, places: [place], selected: 0, cache: { [placeKey(place)]: { at: Date.now(), forecast } } }))
+    render(<Dashboard onOpenApp={() => {}} />)
+    expect(screen.getByText('Weer in Antwerpen')).toBeTruthy()
+    expect(screen.getByText('12°')).toBeTruthy()
+    expect(screen.getByText('Lichte regen')).toBeTruthy()
+    expect(screen.getByText(/Vandaag 8° tot 14°, 70% kans op regen/)).toBeTruthy()
+    weatherStore.update((s) => ({ ...s, places: [], cache: {} }))
   })
 
   it('shows the week of the Agenda, open on the dashboard', () => {

@@ -34,7 +34,7 @@ import {
   type WidgetTier,
   type WidgetSize,
 } from '@nexus/core'
-import { WIDGET_APP, alive, appOn, budgetStatus, widgetsOn, gameTimerMinutes, gamingWeek, liveGames, goalProgress, monthOf, nextCalendarEvent, nextLesson, noteTitle, openDeadlines, appointmentsOf, nextOccurrence, upcomingPayments, needsAbout, type AppId, type WidgetId } from '@nexus/core'
+import { WIDGET_APP, forecastDay, weatherLabel, weatherTip, WEATHER_FRESH_MS, alive, appOn, budgetStatus, widgetsOn, gameTimerMinutes, gamingWeek, liveGames, goalProgress, monthOf, nextCalendarEvent, nextLesson, noteTitle, openDeadlines, appointmentsOf, nextOccurrence, upcomingPayments, needsAbout, type AppId, type WidgetId } from '@nexus/core'
 import { assistant } from '../ai/runtime'
 import { LinkIcon, SparkIcon } from '../apps/icons'
 import { useConnect } from '../connect/ConnectContext'
@@ -43,6 +43,7 @@ import { setFeature, useAppSwitches, useFeature } from '../features/store'
 import { financeStore } from '../finance/store'
 import { useVisibleApps } from '../apps/registry'
 import { habitsStore } from '../habits/store'
+import { placeKey, refreshForecast, weatherStore } from '../weather/store'
 import { useGaming } from '../gaming/store'
 import { currentSleepPlan, startGaming, stopGaming } from '../gaming/timer'
 import { dismissPrompt, usePrompts } from '../flows/prompts'
@@ -671,6 +672,8 @@ function Widget({ id, rows, now, onOpenApp }: { id: WidgetId; rows: number; now:
       return <AgendaWeek rows={rows} now={now} onOpenApp={onOpenApp} />
     case 'today':
       return <MyDay now={now} onOpenApp={onOpenApp} />
+    case 'weather':
+      return <WeatherWidget now={now} onOpenApp={onOpenApp} />
     default:
       // A widget from a newer NEXUS (synced from another device): nothing to show here yet.
       return null
@@ -972,6 +975,58 @@ function ClockWidget({ now }: { now: number }) {
         <p className="text-5xl font-semibold tabular-nums">{clock(now)}</p>
         <p className="mt-1 text-sm text-nx-muted">{new Date(now).toLocaleDateString('nl-BE', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
       </div>
+    </Card>
+  )
+}
+
+/**
+ * The weather of your first place: the temperature now, today's high and low and the umbrella tip.
+ * It uses the forecast the Weer app stored (also offline) and fetches a new one when that is
+ * older than 30 minutes.
+ */
+function WeatherWidget({ now, onOpenApp }: { now: number; onOpenApp: OpenApp }) {
+  const state = useSyncExternalStore(weatherStore.subscribe, weatherStore.getSnapshot)
+  const place = state.places[state.selected] ?? state.places[0]
+  const key = place ? placeKey(place) : null
+  const cached = key ? state.cache[key] : undefined
+  const stale = !cached || now - cached.at >= WEATHER_FRESH_MS
+  useEffect(() => {
+    if (place && stale) void refreshForecast(place).catch(() => {})
+    // Only when the place changes or the dashboard opens; the stored forecast is the fallback.
+  }, [key]) // eslint-disable-line react-hooks/exhaustive-deps
+  if (!place) {
+    return (
+      <Card title="Weer">
+        <p className="text-sm text-nx-muted">Kies in Weer je plaats om het weer hier te zien.</p>
+        <button type="button" className={`${linkButton} mt-2`} onClick={() => onOpenApp('weather')}>
+          Weer openen
+        </button>
+      </Card>
+    )
+  }
+  const forecast = cached?.forecast
+  const today = forecast ? forecastDay(forecast, startOfDay(now)) : null
+  const label = forecast ? weatherLabel(forecast.now.code, forecast.now.day).text : null
+  const tip = forecast ? weatherTip(forecast) : null
+  return (
+    <Card title={`Weer in ${place.name}`}>
+      {forecast ? (
+        <div className="flex h-full flex-col">
+          <p className="text-4xl font-semibold tabular-nums">{Math.round(forecast.now.temp)}°</p>
+          <p className="text-sm">{label}</p>
+          {today && (
+            <p className="mt-1 text-xs text-nx-muted">
+              Vandaag {Math.round(today.min)}° tot {Math.round(today.max)}°, {Math.round(today.rainChance)}% kans op regen
+            </p>
+          )}
+          {tip && <p className="mt-1 text-xs text-nx-muted">{tip}</p>}
+          <button type="button" className={`${linkButton} mt-auto self-start`} onClick={() => onOpenApp('weather')}>
+            Weer openen
+          </button>
+        </div>
+      ) : (
+        <p className="text-sm text-nx-muted">Het weer wordt opgehaald…</p>
+      )}
     </Card>
   )
 }
