@@ -17,14 +17,25 @@ function calm(): boolean {
  * turn while it thinks, the heart beats while it reads aloud and grows with your voice while it
  * listens. Decoration only: the status line next to it says the same in words.
  */
-export function AiCore({ state, size = 40, className = '' }: { state: AiCoreState; size?: number; className?: string }) {
+export function AiCore({
+  state,
+  size = 40,
+  className = '',
+  meter = false,
+}: {
+  state: AiCoreState
+  size?: number
+  className?: string
+  /** Let the heart follow your voice. Opens a second tap on the microphone, which can silence the browser's own recognition on a phone, so only one core asks for it and only with an engine that allows it. */
+  meter?: boolean
+}) {
   const ref = useRef<SVGSVGElement>(null)
 
   useEffect(() => {
     const el = ref.current
-    if (!el || state !== 'listening' || calm()) return
+    if (!el || !meter || state !== 'listening' || calm()) return
     return meterVoice((level) => el.style.setProperty('--nx-level', String(level)))
-  }, [state])
+  }, [state, meter])
 
   return (
     <svg

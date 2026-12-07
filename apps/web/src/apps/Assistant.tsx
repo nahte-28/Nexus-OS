@@ -194,7 +194,7 @@ export function Assistant() {
       <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3" aria-live="polite">
         {state.items.length === 0 && (
           <div className="space-y-3 text-nx-muted">
-            <AiCore state={core} size={88} className="mx-auto my-2 block" />
+            <AiCore state={core} size={88} meter={engine === 'whisper'} className="mx-auto my-2 block" />
             <p>
               Vraag iets, of laat NEXUS iets voor je doen. Elke actie (een notitie lezen of maken, een herinnering plannen,
               een melding sturen) vraagt eerst je toestemming.
