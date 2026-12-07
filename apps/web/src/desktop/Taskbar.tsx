@@ -12,6 +12,7 @@ import { SearchButton } from '../search/SearchButton'
 import { CaptureButton } from '../capture/QuickCaptureHost'
 import { StartMenu } from './StartMenu'
 import { NotificationIsland } from './NotificationIsland'
+import { useNotchSize } from './notchSetting'
 import { useMinute } from '../state/useNow'
 import { NexusGlyph } from '../shell/NexusMark'
 import { useVisibleApps } from '../apps/registry'
@@ -28,6 +29,8 @@ export const TASKBAR_HEIGHT = 48
 export function Taskbar({ onOpenApp, onSearch }: { onOpenApp: (id: AppId) => void; onSearch: (query?: string) => void }) {
   const { state, dispatch } = useWindows()
   const [startOpen, setStartOpen] = useState(false)
+  // With the NEXUS-notch on, notifications unfold there instead of in the taskbar.
+  const notch = useNotchSize()
   const startButton = useRef<HTMLButtonElement>(null)
   // Closing the menu (Escape, a click outside) hands focus back to Start when it was in the menu,
   // so a keyboard user carries on where they were instead of at the top of the page.
@@ -85,7 +88,7 @@ export function Taskbar({ onOpenApp, onSearch }: { onOpenApp: (id: AppId) => voi
         })}
       </nav>
 
-      <NotificationIsland onOpenNotifications={() => onOpenApp('notifications')} />
+      {notch === 'off' && <NotificationIsland onOpenNotifications={() => onOpenApp('notifications')} />}
       <StatusZone onOpenApp={onOpenApp} />
       {startOpen && (
         <StartMenu

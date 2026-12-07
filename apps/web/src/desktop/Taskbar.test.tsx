@@ -49,3 +49,22 @@ describe('Taskbar Start', () => {
     expect(document.activeElement).toBe(elsewhere)
   })
 })
+
+describe('Taskbar meldingseiland en notch', () => {
+  it('toont meldingen in de taakbalk alleen als de notch uit staat', async () => {
+    const { act } = await import('@testing-library/react')
+    const { announce, resetIsland } = await import('../shell/island')
+    const { setNotchSize } = await import('./notchSetting')
+    act(() => setNotchSize('off'))
+    taskbar()
+    act(() => announce({ title: 'Wiskunde', body: '', tag: 't:1' }))
+    expect(screen.getByRole('status').textContent).toContain('Wiskunde')
+    cleanup()
+    resetIsland()
+    act(() => setNotchSize('standard'))
+    taskbar()
+    act(() => announce({ title: 'Wiskunde', body: '', tag: 't:1' }))
+    expect(screen.queryByText('Wiskunde')).toBeNull()
+    resetIsland()
+  })
+})

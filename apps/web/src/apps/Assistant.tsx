@@ -8,6 +8,7 @@ import { speak, speakingStore, speechStore, startListening, stopSpeaking, usable
 import { MicIcon } from './icons'
 import { aiCoreState } from '@nexus/core'
 import { AiCore } from '../ai/AiCore'
+import { clearAiActivity, publishAiActivity } from '../ai/activity'
 import { voiceBusy, voiceRequests } from '../ai/voiceShortcut'
 import { localAiStore } from '../ai/local'
 import { OwnKeySettings } from '../ai/OwnKeySettings'
@@ -51,6 +52,11 @@ export function Assistant() {
   const [micError, setMicError] = useState<string | null>(null)
   const speaking = useSyncExternalStore(speakingStore.subscribe, speakingStore.getSnapshot)
   const core = aiCoreState({ listening: mic === 'listening', transcribing: mic === 'working', busy: state.busy, speaking })
+  // The notch shows what NEXUS AI is doing, also when this window is not in front; closing clears it.
+  useEffect(() => {
+    publishAiActivity({ listening: mic === 'listening', transcribing: mic === 'working', busy: state.busy })
+  }, [mic, state.busy])
+  useEffect(() => clearAiActivity, [])
 
   // Read each finished answer aloud once, when the person chose that.
   const spoken = useRef<string | null>(null)

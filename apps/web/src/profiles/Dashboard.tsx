@@ -2,8 +2,6 @@ import { useMinute } from '../state/useNow'
 import { createContext, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject } from 'react'
 import {
   activeHabits,
-  agendaDay,
-  calendarSources,
   linkedEvents,
   type AgendaEntry,
   columnsFor,
@@ -57,6 +55,7 @@ import { remindersStore } from '../reminders/store'
 import { notesStore } from '../state/notesStore'
 import { useNotes } from '../state/useNotes'
 import { profilesStore, useProfiles } from './store'
+import { visibleAgendaDay } from './agendaFeed'
 import { AboutMe } from './AboutMe'
 import { CountUp } from '../ui/CountUp'
 import { useSpotlight } from '../ui/spotlight'
@@ -711,9 +710,8 @@ function AgendaWeek({ rows, now, onOpenApp }: { rows: number; now: number; onOpe
   // +1 hour per step keeps each start on the right day across a time change.
   const days = Array.from({ length: 7 }, (_, i) => startOfDay(today + i * DAY_MS + 3_600_000))
   const input = { calendarEvents: state.calendarEvents, googleEvents: linkedEvents(state), timetable: state.lessons, items: life, reminders }
-  const hidden = new Set(calendarSources(state).filter((c) => c.hidden).map((c) => c.id))
   const perDay = Math.max(3, rows * 5)
-  const dayEntries = (day: number) => agendaDay(input, day).filter((e) => !('source' in e && e.source && hidden.has(e.source)))
+  const dayEntries = (day: number) => visibleAgendaDay(input, state, day)
   // A narrow widget (the phone) with an empty week says so in one line instead of seven empty days.
   const weekEmpty = days.every((day) => dayEntries(day).length === 0)
   return (
@@ -786,8 +784,7 @@ function MyDay({ now, onOpenApp }: { now: number; onOpenApp: OpenApp }) {
   const life = useSyncExternalStore(lifeStore.subscribe, lifeStore.getSnapshot)
   const reminders = useSyncExternalStore(remindersStore.subscribe, remindersStore.getSnapshot)
   const input = { calendarEvents: state.calendarEvents, googleEvents: linkedEvents(state), timetable: state.lessons, items: life, reminders }
-  const hidden = new Set(calendarSources(state).filter((c) => c.hidden).map((c) => c.id))
-  const entries = agendaDay(input, startOfDay(now)).filter((e) => !('source' in e && e.source && hidden.has(e.source)))
+  const entries = visibleAgendaDay(input, state, startOfDay(now))
   const day = dayTimeline(entries, now)
   const past = day ? day.blocks.filter((b) => b.entry.end <= now).length : 0
   const stageOf = (e: TimedEntry) => (e.end <= now ? 'past' : e === day?.current ? 'now' : e === day?.next ? 'next' : 'later')

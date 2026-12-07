@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { THEMES } from '@nexus/core'
+import { NOTCH_SIZES, THEMES } from '@nexus/core'
 import { BackupSection } from '../backup/BackupSection'
 import { ModuleSettings } from '../features/ModuleSettings'
 import { SpotifySettings } from '../spotify/SpotifySettings'
@@ -12,6 +12,7 @@ import { checkForUpdate, installUpdate, useUpdate } from '../platform/update'
 import { FxSettings } from '../ui/FxSettings'
 import { useTheme } from '../theme/ThemeContext'
 import { setCircuitMotion, useCircuitMotion } from '../desktop/circuitSetting'
+import { setNotchSize, useNotchSize } from '../desktop/notchSetting'
 
 export function Settings() {
   const { theme, setTheme } = useTheme()
@@ -45,6 +46,7 @@ export function Settings() {
       </fieldset>
       <p className="text-sm text-nx-muted">Je keuze wordt bewaard en geldt direct, zonder dat open vensters sluiten.</p>
       <CircuitSettings />
+      <NotchSettings />
       <FxSettings />
       {isDesktopApp && <WindowsSettings />}
       <fieldset className="space-y-2 border-t border-nx-border pt-4 text-sm">
@@ -61,6 +63,29 @@ export function Settings() {
       <ModuleSettings />
       <DeveloperSettings />
     </div>
+  )
+}
+
+function NotchSettings() {
+  const size = useNotchSize()
+  return (
+    <fieldset className="space-y-2 text-sm">
+      <legend className="mb-2 text-sm font-semibold text-nx-muted">NEXUS-notch</legend>
+      <p className="text-nx-muted">
+        De pil bovenaan het bureaublad die bijhoudt wat er speelt: meldingen, NEXUS AI, je focusronde en je volgende les of afspraak. Op dit toestel.
+      </p>
+      <div className="grid gap-2 @md:grid-cols-3">
+        {NOTCH_SIZES.map((n) => (
+          <label key={n.id} className="flex cursor-pointer flex-col rounded-lg border border-nx-border p-3 has-[:checked]:border-nx-accent has-[:checked]:bg-nx-surface-2">
+            <span className="flex items-center gap-2 font-medium">
+              <input type="radio" name="notch" checked={size === n.id} onChange={() => setNotchSize(n.id)} />
+              {n.label}
+            </span>
+            <span className="mt-1 text-nx-muted">{n.description}</span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
   )
 }
 
