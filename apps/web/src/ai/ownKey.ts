@@ -1,7 +1,9 @@
 import { useSyncExternalStore } from 'react'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { getValue, update } from '../state/db'
+import { cleanNvidiaKey, nvidiaKeyHint, AI_PROVIDER_HEADER, NVIDIA_KEY_HEADER } from '@nexus/core'
 import { removeVoiceKey } from './voiceKey'
+import { providerStore } from './provider'
 
 /**
  * Your own Anthropic key for NEXUS AI. It stays on this device, encrypted with a key the browser
@@ -12,7 +14,13 @@ import { removeVoiceKey } from './voiceKey'
 
 export const OWN_KEY_HEADER = 'x-nexus-ai-key'
 const OWN_KEY = /^sk-ant-[A-Za-z0-9_-]{20,300}$/
-const RECORD = 'ai-own-key'
+
+/** Which key: the Anthropic key (Claude) or the NVIDIA key (Nemotron). Each has its own sealed record. */
+export type KeySlot = 'anthropic' | 'nvidia'
+const SLOTS: Record<KeySlot, { record: string; clean: (raw: string) => string | null; hint: (key: string) => string; wrong: string }> = {
+  anthropic: { record: 'ai-own-key', clean: (raw) => cleanOwnKey(raw), hint: (key) => keyHint(key), wrong: 'Dat lijkt geen Anthropic-sleutel. Een sleutel begint met sk-ant- en komt van console.anthropic.com.' },
+  nvidia: { record: 'ai-nvidia-key', clean: cleanNvidiaKey, hint: nvidiaKeyHint, wrong: 'Dat lijkt geen NVIDIA-sleutel. Een sleutel begint met nvapi- en komt van build.nvidia.com.' },
+}
 
 interface Sealed {
   wrap: CryptoKey
@@ -24,15 +32,15 @@ interface Sealed {
 
 /** Where the sealed key lives; the default is this device's IndexedDB. */
 export interface OwnKeyVault {
-  load(): Promise<Sealed | undefined>
-  save(value: Sealed): Promise<void>
-  clear(): Promise<void>
+  load(record: string): Promise<Sealed | undefined>
+  save(record: string, value: Sealed): Promise<void>
+  clear(record: string): Promise<void>
 }
 
 const idbVault: OwnKeyVault = {
-  load: () => getValue<Sealed>('connect', RECORD),
-  save: (value) => update('connect', { put: [value], key: RECORD }),
-  clear: () => update('connect', { remove: [RECORD] }),
+  load: (record) => getValue<Sealed>('connect', record),
+  save: (record, value) => update('connect', { put: [value], key: record }),
+  clear: (record) => update('connect', { remove: [record] }),
 }
 
 /** A key without spaces around it; null when it does not look like an Anthropic key. */
@@ -51,75 +59,100 @@ export interface OwnKeyState {
 }
 
 let vault: OwnKeyVault = idbVault
-let state: OwnKeyState = { loaded: false, hint: null, savedAt: null }
-let loading: Promise<void> | null = null
+const EMPTY: OwnKeyState = { loaded: false, hint: null, savedAt: null }
+let states: Record<KeySlot, OwnKeyState> = { anthropic: EMPTY, nvidia: EMPTY }
+const loading: Partial<Record<KeySlot, Promise<void>>> = {}
 const listeners = new Set<() => void>()
-const set = (next: OwnKeyState) => {
-  state = next
+const set = (slot: KeySlot, next: OwnKeyState) => {
+  states = { ...states, [slot]: next }
   listeners.forEach((l) => l())
 }
 
-/** For tests: another place to keep the sealed key. */
+/** For tests: another place to keep the sealed keys. */
 export function setOwnKeyVault(v: OwnKeyVault): void {
   vault = v
-  loading = null
-  state = { loaded: false, hint: null, savedAt: null }
+  delete loading.anthropic
+  delete loading.nvidia
+  states = { anthropic: EMPTY, nvidia: EMPTY }
 }
 
-function load(): Promise<void> {
-  loading ??= vault.load().then(
-    (sealed) => set({ loaded: true, hint: sealed?.hint ?? null, savedAt: sealed?.savedAt ?? null }),
-    () => set({ loaded: true, hint: null, savedAt: null }),
+function load(slot: KeySlot): Promise<void> {
+  loading[slot] ??= vault.load(SLOTS[slot].record).then(
+    (sealed) => set(slot, { loaded: true, hint: sealed?.hint ?? null, savedAt: sealed?.savedAt ?? null }),
+    () => set(slot, { loaded: true, hint: null, savedAt: null }),
   )
-  return loading
+  return loading[slot]!
 }
 
-export async function saveOwnKey(raw: string, now = Date.now()): Promise<void> {
-  const key = cleanOwnKey(raw)
-  if (!key) throw new Error('Dat lijkt geen Anthropic-sleutel. Een sleutel begint met sk-ant- en komt van console.anthropic.com.')
+async function saveKey(slot: KeySlot, raw: string, now: number): Promise<void> {
+  const def = SLOTS[slot]
+  const key = def.clean(raw)
+  if (!key) throw new Error(def.wrong)
   const wrap = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt'])
   const iv = crypto.getRandomValues(new Uint8Array(12))
   const data = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, wrap, new TextEncoder().encode(key))
-  const sealed: Sealed = { wrap, iv, data, hint: keyHint(key), savedAt: now }
-  await vault.save(sealed)
-  loading = Promise.resolve()
-  set({ loaded: true, hint: sealed.hint, savedAt: now })
+  const sealed: Sealed = { wrap, iv, data, hint: def.hint(key), savedAt: now }
+  await vault.save(def.record, sealed)
+  loading[slot] = Promise.resolve()
+  set(slot, { loaded: true, hint: sealed.hint, savedAt: now })
 }
 
-export async function removeOwnKey(): Promise<void> {
-  await vault.clear()
-  loading = Promise.resolve()
-  set({ loaded: true, hint: null, savedAt: null })
+async function removeKey(slot: KeySlot): Promise<void> {
+  await vault.clear(SLOTS[slot].record)
+  loading[slot] = Promise.resolve()
+  set(slot, { loaded: true, hint: null, savedAt: null })
 }
 
 /** The key itself, only to send it along with a NEXUS AI request. */
-async function readOwnKey(): Promise<string | null> {
-  const sealed = await vault.load().catch(() => undefined)
+async function readKey(slot: KeySlot): Promise<string | null> {
+  const def = SLOTS[slot]
+  const sealed = await vault.load(def.record).catch(() => undefined)
   if (!sealed) return null
   try {
     const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: sealed.iv }, sealed.wrap, sealed.data)
-    return cleanOwnKey(new TextDecoder().decode(plain))
+    return def.clean(new TextDecoder().decode(plain))
   } catch {
     return null
   }
 }
 
-/** The headers of a NEXUS AI request: your login, and your own key when you set one. */
+export const saveOwnKey = (raw: string, now = Date.now()) => saveKey('anthropic', raw, now)
+export const removeOwnKey = () => removeKey('anthropic')
+export const saveNvidiaKey = (raw: string, now = Date.now()) => saveKey('nvidia', raw, now)
+export const removeNvidiaKey = () => removeKey('nvidia')
+
+/**
+ * The headers of a request to the AI endpoints other than the assistant (Weekoverzicht, geldadvies,
+ * kaartjes, studie, darts): always Claude, with your own Anthropic key when you set one.
+ */
 export async function aiHeaders(access: string): Promise<Record<string, string>> {
-  const own = await readOwnKey()
+  const own = await readKey('anthropic')
   return { 'content-type': 'application/json', authorization: `Bearer ${access}`, ...(own ? { [OWN_KEY_HEADER]: own } : {}) }
 }
 
-export function useOwnKey(): OwnKeyState {
-  void load()
+/**
+ * The headers of a NEXUS AI chat request: Claude as above, or Nemotron with your own NVIDIA key.
+ * Chosen per request, so switching takes effect at once. Without a key Nemotron says what to do.
+ */
+export async function assistantHeaders(access: string): Promise<Record<string, string>> {
+  if (providerStore.getSnapshot() !== 'nemotron') return aiHeaders(access)
+  const key = await readKey('nvidia')
+  if (!key) throw new Error('Je koos Nemotron, maar er staat geen NVIDIA-sleutel op dit apparaat. Zet hem in NEXUS AI › Eigen sleutel, of kies weer Claude.')
+  return { 'content-type': 'application/json', authorization: `Bearer ${access}`, [AI_PROVIDER_HEADER]: 'nemotron', [NVIDIA_KEY_HEADER]: key }
+}
+
+function useKey(slot: KeySlot): OwnKeyState {
+  void load(slot)
   return useSyncExternalStore(
     (l) => {
       listeners.add(l)
       return () => listeners.delete(l)
     },
-    () => state,
+    () => states[slot],
   )
 }
+export const useOwnKey = () => useKey('anthropic')
+export const useNvidiaKey = () => useKey('nvidia')
 
 /** Signing out of this device removes your own keys (AI and voice) from it. */
 export function startOwnKeyGuard(client: SupabaseClient | null): () => void {
@@ -127,6 +160,7 @@ export function startOwnKeyGuard(client: SupabaseClient | null): () => void {
   const { data } = client.auth.onAuthStateChange((event) => {
     if (event === 'SIGNED_OUT') {
       void removeOwnKey().catch(() => {})
+      void removeNvidiaKey().catch(() => {})
       void removeVoiceKey().catch(() => {})
     }
   })

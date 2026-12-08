@@ -1,6 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk'
-import { aiAccess, aiErrorText, aiKey, allowedEmails, cors, DEFAULT_MODEL, env, json } from './_shared.js'
-import { AI_SYSTEM_PROMPT, AI_TOOLS } from './_core.js'
+import { aiAccess, aiErrorText, aiKey, aiProvider, allowedEmails, cors, DEFAULT_MODEL, env, json, nvidiaKey } from './_shared.js'
+import { AI_SYSTEM_PROMPT, AI_TOOLS, NVIDIA_CHAT_URL, NVIDIA_DEFAULT_MODEL, AiAnswerError, OpenAiStream, toOpenAiChat, type AiMessage } from './_core.js'
 import { readAloud } from './_voice.js'
 
 export { allowedEmails, DEFAULT_MODEL }
@@ -17,6 +17,10 @@ export { allowedEmails, DEFAULT_MODEL }
  *   NEXUS_AI_ALLOWED_EMAILS   optional, comma-separated accounts that may use the shared key
  *   VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY   already set for the web app; used to check logins
  *   NEXUS_AI_MODEL            optional, defaults to claude-opus-5-5
+ *   NEXUS_NEMOTRON_MODEL      optional, the Nemotron model on NVIDIA (defaults to nemotron-3-ultra)
+ *
+ * Nemotron (header x-nexus-ai-provider: nemotron) only runs on the person's own NVIDIA key, sent
+ * in x-nexus-nvidia-key (never in x-nexus-ai-key); there is no shared NVIDIA key.
  */
 
 const MAX_MESSAGES = 80
@@ -73,6 +77,8 @@ export async function POST(request: Request): Promise<Response> {
   const problem = checkMessages(messages)
   if (problem) return json(request, 400, problem)
 
+  if (aiProvider(request) === 'nemotron') return nemotronAnswer(request, messages as unknown as AiMessage[], tools)
+
   const client = new Anthropic({ apiKey: aiKey(request) })
   const encoder = new TextEncoder()
   const body = new ReadableStream<Uint8Array>({
@@ -105,6 +111,71 @@ export async function POST(request: Request): Promise<Response> {
         })
       } catch (err) {
         send({ type: 'error', message: aiErrorText(err, request) })
+      } finally {
+        controller.close()
+      }
+    },
+  })
+  return new Response(body, {
+    headers: { 'content-type': 'application/x-ndjson; charset=utf-8', 'cache-control': 'no-store', ...cors(request) },
+  })
+}
+
+const NEMOTRON_TIMEOUT_MS = 55_000
+const isTimeout = (err: unknown) => err instanceof Error && (err.name === 'TimeoutError' || err.name === 'AbortError')
+
+/** A Dutch message for an NVIDIA error status; says it is about the person's own key. */
+export function nvidiaErrorText(status: number): string {
+  if (status === 401 || status === 403) return 'Je NVIDIA-sleutel werkt niet. Kijk hem na in NEXUS AI › Eigen sleutel.'
+  if (status === 404) return 'NVIDIA kent het Nemotron-model niet (meer). Meld het aan Ethan.'
+  if (status === 429) return 'Even te veel aanvragen op je NVIDIA-sleutel, of je gratis limiet is op. Probeer het zo opnieuw.'
+  return status >= 500 ? 'NVIDIA heeft het even druk of is stuk. Probeer het zo opnieuw.' : `De AI-dienst van NVIDIA gaf een fout (${status}).`
+}
+
+/**
+ * The same conversation, answered by Nemotron on NVIDIA. NVIDIA's stream is translated to the same
+ * NDJSON events as Claude's, so the app does not know the difference. Only the fixed NVIDIA address
+ * is called, and the key is used for this request only.
+ */
+async function nemotronAnswer(request: Request, messages: AiMessage[], tools: Anthropic.Beta.BetaTool[]): Promise<Response> {
+  const key = nvidiaKey(request)
+  if (!key) return json(request, 400, 'Je NVIDIA-sleutel ziet er niet uit als een NVIDIA-sleutel (nvapi-...).')
+  const model = env('NEXUS_NEMOTRON_MODEL') ?? NVIDIA_DEFAULT_MODEL
+  const chat = toOpenAiChat({ model, system: SYSTEM_PROMPT, messages, tools: tools as unknown as typeof AI_TOOLS })
+  const encoder = new TextEncoder()
+  const body = new ReadableStream<Uint8Array>({
+    async start(controller) {
+      const send = (event: unknown) => controller.enqueue(encoder.encode(JSON.stringify(event) + '\n'))
+      try {
+        // Vercel stops a function after 60 s without a word; end earlier, with a message, instead.
+        const upstream = await fetch(NVIDIA_CHAT_URL, {
+          method: 'POST',
+          signal: AbortSignal.any([AbortSignal.timeout(NEMOTRON_TIMEOUT_MS), request.signal]),
+          headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json', accept: 'text/event-stream' },
+          body: JSON.stringify(chat),
+        })
+        if (!upstream.ok || !upstream.body) {
+          send({ type: 'error', message: nvidiaErrorText(upstream.status) })
+          return
+        }
+        const answer = new OpenAiStream((text) => send({ type: 'text', text }))
+        const reader = upstream.body.pipeThrough(new TextDecoderStream()).getReader()
+        let buffer = ''
+        for (;;) {
+          const { value, done } = await reader.read()
+          if (value) buffer += value
+          let newline: number
+          while ((newline = buffer.indexOf('\n')) >= 0) {
+            answer.line(buffer.slice(0, newline))
+            buffer = buffer.slice(newline + 1)
+          }
+          if (done) break
+        }
+        answer.line(buffer)
+        send({ type: 'done', message: answer.result() })
+      } catch (err) {
+        // Only our own Dutch texts go to the app; what the service or the network says stays here.
+        send({ type: 'error', message: err instanceof AiAnswerError ? err.message : isTimeout(err) ? 'NVIDIA antwoordde niet op tijd. Probeer een kortere vraag of probeer het zo opnieuw.' : 'NVIDIA is niet bereikbaar.' })
       } finally {
         controller.close()
       }

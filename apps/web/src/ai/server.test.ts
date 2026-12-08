@@ -65,3 +65,128 @@ describe('NEXUS AI endpoint', () => {
     expect(pickTools([])).toEqual([])
   })
 })
+
+describe('NEXUS AI met Nemotron (NVIDIA)', () => {
+  const nvidia = 'nvapi-' + 'k'.repeat(40)
+  const base = (extra: Record<string, string> = {}) => ({ authorization: 'Bearer good', 'x-nexus-ai-provider': 'nemotron', ...extra })
+  const sse = (...chunks: unknown[]) => chunks.map((c) => `data: ${typeof c === 'string' ? c : JSON.stringify(c)}\n\n`).join('')
+  const stream = (text: string, cut = 7) =>
+    new ReadableStream<Uint8Array>({
+      start(controller) {
+        const bytes = new TextEncoder().encode(text)
+        // Chunks that split lines in the middle, as a real network does.
+        for (let i = 0; i < bytes.length; i += cut) controller.enqueue(bytes.slice(i, i + cut))
+        controller.close()
+      },
+    })
+  const lines = async (response: Response) => (await response.text()).trim().split('\n').map((l) => JSON.parse(l) as { type: string; [k: string]: unknown })
+
+  function stub(upstream: (init: RequestInit) => Response | Promise<Response>) {
+    vi.stubEnv('ANTHROPIC_API_KEY', '')
+    vi.stubEnv('NEXUS_AI_ALLOWED_EMAILS', '')
+    vi.stubEnv('VITE_SUPABASE_URL', 'https://abc.supabase.co')
+    vi.stubEnv('VITE_SUPABASE_ANON_KEY', 'anon')
+    const calls: Array<{ url: string; init: RequestInit }> = []
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init: RequestInit) => {
+        calls.push({ url, init })
+        if (url.startsWith('https://abc.supabase.co')) return (init.headers as Record<string, string>).Authorization === 'Bearer good' ? new Response(JSON.stringify({ email: 'bram@example.com' })) : new Response('{}', { status: 401 })
+        return upstream(init)
+      }),
+    )
+    return calls
+  }
+  afterEach(() => {
+    vi.unstubAllEnvs()
+    vi.unstubAllGlobals()
+  })
+
+  it('wil een NVIDIA-sleutel en een login, en geen Anthropic-sleutel of toelatingslijst', async () => {
+    stub(() => new Response('', { status: 500 }))
+    expect((await POST(request(base()))).status).toBe(400)
+    expect((await POST(request(base({ 'x-nexus-nvidia-key': 'sk-ant-api03-' + 'a'.repeat(40) })))).status).toBe(400)
+    expect((await POST(request({ 'x-nexus-ai-provider': 'nemotron', 'x-nexus-nvidia-key': nvidia }))).status).toBe(401)
+    expect((await POST(request(base({ 'x-nexus-nvidia-key': nvidia, authorization: 'Bearer expired' })))).status).toBe(401)
+    // Past the access check: an empty conversation is refused for its shape.
+    expect((await POST(request(base({ 'x-nexus-nvidia-key': nvidia }), { messages: [] } as never))).status).toBe(400)
+  })
+
+  it('weigert een onbekende aanbieder in plaats van stilletjes Claude te nemen', async () => {
+    stub(() => new Response('', { status: 500 }))
+    expect((await POST(request({ authorization: 'Bearer good', 'x-nexus-ai-provider': 'gpt' }))).status).toBe(400)
+  })
+
+  it('vertaalt NVIDIA’s stream naar dezelfde regels als Claude, ook als chunks midden in een regel breken', async () => {
+    const calls = stub(
+      () =>
+        new Response(
+          stream(
+            sse(
+              { model: 'nvidia/nemotron', choices: [{ delta: { content: '' } }] },
+              { choices: [{ delta: { reasoning_content: 'denken' } }] },
+              { choices: [{ delta: { content: 'Ik stuur het ' } }] },
+              { choices: [{ delta: { content: 'door.', tool_calls: [{ index: 0, id: 'c1', function: { name: 'send_to_phone', arguments: '{"title":"Sleu' } }] } }] },
+              { choices: [{ delta: { tool_calls: [{ index: 0, function: { arguments: 'tels"}' } }] }, finish_reason: 'tool_calls' }] },
+              { choices: [], usage: { prompt_tokens: 20, completion_tokens: 5 } },
+              '[DONE]',
+            ),
+          ),
+        ),
+    )
+    const response = await POST(request(base({ 'x-nexus-nvidia-key': nvidia }), { messages: [{ role: 'user', content: 'Hoi' }], tools: ['send_to_phone'] } as never))
+    expect(response.status).toBe(200)
+    const out = await lines(response)
+    expect(out.filter((e) => e.type === 'text').map((e) => e.text).join('')).toBe('Ik stuur het door.')
+    const done = out.at(-1) as { type: string; message: { stop_reason: string; content: unknown[]; usage: unknown } }
+    expect(done.type).toBe('done')
+    expect(done.message.stop_reason).toBe('tool_use')
+    expect(done.message.content).toEqual([
+      { type: 'text', text: 'Ik stuur het door.' },
+      { type: 'tool_use', id: 'c1', name: 'send_to_phone', input: { title: 'Sleutels' } },
+    ])
+    expect(done.message.usage).toEqual({ input_tokens: 20, output_tokens: 5 })
+
+    const sent = calls.find((c) => c.url.includes('nvidia.com'))!
+    expect(sent.url).toBe('https://integrate.api.nvidia.com/v1/chat/completions')
+    expect((sent.init.headers as Record<string, string>).authorization).toBe(`Bearer ${nvidia}`)
+    const body = JSON.parse(sent.init.body as string)
+    expect(body.model).toBe('nvidia/nemotron-3-ultra-550b-a55b')
+    expect(body.tools.map((t: { function: { name: string } }) => t.function.name)).toEqual(['send_to_phone'])
+    expect(JSON.stringify(out)).not.toContain(nvidia)
+  })
+
+  it('geeft een afgekapt antwoord als fout, en nooit als uit te voeren actie', async () => {
+    stub(() => new Response(stream(sse({ choices: [{ delta: { tool_calls: [{ index: 0, id: 'c', function: { name: 'create_note', arguments: '{"title":"t' } }] }, finish_reason: 'length' }] }, '[DONE]'))))
+    const out = await lines(await POST(request(base({ 'x-nexus-nvidia-key': nvidia }))))
+    expect(out.at(-1)?.type).toBe('error')
+    expect(out.some((e) => e.type === 'done')).toBe(false)
+  })
+
+  it('vertaalt NVIDIA-fouten naar Nederlandse tekst zonder hun inhoud of je sleutel', async () => {
+    for (const [status, text] of [[401, /NVIDIA-sleutel werkt niet/], [429, /Even te veel/], [503, /druk of is stuk/]] as const) {
+      stub(() => new Response(`jouw sleutel ${nvidia} is slecht`, { status }))
+      const out = await lines(await POST(request(base({ 'x-nexus-nvidia-key': nvidia }))))
+      expect(out.at(-1)?.type).toBe('error')
+      expect(String(out.at(-1)?.message)).toMatch(text)
+      expect(JSON.stringify(out)).not.toContain(nvidia)
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('zegt dat NVIDIA niet bereikbaar is bij een netwerkfout', async () => {
+    stub(() => {
+      throw new TypeError('fetch failed')
+    })
+    const out = await lines(await POST(request(base({ 'x-nexus-nvidia-key': nvidia }))))
+    expect(out.at(-1)).toEqual({ type: 'error', message: 'NVIDIA is niet bereikbaar.' })
+  })
+
+  it('laat de Windows-app de nieuwe headers meesturen', async () => {
+    const { OPTIONS } = await import('../../../../api/ai')
+    const response = OPTIONS(new Request('https://nexus.test/api/ai', { method: 'OPTIONS', headers: { origin: 'http://tauri.localhost' } }))
+    const allowed = response.headers.get('Access-Control-Allow-Headers') ?? ''
+    expect(allowed).toContain('x-nexus-ai-provider')
+    expect(allowed).toContain('x-nexus-nvidia-key')
+  })
+})
