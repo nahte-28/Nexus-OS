@@ -154,6 +154,7 @@ De gedeelde sleutel instellen (optioneel), in Vercel bij Settings > Environment 
 - `ANTHROPIC_API_KEY`: een API-sleutel van [console.anthropic.com](https://console.anthropic.com). Zet daar ook een maandlimiet, want de aanvragen kosten geld.
 - `NEXUS_AI_ALLOWED_EMAILS`: je eigen e-mailadres (meerdere gescheiden door komma's).
 - Optioneel `NEXUS_AI_MODEL` (standaard `claude-opus-5-5`).
+- Optioneel `NEXUS_NEMOTRON_MODEL` (standaard `nvidia/nemotron-3-ultra-550b-a55b`). Nemotron draait alleen op de eigen NVIDIA-sleutel van wie het kiest (NEXUS AI › Eigen sleutel); er is geen gedeelde NVIDIA-sleutel. Vercel kapt een functie na 60 s af, dus de server stopt een trage Nemotron-vraag na 55 s met een melding.
 
 Daarna opnieuw deployen. De Windows-app gebruikt dezelfde functie op `nexus-os-lime.vercel.app`. Lokaal draait `/api/ai` alleen met `vercel dev`.
 

@@ -24,7 +24,7 @@ export function AiContextSettings() {
     <div className="space-y-4">
       <fieldset className="space-y-2">
         <legend className="mb-1 font-medium">Wat NEXUS AI mag zien</legend>
-        <p className="text-xs text-nx-muted">Een module die uitstaat, gaat niet mee naar NEXUS AI: de assistent kan ze niet lezen of veranderen, en het Weekoverzicht en het geldadvies laten ze weg. Dit geldt voor dit apparaat.</p>
+        <p className="text-xs text-nx-muted">Een module die uitstaat, gaat niet mee naar NEXUS AI: de assistent kan ze niet lezen of veranderen, en het Weekoverzicht en het geldadvies laten ze weg. Dit geldt voor dit apparaat. Wat NEXUS AI mag zien, gaat naar Claude (Anthropic), of naar NVIDIA als je Nemotron koos.</p>
         {AI_MODULES.map((m) => (
           <label key={m.id} className="flex items-start gap-2">
             <input type="checkbox" role="switch" checked={context[m.id]} onChange={(e) => aiContextStore.set(m.id, e.target.checked)} className="nx-switch mt-0.5" />

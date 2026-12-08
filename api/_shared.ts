@@ -1,4 +1,5 @@
 import Anthropic from '@anthropic-ai/sdk'
+import { AI_PROVIDER_HEADER, cleanNvidiaKey, NVIDIA_KEY_HEADER, parseProvider, type AiProvider } from './_core.js'
 
 /** Helpers shared by the NEXUS server functions. Files starting with _ are not routes on Vercel. */
 
@@ -13,7 +14,7 @@ export function cors(request: Request): Record<string, string> {
   if (!origin || !ALLOWED_ORIGINS.has(origin)) return {}
   return {
     'Access-Control-Allow-Origin': origin,
-    'Access-Control-Allow-Headers': 'authorization, content-type, x-nexus-ai-key, x-nexus-tts-key',
+    'Access-Control-Allow-Headers': 'authorization, content-type, x-nexus-ai-key, x-nexus-ai-provider, x-nexus-nvidia-key, x-nexus-tts-key',
     'Access-Control-Allow-Methods': 'POST, OPTIONS',
     Vary: 'Origin',
   }
@@ -58,6 +59,23 @@ export function allowedEmails(raw: string | undefined): Set<string> {
 export const OWN_KEY_HEADER = 'x-nexus-ai-key'
 const OWN_KEY = /^sk-ant-[A-Za-z0-9_-]{20,300}$/
 
+/** The provider header is absent (Claude), claude or nemotron; anything else is refused, not guessed. */
+export function unknownProvider(request: Request): boolean {
+  const raw = request.headers.get(AI_PROVIDER_HEADER)
+  return raw !== null && raw !== 'claude' && raw !== 'nemotron'
+}
+
+/** Which service this request is for: Claude (default) or Nemotron on NVIDIA. */
+export function aiProvider(request: Request): AiProvider {
+  return parseProvider(request.headers.get(AI_PROVIDER_HEADER))
+}
+
+/** Someone's own NVIDIA key for a Nemotron request; the shared Anthropic key is never used for it. */
+export function nvidiaKey(request: Request): string | null {
+  const key = request.headers.get(NVIDIA_KEY_HEADER)
+  return key ? cleanNvidiaKey(key) : null
+}
+
 export function ownKey(request: Request): string | null {
   const key = request.headers.get(OWN_KEY_HEADER)?.trim()
   return key && OWN_KEY.test(key) ? key : null
@@ -83,7 +101,13 @@ export function aiErrorText(err: unknown, request: Request): string {
  * Checks that NEXUS AI is set up and that the request comes from an allowed account.
  * Returns the response to send when it does not, or null when the request may go on.
  */
-export async function aiAccess(request: Request): Promise<Response | null> {
+export async function aiAccess(request: Request, options: { nemotron?: boolean } = {}): Promise<Response | null> {
+  if (unknownProvider(request)) return json(request, 400, 'Onbekende AI-aanbieder.')
+  if (aiProvider(request) === 'nemotron') {
+    // Only the assistant (api/ai.ts) can answer with Nemotron. The other endpoints would go on to
+    // use the shared Anthropic key, so a Nemotron header must never open them.
+    return options.nemotron ? nemotronAccess(request) : json(request, 400, 'Deze functie gebruikt Claude, niet Nemotron.')
+  }
   const own = request.headers.get(OWN_KEY_HEADER)?.trim()
   if (own && !ownKey(request)) return json(request, 400, 'Je eigen AI-sleutel ziet er niet uit als een Anthropic-sleutel (sk-ant-...).')
   if (!own && (!env('ANTHROPIC_API_KEY') || allowedEmails(process.env.NEXUS_AI_ALLOWED_EMAILS).size === 0)) {
@@ -102,4 +126,19 @@ export async function aiAccess(request: Request): Promise<Response | null> {
   if (own) return null
   if (!allowedEmails(process.env.NEXUS_AI_ALLOWED_EMAILS).has(email)) return json(request, 403, 'De gedeelde AI-sleutel is niet voor dit account. Zet je eigen AI-sleutel in NEXUS AI › Eigen sleutel.')
   return null
+}
+
+/** Nemotron only runs on the person's own NVIDIA key, so any signed-in account may use it. */
+async function nemotronAccess(request: Request): Promise<Response | null> {
+  if (!request.headers.get(NVIDIA_KEY_HEADER)?.trim()) return json(request, 400, 'Zet je NVIDIA-sleutel in NEXUS AI › Eigen sleutel om Nemotron te gebruiken.')
+  if (!nvidiaKey(request)) return json(request, 400, 'Je NVIDIA-sleutel ziet er niet uit als een NVIDIA-sleutel (nvapi-...).')
+  const token = request.headers.get('authorization')?.replace(/^Bearer\s+/i, '')
+  if (!token) return json(request, 401, 'Meld je aan om NEXUS AI te gebruiken.')
+  let email: string | null
+  try {
+    email = await emailForToken(token)
+  } catch (err) {
+    return json(request, 503, err instanceof Error ? err.message : 'Aanmelding controleren mislukt.')
+  }
+  return email ? null : json(request, 401, 'Je sessie is verlopen. Meld je opnieuw aan.')
 }

@@ -3,7 +3,7 @@ import { allowedTools, fullAiContext, hiddenModules, memoryNote, personalityNote
 import { logEvent } from '../devtools/log'
 import { readStorage, writeStorage } from '../state/storage'
 import { TOOL_SPECS, type ToolContext } from './tools'
-import { aiHeaders } from './ownKey'
+import { assistantHeaders } from './ownKey'
 
 type MessageParam = Anthropic.Beta.BetaMessageParam
 type ContentBlock = Anthropic.Beta.BetaContentBlock
@@ -380,7 +380,7 @@ export function httpTransport(base: string, token: () => Promise<string | null>)
     if (!access) throw new Error('Meld je aan in de Account-app om NEXUS AI te gebruiken.')
     const response = await fetch(`${base}/api/ai`, {
       method: 'POST',
-      headers: await aiHeaders(access),
+      headers: await assistantHeaders(access),
       body: JSON.stringify({ messages, tools }),
     })
     if (!response.ok || !response.body) {
