@@ -84,7 +84,14 @@ describe('Hey NEXUS', () => {
     ]
     expect(isWakePhrase(guess)).toBe(false)
     expect(isWakePhrase(heard('hey nexus', 0.95))).toBe(true)
-    expect(isWakePhrase([{ word: 'hey', conf: 1 }, { word: 'nexus', conf: 0.8 }])).toBe(false)
+    expect(isWakePhrase([{ word: 'hey', conf: 0.7 }, { word: 'nexus', conf: 0.79 }])).toBe(false)
+    expect(isWakePhrase([{ word: 'hey', conf: 0.7 }, { word: 'nexus', conf: 0.8 }])).toBe(true)
+  })
+
+  it('wakes on a soft "nexus" only after a very sure "hey"', () => {
+    expect(isWakePhrase([{ word: 'hey', conf: 0.95 }, { word: 'nexus', conf: 0.72 }])).toBe(true)
+    expect(isWakePhrase([{ word: 'hey', conf: 0.85 }, { word: 'nexus', conf: 0.72 }])).toBe(false)
+    expect(isWakePhrase([{ word: 'hey', conf: 0.95 }, { word: 'nexus', conf: 0.65 }])).toBe(false)
   })
 
   it('wakes on a sure "nexus" after a less sure "hey", as a Flemish "hey" often is', () => {
