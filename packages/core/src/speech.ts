@@ -119,11 +119,18 @@ export const WAKE_GRAMMAR = [
 ]
 
 /**
- * How sure the model must be of "nexus": the word that matters. A false wake in CI had 0.78 on it.
+ * How sure the model must be of "nexus": the word that matters. A false wake in CI had 0.78 on it (with a hey of 0.52).
  * 0.9 on both words (2026-12-03) also refused real wake-ups: Ethan's "hey" sounds a bit like the
  * "hay" and "hi" next to it in the grammar, which lowers its confidence without being wrong.
  */
-export const WAKE_MIN_CONF = 0.85
+export const WAKE_MIN_CONF = 0.8
+/**
+ * Lower bar for "nexus" when the model is very sure of "hey" right before it (a clear "hey nexus" with
+ * a slightly soft "nexus"). The known false wake had a doubtful "hey" (0.52), so it stays out.
+ */
+export const WAKE_MIN_CONF_LOOSE = 0.7
+/** How sure "hey" must be to use the lower bar above. */
+export const WAKE_HEY_SURE = 0.9
 /** How sure the model must be of "hey": lower, see above. */
 export const WAKE_MIN_CONF_HEY = 0.5
 
@@ -134,7 +141,8 @@ export const WAKE_MIN_CONF_HEY = 0.5
 export function isWakePhrase(heard: readonly HeardWord[], minConf = WAKE_MIN_CONF, minConfHey = WAKE_MIN_CONF_HEY): boolean {
   return heard.some((w, i) => {
     const next = heard[i + 1]
-    return w.word === 'hey' && next?.word === 'nexus' && w.conf >= minConfHey && next.conf >= minConf
+    if (w.word !== 'hey' || next?.word !== 'nexus' || w.conf < minConfHey) return false
+    return next.conf >= minConf || (w.conf >= WAKE_HEY_SURE && next.conf >= WAKE_MIN_CONF_LOOSE)
   })
 }
 

@@ -104,7 +104,7 @@ export function SpeechSettings() {
       {wake.enabled && wake.status === 'listening' && <p className="text-xs text-nx-success">Luistert naar "Hey NEXUS".</p>}
       {wake.enabled && wake.lastHeard && (
         <p className="text-xs text-nx-muted" aria-live="polite">
-          Laatst gehoord: {heardLine(wake.lastHeard)}. Voor "Hey NEXUS" moet nexus minstens 85 % halen.
+          Laatst gehoord: {heardLine(wake.lastHeard)}. Voor "Hey NEXUS" moet nexus minstens 80 % halen (70 % als "hey" er heel duidelijk voor staat).
         </p>
       )}
       {wake.enabled && wake.status === 'error' && <p className="text-xs text-nx-danger">{wake.error}</p>}
