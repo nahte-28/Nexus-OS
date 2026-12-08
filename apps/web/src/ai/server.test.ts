@@ -190,3 +190,30 @@ describe('NEXUS AI met Nemotron (NVIDIA)', () => {
     expect(allowed).toContain('x-nexus-nvidia-key')
   })
 })
+
+describe('Nemotron-header op de andere AI-functies', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+    vi.unstubAllGlobals()
+  })
+
+  it('opent cards, review, darts en study niet voor wie niet op de toelatingslijst staat', async () => {
+    vi.stubEnv('ANTHROPIC_API_KEY', 'sk-gedeeld')
+    vi.stubEnv('NEXUS_AI_ALLOWED_EMAILS', 'ethan@example.com')
+    vi.stubEnv('VITE_SUPABASE_URL', 'https://abc.supabase.co')
+    vi.stubEnv('VITE_SUPABASE_ANON_KEY', 'anon')
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ email: 'iemand@example.com' })))
+    vi.stubGlobal('fetch', fetchMock)
+    const headers = { authorization: 'Bearer good', 'x-nexus-ai-provider': 'nemotron', 'x-nexus-nvidia-key': 'nvapi-' + 'a'.repeat(30) }
+    const { POST: cards } = await import('../../../../api/cards')
+    const { POST: review } = await import('../../../../api/review')
+    const { POST: darts } = await import('../../../../api/darts')
+    const { POST: study } = await import('../../../../api/study')
+    for (const post of [cards, review, darts, study]) {
+      const response = await post(new Request('https://nexus.test/api/x', { method: 'POST', headers, body: '{}' }))
+      expect(response.status).toBe(400)
+    }
+    // Nothing went to Anthropic or NVIDIA: not even the login was asked.
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+})

@@ -101,9 +101,13 @@ export function aiErrorText(err: unknown, request: Request): string {
  * Checks that NEXUS AI is set up and that the request comes from an allowed account.
  * Returns the response to send when it does not, or null when the request may go on.
  */
-export async function aiAccess(request: Request): Promise<Response | null> {
+export async function aiAccess(request: Request, options: { nemotron?: boolean } = {}): Promise<Response | null> {
   if (unknownProvider(request)) return json(request, 400, 'Onbekende AI-aanbieder.')
-  if (aiProvider(request) === 'nemotron') return nemotronAccess(request)
+  if (aiProvider(request) === 'nemotron') {
+    // Only the assistant (api/ai.ts) can answer with Nemotron. The other endpoints would go on to
+    // use the shared Anthropic key, so a Nemotron header must never open them.
+    return options.nemotron ? nemotronAccess(request) : json(request, 400, 'Deze functie gebruikt Claude, niet Nemotron.')
+  }
   const own = request.headers.get(OWN_KEY_HEADER)?.trim()
   if (own && !ownKey(request)) return json(request, 400, 'Je eigen AI-sleutel ziet er niet uit als een Anthropic-sleutel (sk-ant-...).')
   if (!own && (!env('ANTHROPIC_API_KEY') || allowedEmails(process.env.NEXUS_AI_ALLOWED_EMAILS).size === 0)) {

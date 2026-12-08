@@ -17,7 +17,7 @@ export { allowedEmails, DEFAULT_MODEL }
  *   NEXUS_AI_ALLOWED_EMAILS   optional, comma-separated accounts that may use the shared key
  *   VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY   already set for the web app; used to check logins
  *   NEXUS_AI_MODEL            optional, defaults to claude-opus-5-5
- *   NEXUS_NEMOTRON_MODEL      optional, the Nemotron model on NVIDIA (defaults to nemotron-3-ultra)
+ *   NEXUS_NEMOTRON_MODEL      optional, the Nemotron model on NVIDIA (defaults to nvidia/nemotron-3-ultra-550b-a55b)
  *
  * Nemotron (header x-nexus-ai-provider: nemotron) only runs on the person's own NVIDIA key, sent
  * in x-nexus-nvidia-key (never in x-nexus-ai-key); there is no shared NVIDIA key.
@@ -60,7 +60,7 @@ export function OPTIONS(request: Request): Response {
 export async function POST(request: Request): Promise<Response> {
   // /api/ai?voice=1 reads an answer aloud (api/_voice.ts); it shares this function for the Hobby limit.
   if (new URL(request.url).searchParams.has('voice')) return readAloud(request)
-  const denied = await aiAccess(request)
+  const denied = await aiAccess(request, { nemotron: true })
   if (denied) return denied
 
   const raw = await request.text()
@@ -127,7 +127,7 @@ const isTimeout = (err: unknown) => err instanceof Error && (err.name === 'Timeo
 /** A Dutch message for an NVIDIA error status; says it is about the person's own key. */
 export function nvidiaErrorText(status: number): string {
   if (status === 401 || status === 403) return 'Je NVIDIA-sleutel werkt niet. Kijk hem na in NEXUS AI › Eigen sleutel.'
-  if (status === 404) return 'NVIDIA kent het Nemotron-model niet (meer). Meld het aan Ethan.'
+  if (status === 404) return 'NVIDIA kent dit Nemotron-model niet (meer). Probeer het later opnieuw of kies Claude.'
   if (status === 429) return 'Even te veel aanvragen op je NVIDIA-sleutel, of je gratis limiet is op. Probeer het zo opnieuw.'
   return status >= 500 ? 'NVIDIA heeft het even druk of is stuk. Probeer het zo opnieuw.' : `De AI-dienst van NVIDIA gaf een fout (${status}).`
 }
@@ -145,7 +145,14 @@ async function nemotronAnswer(request: Request, messages: AiMessage[], tools: An
   const encoder = new TextEncoder()
   const body = new ReadableStream<Uint8Array>({
     async start(controller) {
-      const send = (event: unknown) => controller.enqueue(encoder.encode(JSON.stringify(event) + '\n'))
+      // The reader may be gone (closed tab); then there is nobody to tell.
+      const send = (event: unknown) => {
+        try {
+          controller.enqueue(encoder.encode(JSON.stringify(event) + '\n'))
+        } catch {
+          // Stream already closed.
+        }
+      }
       try {
         // Vercel stops a function after 60 s without a word; end earlier, with a message, instead.
         const upstream = await fetch(NVIDIA_CHAT_URL, {
@@ -177,7 +184,11 @@ async function nemotronAnswer(request: Request, messages: AiMessage[], tools: An
         // Only our own Dutch texts go to the app; what the service or the network says stays here.
         send({ type: 'error', message: err instanceof AiAnswerError ? err.message : isTimeout(err) ? 'NVIDIA antwoordde niet op tijd. Probeer een kortere vraag of probeer het zo opnieuw.' : 'NVIDIA is niet bereikbaar.' })
       } finally {
-        controller.close()
+        try {
+          controller.close()
+        } catch {
+          // Already closed.
+        }
       }
     },
   })
