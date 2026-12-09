@@ -13,6 +13,21 @@ export interface CalendarEvent {
   source?: string
 }
 
+/**
+ * An all-day event (birthday, holiday, exam day) from a linked calendar. Kept as dates, not times, so
+ * it falls on the same day on every device and in every time zone. [end] is the day after the last one.
+ */
+export interface AllDayEvent {
+  /** First day, YYYY-MM-DD. */
+  date: string
+  /** The day after the last day, YYYY-MM-DD (as DTEND in iCal). */
+  end: string
+  subject: string
+  room?: string
+  /** Which linked calendar it came from; Google Agenda when absent. Not stored. */
+  source?: string
+}
+
 /** Times without a zone or Z are local time at school. */
 export const SCHOOL_TIME_ZONE = 'Europe/Brussels'
 /** How far ahead lessons are kept after a sync. */
@@ -209,6 +224,21 @@ function nthWeekdays(start: WallTime, n: number, weekday: number, interval: numb
  * are expanded, with skipped (EXDATE) and moved (RECURRENCE-ID) times; cancelled events are left out.
  */
 export function parseIcs(ics: string, from: number, to: number): CalendarEvent[] {
+  const vevents = readEvents(ics)
+
+  // Times of a repeating event that another VEVENT moved or cancelled, per UID.
+  const replaced = new Map<string, Set<number>>()
+  for (const e of vevents) {
+    const id = first(e, 'RECURRENCE-ID')
+    const uid = first(e, 'UID')?.value
+    const t = id && parseTime(id.params, id.value)
+    if (uid && t) replaced.set(uid, (replaced.get(uid) ?? new Set()).add(t))
+  }
+  return timedEvents(vevents, replaced, from, to)
+}
+
+/** The VEVENT blocks of an iCal text, as their properties (alarms inside them left out). */
+function readEvents(ics: string): Props[] {
   const lines = ics.replace(/\r?\n[ \t]/g, '').split(/\r?\n/)
   const vevents: Props[] = []
   let current: Props | null = null
@@ -232,15 +262,10 @@ export function parseIcs(ics: string, from: number, to: number): CalendarEvent[]
     }
   }
 
-  // Times of a repeating event that another VEVENT moved or cancelled, per UID.
-  const replaced = new Map<string, Set<number>>()
-  for (const e of vevents) {
-    const id = first(e, 'RECURRENCE-ID')
-    const uid = first(e, 'UID')?.value
-    const t = id && parseTime(id.params, id.value)
-    if (uid && t) replaced.set(uid, (replaced.get(uid) ?? new Set()).add(t))
-  }
+  return vevents
+}
 
+function timedEvents(vevents: Props[], replaced: Map<string, Set<number>>, from: number, to: number): CalendarEvent[] {
   const events: CalendarEvent[] = []
   for (const e of vevents) {
     if (first(e, 'STATUS')?.value.trim().toUpperCase() === 'CANCELLED') continue
@@ -271,6 +296,95 @@ export function parseIcs(ics: string, from: number, to: number): CalendarEvent[]
     }
   }
   return events.sort((a, b) => a.start - b.start).slice(0, 500)
+}
+
+const DATE_RE = /^(\d{4})(\d{2})(\d{2})$/
+const DAY_MS = 24 * 60 * 60_000
+
+/** UTC midnight of an iCal date value (20261224), or null when it is not a bare date. */
+function dateValue(value: string): number | null {
+  const m = DATE_RE.exec(value.trim())
+  return m ? Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : null
+}
+
+/** YYYY-MM-DD of a UTC midnight. */
+const isoDate = (utcMidnight: number) => new Date(utcMidnight).toISOString().slice(0, 10)
+
+/** At most this many all-day events are kept per calendar. */
+export const MAX_ALL_DAY = 200
+
+/**
+ * The all-day events (DTSTART;VALUE=DATE) that touch the days [from] up to (not including) [to],
+ * both YYYY-MM-DD, sorted by date. Yearly birthdays and other repeats are expanded, with EXDATE and
+ * RECURRENCE-ID; cancelled ones are left out. Timed events are left to parseIcs.
+ */
+export function parseIcsAllDay(ics: string, from: string, to: string): AllDayEvent[] {
+  const fromAt = Date.parse(`${from}T00:00:00Z`)
+  const toAt = Date.parse(`${to}T00:00:00Z`)
+  const vevents = readEvents(ics)
+  const replaced = new Map<string, Set<number>>()
+  for (const e of vevents) {
+    const id = first(e, 'RECURRENCE-ID')
+    const uid = first(e, 'UID')?.value
+    const t = id ? dateValue(id.value) : null
+    if (uid && t !== null) replaced.set(uid, (replaced.get(uid) ?? new Set()).add(t))
+  }
+  const out: AllDayEvent[] = []
+  for (const e of vevents) {
+    if (first(e, 'STATUS')?.value.trim().toUpperCase() === 'CANCELLED') continue
+    const start = dateValue(first(e, 'DTSTART')?.value ?? '')
+    if (start === null) continue
+    const dtend = first(e, 'DTEND')
+    const endValue = dtend ? dateValue(dtend.value) : null
+    // No DTEND (or an end on the same day) means one day.
+    const length = endValue !== null && endValue > start ? Math.round((endValue - start) / DAY_MS) : 1
+    const subject = unescape(first(e, 'SUMMARY')?.value ?? '').slice(0, 200)
+    if (!subject) continue
+    const room = unescape(first(e, 'LOCATION')?.value ?? '').slice(0, 100)
+    const rule = first(e, 'RRULE')?.value
+    let starts = [start]
+    if (rule && !first(e, 'RECURRENCE-ID')) {
+      const skip = new Set(replaced.get(first(e, 'UID')?.value ?? '') ?? [])
+      for (const ex of e.EXDATE ?? []) {
+        for (const v of ex.value.split(',')) {
+          const t = dateValue(v.slice(0, 8))
+          if (t !== null) skip.add(t)
+        }
+      }
+      const d = new Date(start)
+      // Dates count in UTC here, so midnight never moves with summer time.
+      const wall: WallTime = { y: d.getUTCFullYear(), mo: d.getUTCMonth() + 1, d: d.getUTCDate(), h: 0, mi: 0, s: 0, zone: null }
+      starts = occurrences(wall, rule, toAt).filter((t) => !skip.has(t))
+    }
+    for (const s of starts) {
+      const day = new Date(s)
+      const end = Date.UTC(day.getUTCFullYear(), day.getUTCMonth(), day.getUTCDate() + length)
+      if (end > fromAt && s < toAt) out.push({ date: isoDate(s), end: isoDate(end), subject, ...(room ? { room } : {}) })
+    }
+  }
+  return out.sort((a, b) => a.date.localeCompare(b.date)).slice(0, MAX_ALL_DAY)
+}
+
+/** The all-day events that cover the day [date] (YYYY-MM-DD). */
+export function allDayOn<T extends AllDayEvent>(events: T[], date: string): T[] {
+  return events.filter((e) => e.date <= date && date < e.end)
+}
+
+const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/
+
+export function isAllDayEvent(value: unknown): value is AllDayEvent {
+  const e = value as AllDayEvent
+  return (
+    typeof e === 'object' &&
+    e !== null &&
+    typeof e.date === 'string' &&
+    ISO_DATE_RE.test(e.date) &&
+    typeof e.end === 'string' &&
+    ISO_DATE_RE.test(e.end) &&
+    e.end > e.date &&
+    typeof e.subject === 'string' &&
+    (e.room === undefined || typeof e.room === 'string')
+  )
 }
 
 /** The lesson running now or coming next. */

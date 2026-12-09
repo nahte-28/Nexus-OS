@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { defaultProfilesState, linkedEvents } from '@nexus/core'
+import { visibleAllDay } from './agendaFeed'
 import { calendarProblems, refreshCalendars, removeExtra, syncCalendar, syncExtra, syncGoogle } from './calendar'
 import { ProfilesStore } from './store'
 
@@ -92,5 +93,38 @@ describe('keeping Google Agenda fresh', () => {
     expect(calendarProblems.getSnapshot().google).toBe('De agenda gaf een fout (404).')
     await syncGoogle(google, store, { ...failing, fetch: vi.fn(async () => new Response(ICS)) })
     expect(calendarProblems.getSnapshot().google).toBeUndefined()
+  })
+})
+
+describe('all-day events', () => {
+  const WITH_DAY = ICS.replace('END:VCALENDAR', 'BEGIN:VEVENT\r\nDTSTART;VALUE=DATE:20261024\r\nDTEND;VALUE=DATE:20261026\r\nSUMMARY:Weekend weg\r\nEND:VEVENT\r\nEND:VCALENDAR')
+  const google = 'https://calendar.google.com/calendar/ical/me%40gmail.com/private-abc/basic.ics'
+  const deps = { fetch: vi.fn(async () => new Response(WITH_DAY)), token: async () => 'token', now: () => NOW }
+
+  it('keeps them apart for Google Agenda and other calendars, never for school', async () => {
+    const store = new ProfilesStore(() => NOW, defaultProfilesState())
+    expect(await syncGoogle(google, store, deps)).toBeNull()
+    expect(await syncExtra('https://club.example.be/agenda.ics', 'Voetbal', 'c1', store, deps)).toBeNull()
+    expect(await syncCalendar(LINK, store, deps)).toBeNull()
+    const { state } = store.getSnapshot()
+    expect(state.googleAllDay).toEqual([{ date: '2026-10-24', end: '2026-10-26', subject: 'Weekend weg' }])
+    expect(state.extraEvents.c1.allDay).toHaveLength(1)
+    // Timed lists (busy time, notices, the time line) stay as they were.
+    expect(state.googleEvents.map((e) => e.subject)).toEqual(['Networking'])
+    expect(linkedEvents(state).every((e) => e.subject === 'Networking')).toBe(true)
+    expect(state.calendarEvents.map((e) => e.subject)).toEqual(['Networking'])
+  })
+
+  it('shows them on each day they cover, without hidden calendars', async () => {
+    const store = new ProfilesStore(() => NOW, defaultProfilesState())
+    await syncGoogle(google, store, deps)
+    await syncExtra('https://club.example.be/agenda.ics', 'Voetbal', 'c1', store, deps)
+    const day = (d: number) => new Date(2026, 9, d).getTime()
+    const { state } = store.getSnapshot()
+    expect(visibleAllDay(state, day(24)).map((e) => e.source)).toEqual(['google', 'c1'])
+    expect(visibleAllDay(state, day(25))).toHaveLength(2)
+    expect(visibleAllDay(state, day(26))).toHaveLength(0)
+    const hidden = { ...state, calendarLook: { c1: { color: 'green' as const, hidden: true } } }
+    expect(visibleAllDay(hidden, day(24)).map((e) => e.source)).toEqual(['google'])
   })
 })

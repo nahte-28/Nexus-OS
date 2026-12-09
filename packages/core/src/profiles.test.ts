@@ -22,6 +22,7 @@ import {
   newerState,
   nextLesson,
   parseProfilesState,
+  linkedAllDay,
   profileApps,
   profileAppsWithModules,
   chooseProfileApps,
@@ -420,5 +421,21 @@ describe('profile by the work rota', () => {
     expect(parseProfilesState(old).profiles.work.id).toBe('work')
     // The rota switches to it during a shift by default.
     expect(DEFAULT_WORK.profile).toBe('work')
+  })
+})
+
+describe('all-day events in the profiles state', () => {
+  it('keeps valid all-day events and drops broken ones', () => {
+    const parsed = parseProfilesState({
+      googleAllDay: [{ date: '2026-12-24', end: '2026-12-25', subject: 'Kerstavond' }, { date: 'x', end: 'y', subject: 'kapot' }],
+      extraCalendars: [{ id: 'c1', name: 'Club', url: 'https://club.example.be/a.ics' }],
+      extraEvents: { c1: { events: [], allDay: [{ date: '2026-12-28', end: '2026-12-31', subject: 'Kamp' }], syncedAt: 1 } },
+    })
+    expect(parsed.googleAllDay).toEqual([{ date: '2026-12-24', end: '2026-12-25', subject: 'Kerstavond' }])
+    expect(linkedAllDay(parsed)).toEqual([
+      { date: '2026-12-24', end: '2026-12-25', subject: 'Kerstavond', source: 'google' },
+      { date: '2026-12-28', end: '2026-12-31', subject: 'Kamp', room: 'Club', source: 'c1' },
+    ])
+    expect(parseProfilesState(null).googleAllDay).toEqual([])
   })
 })

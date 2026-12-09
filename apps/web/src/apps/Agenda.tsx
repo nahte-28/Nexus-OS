@@ -27,6 +27,7 @@ import {
   TARGET_LABELS,
   type AccentId,
   type AgendaEntry,
+  type AllDayEvent,
   type DagstartSettings,
   type Appointment,
   type Deadline,
@@ -63,6 +64,7 @@ import { InviteFriends, InvitedBy, InviteInbox } from '../agenda/Invites'
 import { onReveal, takeReveal } from '../search/reveal'
 import { profilesStore, useProfiles } from '../profiles/store'
 import { calendarProblems, refreshCalendars, refreshOnOpen } from '../profiles/calendar'
+import { visibleAllDay } from '../profiles/agendaFeed'
 import { remindersStore } from '../reminders/store'
 import { autoReview, makeReview, setAutoReview, weekInput } from '../review/week'
 import { ACCENTS } from '../theme/accents'
@@ -229,6 +231,7 @@ function Overview({ onAdd }: { onAdd: (tab: 'Deadlines' | 'Afspraken') => void }
   const look = new Map(sources.map((s) => [s.id, s]))
   const shown = (e: AgendaEntry) => !('source' in e && e.source && look.get(e.source)?.hidden)
   const birthdays = useBirthdays()
+  const allDay = (day: number) => visibleAllDay(state, day)
   const [view, setView] = useState<AgendaView>(readView)
   const chooseView = (v: AgendaView) => {
     setView(v)
@@ -272,7 +275,7 @@ function Overview({ onAdd }: { onAdd: (tab: 'Deadlines' | 'Afspraken') => void }
         </section>
       )}
       {sources.length > 1 && <CalendarLegend sources={sources} lead={state.calendarLead} />}
-      {view === 'rooster' && <WeekGrid input={input} shown={shown} look={look} projects={projects} now={now} birthdays={birthdays} />}
+      {view === 'rooster' && <WeekGrid input={input} shown={shown} look={look} projects={projects} now={now} birthdays={birthdays} allDay={allDay} />}
       {/* In a wide window (fullscreen) the seven days stand next to each other, like a week on paper. */}
       {view === 'lijst' && (
         <div className="@container">
@@ -284,8 +287,9 @@ function Overview({ onAdd }: { onAdd: (tab: 'Deadlines' | 'Afspraken') => void }
                 <section key={day} aria-label={dayTitle(day, today)} className="min-w-0 space-y-1 @5xl:min-h-72 @5xl:rounded-lg @5xl:border @5xl:border-nx-border @5xl:p-3">
                   <h3 className="font-medium">{dayTitle(day, today)}</h3>
                   {birthdays(day).map((b) => <p key={b} className="text-sm">🎂 {b}</p>)}
+                  {allDay(day).map((e, i) => <AllDayLine key={i} event={e} look={look} />)}
                   {entries.length === 0 ? (
-                    birthdays(day).length > 0 ? null :
+                    birthdays(day).length > 0 || allDay(day).length > 0 ? null :
                     <p className="text-nx-muted">Niets gepland.</p>
                   ) : (
                     <ul className="space-y-1">
@@ -311,6 +315,29 @@ function Overview({ onAdd }: { onAdd: (tab: 'Deadlines' | 'Afspraken') => void }
       )}
     </>
   )
+}
+
+/** An all-day event above a day (birthday, holiday from Google Agenda): its calendar's dot and title. */
+function AllDayLine({ event, look, compact = false }: { event: AllDayEvent; look: Map<string, CalendarSource>; compact?: boolean }) {
+  const color = look.get(event.source ?? 'google')?.color
+  const last = new Date(`${event.end}T12:00:00`)
+  last.setDate(last.getDate() - 1)
+  const days = event.end > nextDate(event.date) ? `, tot ${last.toLocaleDateString('nl-BE', { day: 'numeric', month: 'short' })}` : ''
+  const label = `Hele dag: ${event.subject}${event.room ? ` (${event.room})` : ''}${days}`
+  return (
+    <span title={label} className={`flex min-w-0 items-center gap-1.5 ${compact ? 'text-[10px] font-normal text-nx-text' : 'text-sm'}`}>
+      <span aria-hidden className={`inline-block shrink-0 rounded-full ${compact ? 'h-1.5 w-1.5' : 'h-2 w-2'} ${color ? DOT[color] : 'bg-nx-muted'}`} />
+      <span className="sr-only">Hele dag: </span>
+      <span className="truncate">{event.subject}</span>
+    </span>
+  )
+}
+
+/** The day after a YYYY-MM-DD date. */
+function nextDate(date: string): string {
+  const d = new Date(`${date}T12:00:00Z`)
+  d.setUTCDate(d.getUTCDate() + 1)
+  return d.toISOString().slice(0, 10)
 }
 
 /** Who is jarig on a day, from Contacten (empty while that module is off). */
@@ -342,8 +369,9 @@ function blockClass(e: AgendaEntry, look: Map<string, CalendarSource>): string {
 const HOUR_PX = 48
 
 /** Week as a timetable: a column per day, every agenda in its own colour. */
-function WeekGrid({ input, shown, look, projects, now, birthdays }: {
+function WeekGrid({ input, shown, look, projects, now, birthdays, allDay }: {
   birthdays: (day: number) => string[]
+  allDay: (day: number) => AllDayEvent[]
   input: Parameters<typeof agendaDay>[0]
   shown: (e: AgendaEntry) => boolean
   look: Map<string, CalendarSource>
@@ -386,6 +414,7 @@ function WeekGrid({ input, shown, look, projects, now, birthdays }: {
             <div key={d} className={`border-b border-l border-nx-border px-1 py-1 text-center text-xs ${d === today ? 'font-semibold text-nx-accent' : 'text-nx-muted'}`}>
               {new Date(d).toLocaleDateString('nl-BE', { weekday: 'short', day: 'numeric' })}
               {birthdays(d).map((b) => <span key={b} className="block truncate text-[10px] font-normal text-nx-text" title={b}>🎂 {b}</span>)}
+              {allDay(d).map((e, i) => <AllDayLine key={i} event={e} look={look} compact />)}
             </div>
           ))}
           <div className="relative" style={{ height }}>

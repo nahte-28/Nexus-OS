@@ -5,6 +5,7 @@ import { habitsStore } from '../habits/store'
 import { lifeStore } from '../life/store'
 import { remindersStore } from '../reminders/store'
 import { useNotes } from '../state/useNotes'
+import { visibleAllDay } from './agendaFeed'
 import { useProfiles } from './store'
 
 const DAY_MS = 86_400_000
@@ -28,7 +29,8 @@ export function useEmptyWidgets(now: number): ReadonlySet<WidgetId> {
 
   const input = { calendarEvents: state.calendarEvents, googleEvents: linkedEvents(state), timetable: state.lessons, items: life, reminders }
   const hidden = new Set(calendarSources(state).filter((c) => c.hidden).map((c) => c.id))
-  const dayEmpty = (day: number) => agendaDay(input, day).every((e) => 'source' in e && e.source && hidden.has(e.source))
+  // A day with only an all-day event (a birthday, a holiday) is not empty either.
+  const dayEmpty = (day: number) => agendaDay(input, day).every((e) => 'source' in e && e.source && hidden.has(e.source)) && visibleAllDay(state, day).length === 0
   const today = startOfDay(now)
 
   const empty = new Set<WidgetId>()

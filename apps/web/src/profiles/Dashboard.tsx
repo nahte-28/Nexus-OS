@@ -55,7 +55,7 @@ import { remindersStore } from '../reminders/store'
 import { notesStore } from '../state/notesStore'
 import { useNotes } from '../state/useNotes'
 import { profilesStore, useProfiles } from './store'
-import { visibleAgendaDay } from './agendaFeed'
+import { visibleAgendaDay, visibleAllDay } from './agendaFeed'
 import { AboutMe } from './AboutMe'
 import { CountUp } from '../ui/CountUp'
 import { useSpotlight } from '../ui/spotlight'
@@ -712,8 +712,9 @@ function AgendaWeek({ rows, now, onOpenApp }: { rows: number; now: number; onOpe
   const input = { calendarEvents: state.calendarEvents, googleEvents: linkedEvents(state), timetable: state.lessons, items: life, reminders }
   const perDay = Math.max(3, rows * 5)
   const dayEntries = (day: number) => visibleAgendaDay(input, state, day)
+  const allDay = (day: number) => visibleAllDay(state, day)
   // A narrow widget (the phone) with an empty week says so in one line instead of seven empty days.
-  const weekEmpty = days.every((day) => dayEntries(day).length === 0)
+  const weekEmpty = days.every((day) => dayEntries(day).length === 0 && allDay(day).length === 0)
   return (
     <div className={`${tileClass('main')} @container flex h-full flex-col overflow-hidden rounded-xl border p-4`}>
       <div className="mb-2 flex items-center justify-between gap-2">
@@ -726,6 +727,7 @@ function AgendaWeek({ rows, now, onOpenApp }: { rows: number; now: number; onOpe
       <ol className={`${weekEmpty ? 'hidden @md:grid' : 'grid'} min-h-0 flex-1 [grid-auto-rows:100%] grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-2 overflow-hidden`}>
         {days.map((day) => {
           const entries = dayEntries(day)
+          const wholeDay = allDay(day)
           const isToday = day === today
           const title = isToday ? 'Vandaag' : day === days[1] ? 'Morgen' : new Date(day).toLocaleDateString('nl-BE', { weekday: 'short', day: 'numeric', month: 'short' })
           return (
@@ -733,8 +735,14 @@ function AgendaWeek({ rows, now, onOpenApp }: { rows: number; now: number; onOpe
               <button type="button" onClick={() => onOpenApp('agenda')} className={`mb-1 text-left text-sm font-semibold first-letter:uppercase after:absolute after:inset-0 after:rounded-xl ${isToday ? 'text-nx-accent' : ''}`}>
                 {title}
               </button>
+              {wholeDay.map((e, i) => (
+                <p key={i} title={`Hele dag: ${e.subject}`} className="mb-1 truncate text-xs font-medium">
+                  <span className="sr-only">Hele dag: </span>
+                  {e.subject}
+                </p>
+              ))}
               {entries.length === 0 ? (
-                <p className="text-xs text-nx-muted">Niets gepland.</p>
+                wholeDay.length > 0 ? null : <p className="text-xs text-nx-muted">Niets gepland.</p>
               ) : (
                 <ul className="min-h-0 space-y-1 overflow-hidden text-xs">
                   {entries.slice(0, perDay).map((e, i) => (
@@ -785,6 +793,7 @@ function MyDay({ now, onOpenApp }: { now: number; onOpenApp: OpenApp }) {
   const reminders = useSyncExternalStore(remindersStore.subscribe, remindersStore.getSnapshot)
   const input = { calendarEvents: state.calendarEvents, googleEvents: linkedEvents(state), timetable: state.lessons, items: life, reminders }
   const entries = visibleAgendaDay(input, state, startOfDay(now))
+  const wholeDay = visibleAllDay(state, startOfDay(now))
   const day = dayTimeline(entries, now)
   const past = day ? day.blocks.filter((b) => b.entry.end <= now).length : 0
   const stageOf = (e: TimedEntry) => (e.end <= now ? 'past' : e === day?.current ? 'now' : e === day?.next ? 'next' : 'later')
@@ -803,6 +812,7 @@ function MyDay({ now, onOpenApp }: { now: number; onOpenApp: OpenApp }) {
           </button>
         )}
       </div>
+      {wholeDay.length > 0 && <p className="mt-1 truncate text-sm text-nx-muted">Hele dag: {wholeDay.map((e) => e.subject).join(', ')}</p>}
       {day && (
         <>
           {/* Wide: the time line. */}

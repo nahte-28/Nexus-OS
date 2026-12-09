@@ -1,4 +1,4 @@
-import { CALENDAR_DAYS_AHEAD, calendarUrl, googleCalendarUrl, icsUrl, MAX_EXTRA_CALENDARS, parseIcs, type CalendarEvent } from '@nexus/core'
+import { CALENDAR_DAYS_AHEAD, calendarUrl, googleCalendarUrl, icsUrl, localDate, MAX_EXTRA_CALENDARS, parseIcs, parseIcsAllDay, type AllDayEvent, type CalendarEvent } from '@nexus/core'
 import { logEvent } from '../devtools/log'
 import { apiBase } from '../platform/desktop'
 import { supabase } from '../sync/supabase'
@@ -42,8 +42,13 @@ async function accessToken(): Promise<string | null> {
 type Deps = { fetch: Fetch; token: () => Promise<string | null>; now: () => number }
 const defaultDeps: Deps = { fetch: (u, i) => fetch(u, i), token: accessToken, now: Date.now }
 
-/** The coming weeks of events behind [url], fetched through the NEXUS server, or an error text in Dutch. */
-async function fetchEvents(url: string, deps: Deps): Promise<CalendarEvent[] | string> {
+type Fetched = { events: CalendarEvent[]; allDay: AllDayEvent[] }
+
+/**
+ * The coming weeks of events behind [url], fetched through the NEXUS server, or an error text in Dutch.
+ * All-day events only for linked calendars: on the school calendar those are holidays, not lessons.
+ */
+async function fetchEvents(url: string, deps: Deps, withAllDay: boolean): Promise<Fetched | string> {
   const token = await deps.token()
   if (!token) return 'Meld je aan in de Account-app om je agenda op te halen.'
   let text: string
@@ -62,7 +67,11 @@ async function fetchEvents(url: string, deps: Deps): Promise<CalendarEvent[] | s
     return 'Geen verbinding. Wat al opgehaald was, blijft bewaard.'
   }
   const now = deps.now()
-  return parseIcs(text, now - 24 * 60 * 60_000, now + CALENDAR_DAYS_AHEAD * 24 * 60 * 60_000)
+  const to = now + CALENDAR_DAYS_AHEAD * 24 * 60 * 60_000
+  return {
+    events: parseIcs(text, now - 24 * 60 * 60_000, to),
+    allDay: withAllDay ? parseIcsAllDay(text, localDate(now - 24 * 60 * 60_000), localDate(to)) : [],
+  }
 }
 
 /**
@@ -76,9 +85,10 @@ export async function syncCalendar(
 ): Promise<string | null> {
   const url = calendarUrl(link)
   if (!url) return 'Dit is geen agendalink van school. Kopieer de link van "Koppel agenda" op het intranet.'
-  const events = await fetchEvents(url, deps)
-  calendarProblems.set('school', typeof events === 'string' ? events : null)
-  if (typeof events === 'string') return events
+  const fetched = await fetchEvents(url, deps, false)
+  calendarProblems.set('school', typeof fetched === 'string' ? fetched : null)
+  if (typeof fetched === 'string') return fetched
+  const { events } = fetched
   store.update((s) => ({ ...s, calendarUrl: url, calendarEvents: events, calendarSyncedAt: deps.now() }))
   logEvent('system', `Agenda: ${events.length} lessen opgehaald`)
   return null
@@ -92,11 +102,12 @@ export async function syncGoogle(
 ): Promise<string | null> {
   const url = googleCalendarUrl(link)
   if (!url) return 'Dit is geen iCal-adres van Google Agenda. Kopieer het "Geheime adres in iCal-indeling" uit de instellingen van je agenda.'
-  const events = await fetchEvents(url, deps)
-  calendarProblems.set('google', typeof events === 'string' ? events : null)
-  if (typeof events === 'string') return events
-  store.update((s) => ({ ...s, googleUrl: url, googleEvents: events, googleSyncedAt: deps.now() }))
-  logEvent('system', `Google Agenda: ${events.length} afspraken opgehaald`)
+  const fetched = await fetchEvents(url, deps, true)
+  calendarProblems.set('google', typeof fetched === 'string' ? fetched : null)
+  if (typeof fetched === 'string') return fetched
+  const { events, allDay } = fetched
+  store.update((s) => ({ ...s, googleUrl: url, googleEvents: events, googleAllDay: allDay, googleSyncedAt: deps.now() }))
+  logEvent('system', `Google Agenda: ${events.length} afspraken en ${allDay.length} hele dagen opgehaald`)
   return null
 }
 
@@ -117,14 +128,15 @@ export async function syncExtra(
   const existing = extraCalendars.find((c) => c.id === id)
   if (!existing && extraCalendars.some((c) => c.url === url)) return 'Deze agenda is al gekoppeld.'
   if (!existing && extraCalendars.length >= MAX_EXTRA_CALENDARS) return `Je kunt hoogstens ${MAX_EXTRA_CALENDARS} andere agenda's koppelen.`
-  const events = await fetchEvents(url, deps)
-  if (existing) calendarProblems.set(id, typeof events === 'string' ? events : null)
-  if (typeof events === 'string') return events
+  const fetched = await fetchEvents(url, deps, true)
+  if (existing) calendarProblems.set(id, typeof fetched === 'string' ? fetched : null)
+  if (typeof fetched === 'string') return fetched
+  const { events, allDay } = fetched
   const label = name.trim().slice(0, 40) || existing?.name || new URL(url).hostname
   store.update((s) => ({
     ...s,
     extraCalendars: s.extraCalendars.some((c) => c.id === id) ? s.extraCalendars.map((c) => (c.id === id ? { id, name: label, url } : c)) : [...s.extraCalendars, { id, name: label, url }],
-    extraEvents: { ...s.extraEvents, [id]: { events, syncedAt: deps.now() } },
+    extraEvents: { ...s.extraEvents, [id]: { events, ...(allDay.length > 0 ? { allDay } : {}), syncedAt: deps.now() } },
   }))
   logEvent('system', `Agenda ${label}: ${events.length} afspraken opgehaald`)
   return null
