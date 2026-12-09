@@ -5,6 +5,8 @@ import {
   explainActive,
   lessonBlocks,
   parseAgendaRule,
+  parseWorkRule,
+  workPhase,
   parseProfileHistory,
   klashubLink,
   activeProfile,
@@ -337,5 +339,68 @@ describe('profiles 2.0: profile by the agenda and why it is active', () => {
     expect(addProfileChange(history, { at: 2, profile: 'school', from: 'school', reason: 'agenda', why: 'Les A' })).toBe(history)
     history = addProfileChange(history, { at: 3, profile: 'personal', from: 'school', reason: 'default', why: 'Je standaardprofiel' })
     expect(parseProfileHistory(JSON.parse(JSON.stringify([...history, { at: 'x' }]))).map((c) => c.at)).toEqual([3, 1])
+  })
+})
+
+describe('profile by the work rota', () => {
+  const D = (iso: string) => at(iso)
+  // Wednesday 2026-10-21: shift 09:00-17:00 in Google Agenda, a whole-day event and an unrelated one.
+  const workState = (): ProfilesState => {
+    const s = state()
+    s.schedule = { ...s.schedule, enabled: false }
+    s.work = { enabled: true, profile: 'developer', match: 'werken', leadMinutes: 15 }
+    s.googleEvents = [
+      { start: D('2026-10-21T09:00:00+02:00'), end: D('2026-10-21T17:00:00+02:00'), subject: 'Werken' },
+      { start: D('2026-10-21T00:00:00+02:00'), end: D('2026-10-22T00:00:00+02:00'), subject: 'Werken thuis (hele dag)' },
+      { start: D('2026-10-21T19:00:00+02:00'), end: D('2026-10-21T20:00:00+02:00'), subject: 'Tandarts' },
+    ]
+    s.extraCalendars = [{ id: 'club', name: 'Club', url: 'https://example.com/a.ics' }]
+    s.extraEvents = { club: { syncedAt: 1, events: [{ start: D('2026-10-22T08:00:00+02:00'), end: D('2026-10-22T12:00:00+02:00'), subject: 'Extra WERKEN-shift' }] } }
+    return s
+  }
+
+  it('switches a little before a shift and back after it, whatever the case of the title', () => {
+    const s = workState()
+    expect(activeProfile(s, D('2026-10-21T08:30:00+02:00'))).toEqual({ id: 'personal', reason: 'default' })
+    expect(activeProfile(s, D('2026-10-21T08:45:00+02:00'))).toEqual({ id: 'developer', reason: 'work' })
+    expect(explainActive(s, D('2026-10-21T08:50:00+02:00'))).toBe('Shift Werken begint om 09:00')
+    expect(explainActive(s, D('2026-10-21T12:00:00+02:00'))).toBe('Shift Werken, 09:00–17:00')
+    expect(activeProfile(s, D('2026-10-21T17:00:00+02:00')).reason).toBe('default')
+    // A shift from another linked calendar counts too.
+    expect(activeProfile(s, D('2026-10-22T09:00:00+02:00'))).toEqual({ id: 'developer', reason: 'work' })
+  })
+
+  it('ignores whole days, other titles, and an empty rule', () => {
+    const s = workState()
+    s.googleEvents = s.googleEvents.filter((e) => e.subject !== 'Werken')
+    expect(workPhase(s, D('2026-10-21T12:00:00+02:00'))).toBeNull()
+    expect(workPhase({ ...workState(), work: { ...s.work, enabled: false } }, D('2026-10-21T12:00:00+02:00'))).toBeNull()
+    expect(workPhase({ ...workState(), work: { ...s.work, match: '  ' } }, D('2026-10-21T12:00:00+02:00'))).toBeNull()
+    expect(workPhase({ ...workState(), work: { ...s.work, match: 'tandarts' } }, D('2026-10-21T19:30:00+02:00'))?.kind).toBe('during')
+  })
+
+  it('lets the hours and a lesson go first, and a choice by hand hold until the shift ends', () => {
+    const lesson = workState()
+    lesson.agenda = { enabled: true, profile: 'school', leadMinutes: 0, bridgeMinutes: 0 }
+    lesson.calendarEvents = [{ start: D('2026-10-21T10:00:00+02:00'), end: D('2026-10-21T11:00:00+02:00'), subject: 'Wiskunde' }]
+    expect(activeProfile(lesson, D('2026-10-21T10:30:00+02:00'))).toEqual({ id: 'school', reason: 'agenda' })
+    expect(activeProfile(lesson, D('2026-10-21T11:30:00+02:00'))).toEqual({ id: 'developer', reason: 'work' })
+    const hours = workState()
+    hours.schedule = { ...hours.schedule, enabled: true, days: [3], start: '08:00', end: '18:00', profile: 'school' }
+    expect(activeProfile(hours, D('2026-10-21T12:00:00+02:00'))).toEqual({ id: 'school', reason: 'schedule' })
+
+    const s = chooseProfile(workState(), 'gaming', D('2026-10-21T12:00:00+02:00'))
+    expect(activeProfile(s, D('2026-10-21T14:00:00+02:00'))).toEqual({ id: 'gaming', reason: 'override' })
+    expect(activeProfile(s, D('2026-10-21T17:30:00+02:00')).reason).toBe('default')
+    // Picking what the rota already gives clears the choice.
+    expect(chooseProfile(workState(), 'developer', D('2026-10-21T12:00:00+02:00')).override).toBeNull()
+  })
+
+  it('repairs stored copies: older ones have the rule off, bad values fall back', () => {
+    expect(parseProfilesState({}).work).toEqual({ enabled: false, profile: 'personal', match: 'Werken', leadMinutes: 0 })
+    expect(parseWorkRule({ enabled: true, profile: 'nope', match: '  Shift  ', leadMinutes: 7 })).toEqual({ enabled: true, profile: 'personal', match: 'Shift', leadMinutes: 0 })
+    expect(parseWorkRule({ match: 'x'.repeat(100) }).match).toHaveLength(40)
+    expect(parseProfileHistory([{ at: 1, profile: 'developer', from: null, reason: 'work', why: 'Shift Werken' }])).toHaveLength(1)
+    expect(parseProfilesState(JSON.parse(JSON.stringify(workState()))).work.match).toBe('werken')
   })
 })

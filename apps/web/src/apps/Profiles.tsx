@@ -9,6 +9,9 @@ import {
   AGENDA_BRIDGE_CHOICES,
   AGENDA_LEAD_CHOICES,
   agendaPhase,
+  linkedEvents,
+  MAX_WORK_MATCH,
+  workPhase,
   DEFAULT_KLASHUB_URL,
   lessonBlocks,
   isTime,
@@ -918,6 +921,73 @@ function AgendaSettings() {
       </p>
       <p className="text-xs text-nx-muted">Het uurschema hierboven gaat voor. Een keuze met de hand of door een flow ook, tot het schema of de les wisselt.</p>
       <ServerAgenda />
+      <WorkSettings />
+    </fieldset>
+  )
+}
+
+/** Profiles: switch profile while a work shift from a linked calendar runs. */
+function WorkSettings() {
+  const { state } = useProfiles()
+  const w = state.work
+  const set = (patch: Partial<typeof w>) => profilesStore.update((st) => ({ ...st, work: { ...st.work, ...patch } }))
+  const now = Date.now()
+  const linked = Boolean(state.googleUrl) || state.extraCalendars.length > 0
+  const phase = workPhase({ ...state, work: { ...w, enabled: true } }, now)
+  const needle = w.match.trim().toLowerCase()
+  const next = linkedEvents(state)
+    .filter((e) => e.start > now && e.subject.toLowerCase().includes(needle))
+    .sort((a, b) => a.start - b.start)[0]
+  const time = (t: number) => new Date(t).toLocaleTimeString('nl-BE', { hour: '2-digit', minute: '2-digit' })
+  const day = (t: number) => new Date(t).toLocaleDateString('nl-BE', { weekday: 'long', day: 'numeric', month: 'long' })
+  return (
+    <fieldset className="space-y-3 border-t border-nx-border pt-3">
+      <legend className="font-semibold">Volgens je werkrooster</legend>
+      <label className="flex items-center gap-2">
+        <input type="checkbox" role="switch" className="nx-switch" checked={w.enabled} onChange={(e) => set({ enabled: e.target.checked })} />
+        Profiel wisselen tijdens een shift
+      </label>
+      <div className="grid gap-2 sm:grid-cols-3">
+        <label className="flex flex-col gap-1">
+          Profiel tijdens je shift
+          <select className={field} value={w.profile} disabled={!w.enabled} onChange={(e) => set({ profile: e.target.value as ProfileId })}>
+            {PROFILE_IDS.map((pid) => (
+              <option key={pid} value={pid}>
+                {state.profiles[pid].name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="flex flex-col gap-1">
+          Naam van je shift in je agenda
+          <input className={field} value={w.match} maxLength={MAX_WORK_MATCH} disabled={!w.enabled} onChange={(e) => set({ match: e.target.value })} onBlur={() => !w.match.trim() && set({ match: 'Werken' })} />
+        </label>
+        <label className="flex flex-col gap-1">
+          Al wisselen voor een shift
+          <select className={field} value={w.leadMinutes} disabled={!w.enabled} onChange={(e) => set({ leadMinutes: Number(e.target.value) })}>
+            {AGENDA_LEAD_CHOICES.map((n) => (
+              <option key={n} value={n}>
+                {n === 0 ? 'Bij het begin' : `${n} min vooraf`}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <p className="text-nx-muted" role="status">
+        {!linked
+          ? 'Koppel eerst je Google Agenda (of een andere agenda) in Agenda, dan ziet NEXUS je shifts.'
+          : phase
+            ? phase.kind === 'during'
+              ? `Nu: ${phase.shift.subject}, ${time(phase.shift.start)}–${time(phase.shift.end)}.`
+              : `${phase.shift.subject} begint om ${time(phase.shift.start)}.`
+            : next
+              ? `Volgende shift: ${day(next.start)}, ${time(next.start)}–${time(next.end)}.`
+              : !state.googleSyncedAt && state.extraCalendars.length === 0
+                ? 'Je agenda is nog niet opgehaald. Open de Agenda even.'
+                : `Geen komende shift gevonden met "${w.match.trim() || 'Werken'}" in de titel.`}
+      </p>
+      <p className="text-xs text-nx-muted">Een uurschema of les gaat voor. Een agenda die je in de Agenda verborgen hebt, telt hier nog wel mee. Hele dagen tellen niet als shift.</p>
+      <p className="text-xs text-nx-muted">Dit geldt voor NEXUS op je toestellen. Flows op de server kennen je werkrooster niet: een profiel dat zo'n flow tijdens een shift kiest, kan daardoor eerder terugspringen.</p>
     </fieldset>
   )
 }
@@ -949,6 +1019,7 @@ const REASON_LABELS: Record<ActiveReason, string> = {
   override: 'Gekozen',
   schedule: 'Uurschema',
   agenda: 'Lesrooster',
+  work: 'Werkrooster',
   return: 'Terug',
   default: 'Standaard',
 }

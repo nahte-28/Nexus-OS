@@ -292,6 +292,7 @@ const PROFILE_SETTING_LABELS: Record<string, string> = {
   klashubUrl: 'KlasHub-adres',
   dagstart: 'Dagstart',
   agenda: 'Profiel volgens lesrooster',
+  work: 'Profiel volgens werkrooster',
 }
 
 const itemName = (x: Record<string, unknown>) => (typeof x.name === 'string' && x.name ? x.name : String(x.id))
@@ -466,6 +467,12 @@ function diffProfiles(now: Record<string, unknown>, then: Record<string, unknown
   if (stableJson(aa) !== stableJson(ab)) {
     const describe = (a: Record<string, unknown>) => (a.enabled ? `aan (${PROFILE_NAMES[String(a.profile)] ?? ''})` : 'uit')
     push('Profiel volgens lesrooster', `${describe(aa)} → ${describe(ab)}`)
+  }
+  const wa = obj(now.work)
+  const wb = obj(then.work)
+  if (stableJson(wa) !== stableJson(wb)) {
+    const describe = (w: Record<string, unknown>) => (w.enabled ? `aan (${PROFILE_NAMES[String(w.profile)] ?? ''}, "${String(w.match ?? '')}")` : 'uit')
+    push('Profiel volgens werkrooster', `${describe(wa)} → ${describe(wb)}`)
   }
 }
 

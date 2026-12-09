@@ -93,6 +93,35 @@ export interface AgendaRule {
   bridgeMinutes: number
 }
 
+/**
+ * A profile while a work shift runs: an event in a linked calendar (Google Agenda, ...) whose title
+ * contains [match], from [leadMinutes] before it starts until it ends.
+ */
+export interface WorkRule {
+  enabled: boolean
+  profile: ProfileId
+  /** Part of the event title that marks a shift, matched without regard to case. */
+  match: string
+  leadMinutes: number
+}
+
+export const DEFAULT_WORK: WorkRule = { enabled: false, profile: 'personal', match: 'Werken', leadMinutes: 0 }
+export const MAX_WORK_MATCH = 40
+/** A shift is shorter than this; longer events (whole days, trips) are not shifts. */
+const MAX_SHIFT_MS = 20 * 3_600_000
+
+export function parseWorkRule(raw: unknown): WorkRule {
+  if (typeof raw !== 'object' || raw === null) return { ...DEFAULT_WORK }
+  const r = raw as Partial<WorkRule>
+  const match = typeof r.match === 'string' ? r.match.trim().slice(0, MAX_WORK_MATCH) : ''
+  return {
+    enabled: r.enabled === true,
+    profile: PROFILE_IDS.includes(r.profile as ProfileId) ? (r.profile as ProfileId) : DEFAULT_WORK.profile,
+    match: match || DEFAULT_WORK.match,
+    leadMinutes: AGENDA_LEAD_CHOICES.includes(r.leadMinutes as number) ? (r.leadMinutes as number) : DEFAULT_WORK.leadMinutes,
+  }
+}
+
 /** A class as NEXUS stores it, e.g. " 1it-3 " becomes 1IT3: 2 to 8 capitals and digits; null otherwise. */
 export function normalizeKlas(raw: string): string | null {
   const k = raw.replace(/[^0-9A-Za-z]/g, '').toUpperCase()
@@ -175,6 +204,8 @@ export interface ProfilesState {
   dagstart: DagstartSettings
   /** Profiles 2.0: the profile while lessons run. */
   agenda: AgendaRule
+  /** The profile while a work shift from a linked calendar runs. */
+  work: WorkRule
   /** Your class, e.g. 1IT3; Teams shows the teams open to it. Empty when not set. */
   klas: string
   /** Instellingen › Apps aan/uit: your switches, the same on every device. */
@@ -293,6 +324,7 @@ export function defaultProfilesState(): ProfilesState {
     calendarLead: 30,
     dagstart: parseDagstart(null),
     agenda: { ...DEFAULT_AGENDA },
+    work: { ...DEFAULT_WORK },
     klas: '',
     features: {},
     appSwitches: {},
@@ -345,7 +377,7 @@ export function isWindowOpen(schedule: ProfileSchedule, at: number): boolean {
   return (schedule.days.includes(day) && now >= start) || (schedule.days.includes(yesterday) && now < end)
 }
 
-export type ActiveReason = 'override' | 'schedule' | 'agenda' | 'return' | 'default'
+export type ActiveReason = 'override' | 'schedule' | 'agenda' | 'work' | 'return' | 'default'
 
 /** One lesson as a span of time, from the school calendar or the weekly timetable. */
 export interface LessonBlock {
@@ -399,19 +431,41 @@ export function agendaPhase(state: Pick<ProfilesState, 'calendarEvents' | 'lesso
   return null
 }
 
-/** Either automatic window: the hours of School Mode or the agenda rule. */
+export type WorkPhase = { kind: 'before' | 'during'; shift: CalendarEvent }
+
+/**
+ * Whether the work rule holds at [at]: a shift of a linked calendar is running, or starts within
+ * the lead time. Events of a whole day are no shifts; the one that started last wins in an overlap.
+ */
+export function workPhase(state: Pick<ProfilesState, 'work' | 'googleEvents' | 'extraCalendars' | 'extraEvents'>, at: number): WorkPhase | null {
+  const rule = state.work
+  if (!rule?.enabled) return null
+  const needle = rule.match.trim().toLowerCase()
+  if (!needle) return null
+  const shifts = linkedEvents(state)
+    .filter((e) => e.end > e.start && e.end - e.start < MAX_SHIFT_MS && e.subject.toLowerCase().includes(needle))
+    .sort((a, b) => a.start - b.start)
+  const during = [...shifts].reverse().find((e) => e.start <= at && at < e.end)
+  if (during) return { kind: 'during', shift: during }
+  const soon = shifts.find((e) => e.start > at && e.start - rule.leadMinutes * 60_000 <= at)
+  return soon ? { kind: 'before', shift: soon } : null
+}
+
+/** Either automatic window: the hours of School Mode, the agenda rule or the work rule. */
 function autoOpen(state: ProfilesState, at: number): boolean {
-  return isWindowOpen(state.schedule, at) || agendaPhase(state, at) !== null
+  return isWindowOpen(state.schedule, at) || agendaPhase(state, at) !== null || workPhase(state, at) !== null
 }
 
 /** The profile that applies at [at]; evaluated fresh every time, so reopening NEXUS is always right. */
 export function activeProfile(state: ProfilesState, at: number): { id: ProfileId; reason: ActiveReason } {
   const hours = isWindowOpen(state.schedule, at)
   const agenda = !hours && agendaPhase(state, at) !== null
+  const work = !hours && !agenda && workPhase(state, at) !== null
   const o = state.override
-  if (o && overrideHolds(o, hours || agenda, at)) return { id: o.profile, reason: 'override' }
+  if (o && overrideHolds(o, hours || agenda || work, at)) return { id: o.profile, reason: 'override' }
   if (hours) return { id: state.schedule.profile, reason: 'schedule' }
   if (agenda) return { id: state.agenda.profile, reason: 'agenda' }
+  if (work) return { id: state.work.profile, reason: 'work' }
   if (state.returnProfile) return { id: state.returnProfile, reason: 'return' }
   return { id: state.defaultProfile, reason: 'default' }
 }
@@ -446,6 +500,13 @@ export function explainActive(state: ProfilesState, at: number, reason: ActiveRe
     if (phase?.kind === 'between') return `Pauze tussen ${phase.previous.subject} en ${phase.next.subject} (${t(phase.next.start)})`
     return 'Volgens je lesrooster'
   }
+  if (reason === 'work') {
+    const phase = workPhase(state, at)
+    const t = (x: number) => clockText(x, s.timeZone)
+    if (phase?.kind === 'during') return `Shift ${phase.shift.subject}, ${t(phase.shift.start)}–${t(phase.shift.end)}`
+    if (phase?.kind === 'before') return `Shift ${phase.shift.subject} begint om ${t(phase.shift.start)}`
+    return 'Volgens je werkrooster'
+  }
   if (reason === 'override') {
     const o = state.override
     const who = o?.by ? `Gekozen door ${o.by}` : 'Met de hand gekozen'
@@ -478,7 +539,7 @@ export function addProfileChange(list: ProfileChange[], change: ProfileChange): 
 
 export function parseProfileHistory(raw: unknown): ProfileChange[] {
   if (!Array.isArray(raw)) return []
-  const reasons: ActiveReason[] = ['override', 'schedule', 'agenda', 'return', 'default']
+  const reasons: ActiveReason[] = ['override', 'schedule', 'agenda', 'work', 'return', 'default']
   return raw
     .filter(
       (c): c is ProfileChange =>
@@ -902,6 +963,7 @@ export function parseProfilesState(raw: unknown): ProfilesState {
     calendarLead: CALENDAR_LEADS.includes(r.calendarLead as number) ? (r.calendarLead as number) : 30,
     dagstart: parseDagstart(r.dagstart),
     agenda: parseAgendaRule(r.agenda),
+    work: parseWorkRule(r.work),
     klas: typeof r.klas === 'string' ? (normalizeKlas(r.klas) ?? '') : '',
     features: parseSwitches(r.features),
     appSwitches: parseAppSwitches(r.appSwitches),
