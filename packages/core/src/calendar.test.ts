@@ -188,7 +188,7 @@ describe('all-day events', () => {
   it('writes one line for the Dagstart', () => {
     const ev = (subject: string) => ({ date: '2026-12-24', end: '2026-12-25', subject })
     expect(allDayLine([ev('Kerstavond'), ev('Kerstavond')], '2026-12-24')).toBe('Hele dag: Kerstavond')
-    expect(allDayLine([ev('A'), ev('B'), ev('C'), ev('D')], '2026-12-24')).toBe('Hele dag: A, B, en nog 2')
+    expect(allDayLine([ev('A'), ev('B'), ev('C'), ev('D')], '2026-12-24')).toBe('Hele dag: A, B en nog 2')
     expect(allDayLine([ev('A')], '2026-12-25')).toBeNull()
   })
 })

@@ -374,8 +374,8 @@ export function allDayOn<T extends AllDayEvent>(events: T[], date: string): T[] 
 export function allDayLine(events: AllDayEvent[], date: string): string | null {
   const names = [...new Set(allDayOn(events, date).map((e) => e.subject))]
   if (names.length === 0) return null
-  const shown = names.length > 3 ? [...names.slice(0, 2), `en nog ${names.length - 2}`] : names
-  return `Hele dag: ${shown.join(', ')}`
+  if (names.length > 3) return `Hele dag: ${names.slice(0, 2).join(', ')} en nog ${names.length - 2}`
+  return `Hele dag: ${names.join(', ')}`
 }
 
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/
