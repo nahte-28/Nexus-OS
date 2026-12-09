@@ -327,8 +327,8 @@ function AllDayLine({ event, look, compact = false }: { event: AllDayEvent; look
   return (
     <span title={label} className={`flex min-w-0 items-center gap-1.5 ${compact ? 'text-[10px] font-normal text-nx-text' : 'text-sm'}`}>
       <span aria-hidden className={`inline-block shrink-0 rounded-full ${compact ? 'h-1.5 w-1.5' : 'h-2 w-2'} ${color ? DOT[color] : 'bg-nx-muted'}`} />
-      <span className="sr-only">Hele dag: </span>
-      <span className="truncate">{event.subject}</span>
+      <span className="sr-only">{label}</span>
+      <span aria-hidden className="truncate">{event.subject}</span>
     </span>
   )
 }

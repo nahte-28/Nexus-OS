@@ -392,7 +392,7 @@ function GoogleLink() {
       {message && <p role="status">{message}</p>}
       {synced !== null && (
         <p className="text-nx-muted">
-          {state.googleEvents.length} afspraken, bijgewerkt{' '}
+          {state.googleEvents.length} afspraken{state.googleAllDay.length > 0 ? ` en ${state.googleAllDay.length} hele dagen` : ''}, bijgewerkt{' '}
           {new Date(synced).toLocaleString('nl-BE', { weekday: 'short', hour: '2-digit', minute: '2-digit' })}
         </p>
       )}
