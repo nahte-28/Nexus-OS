@@ -25,6 +25,10 @@ import {
   profileApps,
   profileAppsWithModules,
   chooseProfileApps,
+  DEFAULT_PROFILES,
+  DEFAULT_WORK,
+  PROFILE_IDS,
+  SCHOOL_ONLY_APPS,
   type ProfilesState,
 } from './profiles'
 
@@ -397,10 +401,24 @@ describe('profile by the work rota', () => {
   })
 
   it('repairs stored copies: older ones have the rule off, bad values fall back', () => {
-    expect(parseProfilesState({}).work).toEqual({ enabled: false, profile: 'personal', match: 'Werken', leadMinutes: 0 })
-    expect(parseWorkRule({ enabled: true, profile: 'nope', match: '  Shift  ', leadMinutes: 7 })).toEqual({ enabled: true, profile: 'personal', match: 'Shift', leadMinutes: 0 })
+    expect(parseProfilesState({}).work).toEqual({ enabled: false, profile: 'work', match: 'Werken', leadMinutes: 0 })
+    expect(parseWorkRule({ enabled: true, profile: 'nope', match: '  Shift  ', leadMinutes: 7 })).toEqual({ enabled: true, profile: 'work', match: 'Shift', leadMinutes: 0 })
     expect(parseWorkRule({ match: 'x'.repeat(100) }).match).toHaveLength(40)
     expect(parseProfileHistory([{ at: 1, profile: 'developer', from: null, reason: 'work', why: 'Shift Werken' }])).toHaveLength(1)
     expect(parseProfilesState(JSON.parse(JSON.stringify(workState()))).work.match).toBe('werken')
+  })
+
+  it('has its own Werkshift profile without school apps, and old stored copies get it', () => {
+    const work = DEFAULT_PROFILES.work
+    expect(work.name).toBe('Werkshift')
+    expect(work.apps.some((a) => SCHOOL_ONLY_APPS.includes(a))).toBe(false)
+    expect(work.widgets).not.toContain('klashub')
+    expect(PROFILE_IDS).toContain('work')
+    // A copy saved before the profile existed has only four profiles: the fifth comes from the defaults.
+    const old = JSON.parse(JSON.stringify(defaultProfilesState()))
+    delete old.profiles.work
+    expect(parseProfilesState(old).profiles.work.id).toBe('work')
+    // The rota switches to it during a shift by default.
+    expect(DEFAULT_WORK.profile).toBe('work')
   })
 })

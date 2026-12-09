@@ -1,12 +1,13 @@
 import type { ComponentType, SVGProps } from 'react'
 import { explainActive, type ActiveReason, type ProfileId, type ProfilesState } from '@nexus/core'
-import { CodeIcon, GamepadIcon, HomeIcon, SchoolIcon } from '../apps/icons'
+import { BriefcaseIcon, CodeIcon, GamepadIcon, HomeIcon, SchoolIcon } from '../apps/icons'
 
 export const PROFILE_ICONS: Record<ProfileId, ComponentType<SVGProps<SVGSVGElement>>> = {
   school: SchoolIcon,
   personal: HomeIcon,
   gaming: GamepadIcon,
   developer: CodeIcon,
+  work: BriefcaseIcon,
 }
 
 export { daysLabel } from '@nexus/core'

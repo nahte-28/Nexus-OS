@@ -175,6 +175,13 @@ export const HomeIcon = (p: SVGProps<SVGSVGElement>) => (
   </svg>
 )
 
+export const BriefcaseIcon = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base} {...p}>
+    <rect x="3" y="7" width="18" height="13" rx="2" />
+    <path d="M9 7V5a1 1 0 011-1h4a1 1 0 011 1v2M3 13h18" />
+  </svg>
+)
+
 export const GamepadIcon = (p: SVGProps<SVGSVGElement>) => (
   <svg {...base} {...p}>
     <path d="M6 8h12a4 4 0 0 1 3.9 4.9l-1 4.3a2.5 2.5 0 0 1-4.3 1.1L14.5 16h-5l-2.1 2.3a2.5 2.5 0 0 1-4.3-1.1l-1-4.3A4 4 0 0 1 6 8z" />

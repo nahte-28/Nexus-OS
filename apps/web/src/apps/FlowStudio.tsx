@@ -62,7 +62,7 @@ const TABS: Array<{ id: Tab; label: string }> = [
 /** The profiles' own names, so a School profile that became Werk shows as Werk. */
 const profileNames = (): Record<ProfileId, string> => {
   const { profiles } = profilesStore.getSnapshot().state
-  return { school: profiles.school.name, personal: profiles.personal.name, gaming: profiles.gaming.name, developer: profiles.developer.name }
+  return { school: profiles.school.name, personal: profiles.personal.name, gaming: profiles.gaming.name, developer: profiles.developer.name, work: profiles.work.name }
 }
 const DAYS = ['Ma', 'Di', 'Wo', 'Do', 'Vr', 'Za', 'Zo']
 const time = (at: number) => new Date(at).toLocaleString('nl-BE', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })

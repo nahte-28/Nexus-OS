@@ -424,7 +424,7 @@ export function markHandled(runtime: FlowRuntime, runs: PlannedRun[], now: numbe
 
 const DURATION_LABELS: Record<ProfileDuration, string> = { 'until-change': 'tot het schema wisselt', hour: 'voor een uur', today: 'voor vandaag' }
 const TARGET_LABELS: Record<NotifyTarget, string> = { this_device: 'op het apparaat dat de flow uitvoert', phone: 'ook op gsm en horloge' }
-const PROFILE_NAMES: Record<ProfileId, string> = { school: 'School', personal: 'Persoonlijk', gaming: 'Gaming', developer: 'Developer' }
+const PROFILE_NAMES: Record<ProfileId, string> = { school: 'School', personal: 'Persoonlijk', gaming: 'Gaming', developer: 'Developer', work: 'Werkshift' }
 const DAY_NAMES = ['ma', 'di', 'wo', 'do', 'vr', 'za', 'zo']
 
 export function describeTrigger(t: FlowTrigger): string {

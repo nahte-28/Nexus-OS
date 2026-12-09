@@ -11,7 +11,7 @@ import { DEFAULT_AUTO_BACKUP, parseAutoBackup, type AutoBackupSettings } from '.
 import { parseSwitches, type FeatureSwitches } from './features'
 import { emptyBrowser, mergeBookmarks, parseBrowser, type BrowserSettings } from './browser'
 
-export type ProfileId = 'school' | 'personal' | 'gaming' | 'developer'
+export type ProfileId = 'school' | 'personal' | 'gaming' | 'developer' | 'work'
 /** Accent colours a profile can use instead of its theme's own; null keeps the theme's. */
 export type AccentId = 'blue' | 'cyan' | 'violet' | 'green' | 'orange' | 'pink'
 export const ACCENT_IDS: AccentId[] = ['blue', 'cyan', 'violet', 'green', 'orange', 'pink']
@@ -105,7 +105,7 @@ export interface WorkRule {
   leadMinutes: number
 }
 
-export const DEFAULT_WORK: WorkRule = { enabled: false, profile: 'personal', match: 'Werken', leadMinutes: 0 }
+export const DEFAULT_WORK: WorkRule = { enabled: false, profile: 'work', match: 'Werken', leadMinutes: 0 }
 export const MAX_WORK_MATCH = 40
 /** A shift is shorter than this; longer events (whole days, trips) are not shifts. */
 const MAX_SHIFT_MS = 20 * 3_600_000
@@ -242,7 +242,7 @@ export function klashubLink(text: string): string | null {
 }
 export const PROFILES_SCHEMA = 20
 
-export const PROFILE_IDS: ProfileId[] = ['school', 'personal', 'gaming', 'developer']
+export const PROFILE_IDS: ProfileId[] = ['school', 'personal', 'gaming', 'developer', 'work']
 
 /** Always visible, so you can never lock yourself out of switching back, and help is always at hand. */
 export const ALWAYS_VISIBLE_APPS: AppId[] = ['profiles', 'settings', 'help']
@@ -289,6 +289,17 @@ export const DEFAULT_PROFILES: Record<ProfileId, Profile> = {
     apps: ['developer', 'assistant', 'agenda', 'files', 'notes', 'notifications', 'reminders', 'devices', 'account', 'about'],
     widgets: ['today', 'agenda_week', 'deadlines', 'notes', 'quick_note', 'devices', 'profile', 'weather', 'clock', 'shortcuts'],
     quietNonEssential: false,
+    allowApps: [],
+    accent: null,
+  },
+  work: {
+    id: 'work',
+    name: 'Werkshift',
+    description: 'Tijdens je shift: afspraken, taken en notities, met minder afleiding.',
+    theme: 'focus',
+    apps: ['agenda', 'notes', 'files', 'reminders', 'habits', 'insights', 'assistant', 'notifications', 'devices', 'account', 'about'],
+    widgets: ['today', 'agenda_week', 'deadlines', 'notes', 'notifications', 'habits', 'quick_note', 'profile', 'clock', 'shortcuts'],
+    quietNonEssential: true,
     allowApps: [],
     accent: null,
   },
