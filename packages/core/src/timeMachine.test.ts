@@ -79,6 +79,15 @@ describe('Time Machine', () => {
     expect(diffScope('profiles', profilesPayload(now), profilesPayload(now))).toEqual([])
   })
 
+  it('names the work rota rule in a restore', () => {
+    const now = defaultProfilesState()
+    const then = structuredClone(now)
+    then.work = { enabled: true, profile: 'developer', match: 'Werken', leadMinutes: 0 }
+    const text = diffScope('profiles', profilesPayload(now), profilesPayload(then)).map((l) => `${l.where}: ${l.what}`)
+    expect(text).toHaveLength(1)
+    expect(text[0]).toMatch(/^Profiel volgens werkrooster: uit → aan \(.+, "Werken"\)$/)
+  })
+
   it('names flows and Spaces that come back, go or change', () => {
     const flows = (list: unknown[]) => ({ flows: list, settings: { paused: false } })
     const lines = diffScope(

@@ -88,7 +88,7 @@ export class ProfilesStore {
   tick = (): void => {
     const next = this.compute(this.snapshot.state)
     const at = this.now()
-    const whyChanged = next.reason === 'agenda' && this.history[0]?.why !== explainActive(next.state, at, next.reason)
+    const whyChanged = (next.reason === 'agenda' || next.reason === 'work') && this.history[0]?.why !== explainActive(next.state, at, next.reason)
     if (next.active !== this.snapshot.active || next.reason !== this.snapshot.reason || whyChanged) this.emit(next)
   }
 
