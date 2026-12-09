@@ -370,6 +370,14 @@ export function allDayOn<T extends AllDayEvent>(events: T[], date: string): T[] 
   return events.filter((e) => e.date <= date && date < e.end)
 }
 
+/** "Hele dag: Skireis, Verjaardag Jan" for the Dagstart and the Dagbriefing, or null on a day without any. */
+export function allDayLine(events: AllDayEvent[], date: string): string | null {
+  const names = [...new Set(allDayOn(events, date).map((e) => e.subject))]
+  if (names.length === 0) return null
+  const shown = names.length > 3 ? [...names.slice(0, 2), `en nog ${names.length - 2}`] : names
+  return `Hele dag: ${shown.join(', ')}`
+}
+
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/
 
 export function isAllDayEvent(value: unknown): value is AllDayEvent {

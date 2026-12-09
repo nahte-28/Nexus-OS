@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { briefingLines, dagstartBirthdayLine, notableLine, linkedEvents, buildBriefing, logBriefing, mergeBriefing, parseBriefing, unsorted, type BriefingChannel, type BriefingInput, type BriefingState, type DagstartExtra } from '@nexus/core'
+import { allDayLine, briefingLines, dagstartBirthdayLine, linkedAllDay, localDate, notableLine, linkedEvents, buildBriefing, logBriefing, mergeBriefing, parseBriefing, unsorted, type BriefingChannel, type BriefingInput, type BriefingState, type DagstartExtra } from '@nexus/core'
 import { capturesStore } from '../capture/hub'
 import { isFeatureOn } from '../features/store'
 import { habitsStore } from '../habits/store'
@@ -44,9 +44,11 @@ export function dagstartExtra(): DagstartExtra | undefined {
   const briefing = isFeatureOn('briefing') ? briefingInput() : null
   const weather = isFeatureOn('weather')
   const contacts = isFeatureOn('contacts') ? contactsStore.getSnapshot() : null
-  if (!briefing && !weather && !contacts) return undefined
+  // All-day events of linked calendars (holidays, birthdays), also those hidden in the Agenda overview.
+  const allDay = linkedAllDay(profilesStore.getSnapshot().state)
+  if (!briefing && !weather && !contacts && allDay.length === 0) return undefined
   return (dayStart, at) => {
-    const lines = [weather ? weatherForDagstart(dayStart) : null, contacts ? dagstartBirthdayLine(contacts, dayStart) : null].filter((l): l is string => l !== null)
+    const lines = [allDayLine(allDay, localDate(dayStart)), weather ? weatherForDagstart(dayStart) : null, contacts ? dagstartBirthdayLine(contacts, dayStart) : null].filter((l): l is string => l !== null)
     // Opvallend only in today's Dagstart, worked out from the data as it is now: a Dagstart planned
     // ahead for the phone would otherwise count the days still to come as days without habits or focus.
     const now = Date.now()

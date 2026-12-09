@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { allDayOn, calendarUrl, icsUrl, googleCalendarUrl, isAllDayEvent, nextCalendarEvent, parseIcs, parseIcsAllDay } from './calendar'
+import { allDayLine, allDayOn, calendarUrl, icsUrl, googleCalendarUrl, isAllDayEvent, nextCalendarEvent, parseIcs, parseIcsAllDay } from './calendar'
 
 const ics = [
   'BEGIN:VCALENDAR',
@@ -183,5 +183,12 @@ describe('all-day events', () => {
     expect(isAllDayEvent({ date: '2026-12-24', end: '2026-12-24', subject: 'X' })).toBe(false)
     expect(isAllDayEvent({ date: '24/12', end: '2026-12-25', subject: 'X' })).toBe(false)
     expect(isAllDayEvent({ start: 1, end: 2, subject: 'X' })).toBe(false)
+  })
+
+  it('writes one line for the Dagstart', () => {
+    const ev = (subject: string) => ({ date: '2026-12-24', end: '2026-12-25', subject })
+    expect(allDayLine([ev('Kerstavond'), ev('Kerstavond')], '2026-12-24')).toBe('Hele dag: Kerstavond')
+    expect(allDayLine([ev('A'), ev('B'), ev('C'), ev('D')], '2026-12-24')).toBe('Hele dag: A, B, en nog 2')
+    expect(allDayLine([ev('A')], '2026-12-25')).toBeNull()
   })
 })

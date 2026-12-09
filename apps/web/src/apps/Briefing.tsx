@@ -1,5 +1,8 @@
 import { useState, useSyncExternalStore } from 'react'
 import {
+  allDayLine,
+  linkedAllDay,
+  localDate,
   BRIEFING_CHANNEL_LABELS,
   buildBriefing,
   durationLabel,
@@ -125,11 +128,13 @@ function Overview({ briefing, onTab }: { briefing: BriefingData; onTab: (t: Tab)
   const weatherOn = useFeature('weather')
   useSyncExternalStore(weatherStore.subscribe, weatherStore.getSnapshot)
   const weather = weatherOn ? weatherForDagstart(briefing.dayStart) : null
+  const wholeDay = allDayLine(linkedAllDay(state), localDate(briefing.dayStart))
   return (
     <div className="space-y-4">
       <div>
         <h2 className="text-lg font-semibold first-letter:uppercase">{longDay(briefing.dayStart)}</h2>
         <p className="text-nx-muted">{briefing.headline}</p>
+        {wholeDay && <p className="mt-1">{wholeDay}</p>}
       </div>
       {weather && (
         <section aria-label="Weer" className="flex items-center justify-between gap-2 rounded-lg border border-nx-border p-3">
@@ -219,30 +224,35 @@ function NotableSection() {
 const entryLabel = (e: AgendaEntry) => (e.kind === 'deadline' ? 'Deadline' : e.kind === 'appointment' || e.kind === 'event' ? 'Afspraak' : e.kind === 'reminder' ? 'Herinnering' : 'Les')
 
 function Schedule({ briefing }: { briefing: BriefingData }) {
+  const { state } = useProfiles()
+  const wholeDay = allDayLine(linkedAllDay(state), localDate(briefing.dayStart))
   const clashes = overlapsOf(briefing.schedule.filter((e): e is Extract<AgendaEntry, { end: number }> => 'end' in e))
-  if (briefing.schedule.length === 0) return <p className="text-nx-muted">Niets gepland op deze dag.</p>
+  if (briefing.schedule.length === 0) return <p className={wholeDay ? '' : 'text-nx-muted'}>{wholeDay ?? 'Niets gepland op deze dag.'}</p>
   return (
-    <ul aria-label="Planning" className="divide-y divide-nx-border rounded-lg border border-nx-border">
-      {briefing.schedule.map((e, i) => {
-        const overlap = 'end' in e ? clashes.get(e as Extract<AgendaEntry, { end: number }>) : undefined
-        return (
-          <li key={`${e.kind}-${e.at}-${i}`} className="flex gap-3 p-2">
-            <span className="w-24 shrink-0 tabular-nums text-nx-muted">
-              {clock(e.at)}
-              {'end' in e && e.end > e.at ? `–${clock(e.end)}` : ''}
-            </span>
-            <span className="min-w-0">
-              <span className="block">{e.title}</span>
-              <span className="block text-xs text-nx-muted">
-                {entryLabel(e)}
-                {e.detail ? ` · ${e.detail}` : ''}
+    <>
+      {wholeDay && <p className="mb-2">{wholeDay}</p>}
+      <ul aria-label="Planning" className="divide-y divide-nx-border rounded-lg border border-nx-border">
+        {briefing.schedule.map((e, i) => {
+          const overlap = 'end' in e ? clashes.get(e as Extract<AgendaEntry, { end: number }>) : undefined
+          return (
+            <li key={`${e.kind}-${e.at}-${i}`} className="flex gap-3 p-2">
+              <span className="w-24 shrink-0 tabular-nums text-nx-muted">
+                {clock(e.at)}
+                {'end' in e && e.end > e.at ? `–${clock(e.end)}` : ''}
               </span>
-              {overlap && <span className="block text-xs text-nx-warning dark:text-nx-warning">Overlapt met {overlap.join(', ')}</span>}
-            </span>
-          </li>
-        )
-      })}
-    </ul>
+              <span className="min-w-0">
+                <span className="block">{e.title}</span>
+                <span className="block text-xs text-nx-muted">
+                  {entryLabel(e)}
+                  {e.detail ? ` · ${e.detail}` : ''}
+                </span>
+                {overlap && <span className="block text-xs text-nx-warning dark:text-nx-warning">Overlapt met {overlap.join(', ')}</span>}
+              </span>
+            </li>
+          )
+        })}
+      </ul>
+    </>
   )
 }
 
