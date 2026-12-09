@@ -8,6 +8,7 @@ mod dictate;
 mod discord;
 mod hardware;
 mod jarvis;
+mod overlay;
 mod pc;
 mod session;
 mod shortcut;
@@ -106,7 +107,9 @@ pub fn run() {
             store::store_remove,
             store::store_update_all,
             discord::discord_set_activity,
-            discord::discord_clear
+            discord::discord_clear,
+            overlay::overlay_set,
+            overlay::overlay_open_main
         ])
         .setup(|app| {
             // From any program: Ctrl+Shift+Space Snelle notitie, Ctrl+Alt+Space NEXUS AI by voice, Ctrl+Alt+D dictate.
