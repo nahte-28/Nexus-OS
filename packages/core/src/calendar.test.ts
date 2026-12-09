@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { calendarUrl, icsUrl, googleCalendarUrl, nextCalendarEvent, parseIcs } from './calendar'
+import { allDayOn, calendarUrl, icsUrl, googleCalendarUrl, isAllDayEvent, nextCalendarEvent, parseIcs, parseIcsAllDay } from './calendar'
 
 const ics = [
   'BEGIN:VCALENDAR',
@@ -131,5 +131,57 @@ describe('icsUrl', () => {
     expect(icsUrl(' webcal://club.example.be/a.ics ')).toBe('https://club.example.be/a.ics')
     for (const bad of ['http://club.example.be/a.ics', 'https://10.0.0.1/a.ics', 'https://[::1]/a.ics', 'https://nas.local/a.ics', 'https://intranet/a.ics', 'ftp://x.example/a.ics'])
       expect(icsUrl(bad)).toBeNull()
+  })
+})
+
+describe('all-day events', () => {
+  const ics = (...events: string[]) => ['BEGIN:VCALENDAR', ...events.flatMap((e) => ['BEGIN:VEVENT', e, 'END:VEVENT']), 'END:VCALENDAR'].join('\r\n')
+
+  it('reads a one-day and a multi-day event as dates', () => {
+    const text = ics('DTSTART;VALUE=DATE:20261224\r\nDTEND;VALUE=DATE:20261225\r\nSUMMARY:Kerstavond', 'DTSTART;VALUE=DATE:20261228\r\nDTEND;VALUE=DATE:20261231\r\nSUMMARY:Skireis\r\nLOCATION:Oostenrijk')
+    expect(parseIcsAllDay(text, '2026-12-20', '2027-01-10')).toEqual([
+      { date: '2026-12-24', end: '2026-12-25', subject: 'Kerstavond' },
+      { date: '2026-12-28', end: '2026-12-31', subject: 'Skireis', room: 'Oostenrijk' },
+    ])
+  })
+
+  it('gives one day when DTEND is missing', () => {
+    expect(parseIcsAllDay(ics('DTSTART;VALUE=DATE:20261224\r\nSUMMARY:X'), '2026-12-01', '2027-01-01')).toEqual([{ date: '2026-12-24', end: '2026-12-25', subject: 'X' }])
+  })
+
+  it('leaves timed events to parseIcs, and parseIcs leaves all-day events out', () => {
+    const text = ics('DTSTART;VALUE=DATE:20261224\r\nSUMMARY:Hele dag', 'DTSTART:20261224T090000Z\r\nDTEND:20261224T100000Z\r\nSUMMARY:Les')
+    expect(parseIcsAllDay(text, '2026-12-01', '2027-01-01').map((e) => e.subject)).toEqual(['Hele dag'])
+    expect(parseIcs(text, Date.UTC(2026, 11, 1), Date.UTC(2027, 0, 1)).map((e) => e.subject)).toEqual(['Les'])
+  })
+
+  it('expands a yearly birthday, with an EXDATE and a moved year', () => {
+    const text = ics(
+      'UID:b1\r\nDTSTART;VALUE=DATE:20200310\r\nDTEND;VALUE=DATE:20200311\r\nRRULE:FREQ=YEARLY\r\nEXDATE;VALUE=DATE:20270310\r\nSUMMARY:Verjaardag Jan',
+      'UID:b1\r\nRECURRENCE-ID;VALUE=DATE:20280310\r\nDTSTART;VALUE=DATE:20280311\r\nDTEND;VALUE=DATE:20280312\r\nSUMMARY:Verjaardag Jan (feest)',
+    )
+    expect(parseIcsAllDay(text, '2026-01-01', '2029-01-01')).toEqual([
+      { date: '2026-03-10', end: '2026-03-11', subject: 'Verjaardag Jan' },
+      { date: '2028-03-11', end: '2028-03-12', subject: 'Verjaardag Jan (feest)' },
+    ])
+  })
+
+  it('keeps an event that started before the range but still runs, and skips cancelled ones', () => {
+    const text = ics('DTSTART;VALUE=DATE:20261228\r\nDTEND;VALUE=DATE:20270105\r\nSUMMARY:Kerstvakantie', 'DTSTART;VALUE=DATE:20270102\r\nSTATUS:CANCELLED\r\nSUMMARY:Weg')
+    expect(parseIcsAllDay(text, '2027-01-01', '2027-02-01')).toEqual([{ date: '2026-12-28', end: '2027-01-05', subject: 'Kerstvakantie' }])
+  })
+
+  it('finds the events on a day, the end day excluded', () => {
+    const events = [{ date: '2026-12-28', end: '2026-12-31', subject: 'Skireis' }]
+    expect(allDayOn(events, '2026-12-28')).toHaveLength(1)
+    expect(allDayOn(events, '2026-12-30')).toHaveLength(1)
+    expect(allDayOn(events, '2026-12-31')).toHaveLength(0)
+  })
+
+  it('checks stored all-day events', () => {
+    expect(isAllDayEvent({ date: '2026-12-24', end: '2026-12-25', subject: 'X' })).toBe(true)
+    expect(isAllDayEvent({ date: '2026-12-24', end: '2026-12-24', subject: 'X' })).toBe(false)
+    expect(isAllDayEvent({ date: '24/12', end: '2026-12-25', subject: 'X' })).toBe(false)
+    expect(isAllDayEvent({ start: 1, end: 2, subject: 'X' })).toBe(false)
   })
 })

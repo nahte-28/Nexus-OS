@@ -3,7 +3,7 @@
  * loud notifications are, never open work. Pure logic, no storage or clocks of its own.
  */
 import { parseLayout, WIDGET_IDS, type WidgetLayout } from './dashboardLayout'
-import { CALENDAR_HOSTS, icsUrl, isCalendarEvent, MAX_EXTRA_CALENDARS, SCHOOL_TIME_ZONE, type CalendarEvent } from './calendar'
+import { CALENDAR_HOSTS, icsUrl, isAllDayEvent, isCalendarEvent, MAX_ALL_DAY, MAX_EXTRA_CALENDARS, SCHOOL_TIME_ZONE, type AllDayEvent, type CalendarEvent } from './calendar'
 import type { ThemeId } from './theme'
 import type { AppId } from './windows'
 import { parseAppSwitches, type AppSwitches } from './appSwitches'
@@ -192,11 +192,13 @@ export interface ProfilesState {
   /** A Google Agenda iCal address; its events show in the Agenda and count as busy. Empty when not linked. */
   googleUrl: string
   googleEvents: CalendarEvent[]
+  /** Its all-day events (birthdays, holidays), kept apart: they show above a day and never count as busy. */
+  googleAllDay: AllDayEvent[]
   googleSyncedAt: number | null
   /** Other calendar links (Outlook, iCloud, a club, ...): their events show in the Agenda like Google ones. */
   extraCalendars: ExtraCalendar[]
   /** What each of those links gave last time, by calendar id; fetched anew on every device. */
-  extraEvents: Record<string, { events: CalendarEvent[]; syncedAt: number }>
+  extraEvents: Record<string, { events: CalendarEvent[]; allDay?: AllDayEvent[]; syncedAt: number }>
   /** Colour and on/off per calendar in the Agenda: 'school', 'google' or an id from extraCalendars. */
   calendarLook: Record<string, CalendarLook>
   /** Minutes before an event that its notice comes. */
@@ -328,6 +330,7 @@ export function defaultProfilesState(): ProfilesState {
     calendarSyncedAt: null,
     googleUrl: '',
     googleEvents: [],
+    googleAllDay: [],
     googleSyncedAt: null,
     extraCalendars: [],
     extraEvents: {},
@@ -609,7 +612,7 @@ export function mergeFirstSync(local: ProfilesState, remote: ProfilesState): Pro
     merged = { ...merged, calendarUrl: other.calendarUrl, calendarEvents: other.calendarEvents, calendarSyncedAt: other.calendarSyncedAt }
   }
   if (!base.googleUrl && other.googleUrl) {
-    merged = { ...merged, googleUrl: other.googleUrl, googleEvents: other.googleEvents, googleSyncedAt: other.googleSyncedAt }
+    merged = { ...merged, googleUrl: other.googleUrl, googleEvents: other.googleEvents, googleAllDay: other.googleAllDay, googleSyncedAt: other.googleSyncedAt }
   }
   if (base.lessons.length === 0 && other.lessons.length > 0) merged = { ...merged, lessons: other.lessons }
   if (base.about.role === null && !base.about.name && (other.about.role !== null || other.about.name)) merged = { ...merged, about: other.about }
@@ -652,8 +655,10 @@ function parseExtraEvents(raw: unknown): ProfilesState['extraEvents'] {
   const out: ProfilesState['extraEvents'] = {}
   if (!raw || typeof raw !== 'object') return out
   for (const [k, v] of Object.entries(raw as Record<string, unknown>).slice(0, MAX_EXTRA_CALENDARS)) {
-    const e = v as { events?: unknown; syncedAt?: unknown } | null
-    if (e && Array.isArray(e.events) && typeof e.syncedAt === 'number') out[k] = { events: e.events.filter(isCalendarEvent), syncedAt: e.syncedAt }
+    const e = v as { events?: unknown; allDay?: unknown; syncedAt?: unknown } | null
+    if (!e || !Array.isArray(e.events) || typeof e.syncedAt !== 'number') continue
+    const allDay = Array.isArray(e.allDay) ? e.allDay.filter(isAllDayEvent).slice(0, MAX_ALL_DAY) : []
+    out[k] = { events: e.events.filter(isCalendarEvent), ...(allDay.length > 0 ? { allDay } : {}), syncedAt: e.syncedAt }
   }
   return out
 }
@@ -743,6 +748,16 @@ export function linkedEvents(state: Pick<ProfilesState, 'googleEvents' | 'extraC
   if (state.extraCalendars.length === 0) return state.googleEvents
   const out = [...state.googleEvents]
   for (const c of state.extraCalendars) for (const e of state.extraEvents[c.id]?.events ?? []) out.push({ ...e, room: e.room || c.name, source: c.id })
+  return out
+}
+
+/**
+ * Every all-day event from a linked calendar (Google Agenda and the other links), with the calendar it
+ * came from; an event without a place shows the name of its calendar instead, as in linkedEvents.
+ */
+export function linkedAllDay(state: Pick<ProfilesState, 'googleAllDay' | 'extraCalendars' | 'extraEvents'>): AllDayEvent[] {
+  const out: AllDayEvent[] = state.googleAllDay.map((e) => ({ ...e, source: 'google' }))
+  for (const c of state.extraCalendars) for (const e of state.extraEvents[c.id]?.allDay ?? []) out.push({ ...e, room: e.room || c.name, source: c.id })
   return out
 }
 
@@ -967,6 +982,7 @@ export function parseProfilesState(raw: unknown): ProfilesState {
     calendarSyncedAt: typeof r.calendarSyncedAt === 'number' ? r.calendarSyncedAt : null,
     googleUrl: typeof r.googleUrl === 'string' ? r.googleUrl : '',
     googleEvents: Array.isArray(r.googleEvents) ? r.googleEvents.filter(isCalendarEvent) : [],
+    googleAllDay: Array.isArray(r.googleAllDay) ? r.googleAllDay.filter(isAllDayEvent).slice(0, MAX_ALL_DAY) : [],
     googleSyncedAt: typeof r.googleSyncedAt === 'number' ? r.googleSyncedAt : null,
     extraCalendars: parseExtraCalendars(r.extraCalendars),
     extraEvents: parseExtraEvents(r.extraEvents),

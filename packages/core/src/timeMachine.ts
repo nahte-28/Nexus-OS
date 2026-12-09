@@ -138,7 +138,7 @@ const omit = (v: unknown, keys: string[]): unknown => (isObject(v) ? Object.from
 const byId = (xs: unknown[]) => [...xs].sort((a, b) => String(isObject(a) ? a.id : '').localeCompare(String(isObject(b) ? b.id : '')))
 
 /** What lives in a profiles restore point: the settings, not the lessons fetched from a calendar link or a choice of the moment. */
-export const PROFILE_RUNTIME_KEYS = ['calendarEvents', 'calendarSyncedAt', 'googleEvents', 'googleSyncedAt', 'extraEvents', 'override', 'returnProfile', 'revision', 'schema'] as const
+export const PROFILE_RUNTIME_KEYS = ['calendarEvents', 'calendarSyncedAt', 'googleEvents', 'googleAllDay', 'googleSyncedAt', 'extraEvents', 'override', 'returnProfile', 'revision', 'schema'] as const
 export function profilesPayload(state: ProfilesState): Record<string, unknown> {
   return omit(state, [...PROFILE_RUNTIME_KEYS]) as Record<string, unknown>
 }

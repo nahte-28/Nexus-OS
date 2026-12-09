@@ -369,7 +369,7 @@ function GoogleLink() {
       <p className="text-nx-muted">
         Open Google Agenda op een computer, ga naar Instellingen, kies links je agenda en kopieer onder "Agenda integreren" het "Geheime adres in
         iCal-indeling". Je afspraken verschijnen dan in de Agenda en de Studieplanner plant eromheen. NEXUS leest alleen; deel dit adres met
-        niemand, want wie het heeft, kan je agenda lezen. Wat je in Google aanpast, verplaatst of verwijdert, volgt binnen een kwartier (meteen met Vernieuwen in de Agenda). Hele dagen tellen niet mee.
+        niemand, want wie het heeft, kan je agenda lezen. Wat je in Google aanpast, verplaatst of verwijdert, volgt binnen een kwartier (meteen met Vernieuwen in de Agenda). Hele dagen (verjaardagen, vakanties) staan bovenaan de dag en tellen niet als bezet.
       </p>
       <div className="flex flex-wrap items-center gap-2">
         <button type="submit" className={primaryButton} disabled={busy || !link.trim()}>
@@ -380,7 +380,7 @@ function GoogleLink() {
             type="button"
             className={button}
             onClick={() => {
-              profilesStore.update((s) => ({ ...s, googleUrl: '', googleEvents: [], googleSyncedAt: null }))
+              profilesStore.update((s) => ({ ...s, googleUrl: '', googleEvents: [], googleAllDay: [], googleSyncedAt: null }))
               setLink('')
               setMessage(null)
             }}
@@ -392,7 +392,7 @@ function GoogleLink() {
       {message && <p role="status">{message}</p>}
       {synced !== null && (
         <p className="text-nx-muted">
-          {state.googleEvents.length} afspraken, bijgewerkt{' '}
+          {state.googleEvents.length} afspraken{state.googleAllDay.length > 0 ? ` en ${state.googleAllDay.length} hele dagen` : ''}, bijgewerkt{' '}
           {new Date(synced).toLocaleString('nl-BE', { weekday: 'short', hour: '2-digit', minute: '2-digit' })}
         </p>
       )}
