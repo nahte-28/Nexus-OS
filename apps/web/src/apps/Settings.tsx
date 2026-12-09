@@ -8,6 +8,7 @@ import { startTour } from '../onboarding/Tour'
 import { setDeveloperMode, useDeveloperMode } from '../devtools/log'
 import { setFlowStudioEnabled, useFlowStudioEnabled } from '../flows/store'
 import { desktopAppName, desktopOsName, isAutostartEnabled, isDesktopApp, setAutostart } from '../platform/desktop'
+import { OVERLAY_KEY, overlayAvailable, overlayWanted, setOverlay } from '../platform/overlay'
 import { checkForUpdate, installUpdate, useUpdate } from '../platform/update'
 import { FxSettings } from '../ui/FxSettings'
 import { useTheme } from '../theme/ThemeContext'
@@ -131,8 +132,41 @@ function WindowsSettings() {
         Sluit je het venster, dan blijft NEXUS in het systeemvak draaien zodat meldingen binnenkomen. Afsluiten doe je via
         het NEXUS-icoon in het systeemvak.
       </p>
+      {overlayAvailable && <OverlaySetting />}
       <UpdateSettings />
     </fieldset>
+  )
+}
+
+/** The small window on top of other windows. Also follows its own cross, which switches it off. */
+function OverlaySetting() {
+  const [on, setOn] = useState(overlayWanted)
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => e.key === OVERLAY_KEY && setOn(overlayWanted())
+    window.addEventListener('storage', onStorage)
+    return () => window.removeEventListener('storage', onStorage)
+  }, [])
+  return (
+    <>
+      <label className="flex items-center gap-2 text-sm">
+        <input
+          type="checkbox"
+          role="switch"
+          checked={on}
+          onChange={(e) => {
+            const next = e.target.checked
+            setOn(next)
+            void setOverlay(next).then((shown) => setOn(shown))
+          }}
+          className="nx-switch"
+        />
+        Overlay bovenaan het scherm
+      </label>
+      <p className="text-sm text-nx-muted">
+        Een klein venster dat boven je andere programma&apos;s blijft en je actieve profiel toont, bijvoorbeeld tijdens een shift.
+        Klik erop om NEXUS te openen; met het kruisje verberg je het weer.
+      </p>
+    </>
   )
 }
 

@@ -109,8 +109,9 @@ export default defineConfig(({ mode }) => ({
     }),
   ],
   build: {
-    // browser.html: the toolbar of the NEXUS Browser window in the Windows app.
-    rollupOptions: { input: { main: 'index.html', browser: 'browser.html' } },
+    // browser.html: the toolbar of the NEXUS Browser window; overlay.html: the small window on top of
+    // other windows, both in the Windows app.
+    rollupOptions: { input: { main: 'index.html', browser: 'browser.html', overlay: 'overlay.html' } },
   },
   test: {
     environment: 'jsdom',
