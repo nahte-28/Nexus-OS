@@ -112,6 +112,7 @@ const PROFILE_CHOICES = [
   { value: 'personal', label: 'Persoonlijk' },
   { value: 'gaming', label: 'Gaming' },
   { value: 'developer', label: 'Developer' },
+  { value: 'work', label: 'Werkshift' },
 ]
 
 /** The command registry. Every command adds or switches something; none deletes or sends anything away. */

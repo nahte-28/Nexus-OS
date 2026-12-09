@@ -399,7 +399,7 @@ const WIDGETS: Record<string, string> = {
   notifications: 'Meldingen',
   finance: 'Financiën',
 }
-const PROFILE_NAMES: Record<string, string> = { school: 'School', personal: 'Persoonlijk', gaming: 'Gaming', developer: 'Developer' }
+const PROFILE_NAMES: Record<string, string> = { school: 'School', personal: 'Persoonlijk', gaming: 'Gaming', developer: 'Developer', work: 'Werkshift' }
 const DAYS = ['', 'ma', 'di', 'wo', 'do', 'vr', 'za', 'zo']
 
 const show = (v: unknown): string => {
