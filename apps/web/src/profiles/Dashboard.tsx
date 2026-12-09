@@ -727,7 +727,9 @@ function AgendaWeek({ rows, now, onOpenApp }: { rows: number; now: number; onOpe
       <ol className={`${weekEmpty ? 'hidden @md:grid' : 'grid'} min-h-0 flex-1 [grid-auto-rows:100%] grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-2 overflow-hidden`}>
         {days.map((day) => {
           const entries = dayEntries(day)
-          const wholeDay = allDay(day)
+          // All-day lines share the room of the column, so the timed ones below stay visible.
+          const wholeDay = allDay(day).slice(0, 2)
+          const room = Math.max(1, perDay - wholeDay.length)
           const isToday = day === today
           const title = isToday ? 'Vandaag' : day === days[1] ? 'Morgen' : new Date(day).toLocaleDateString('nl-BE', { weekday: 'short', day: 'numeric', month: 'short' })
           return (
@@ -745,7 +747,7 @@ function AgendaWeek({ rows, now, onOpenApp }: { rows: number; now: number; onOpe
                 wholeDay.length > 0 ? null : <p className="text-xs text-nx-muted">Niets gepland.</p>
               ) : (
                 <ul className="min-h-0 space-y-1 overflow-hidden text-xs">
-                  {entries.slice(0, perDay).map((e, i) => (
+                  {entries.slice(0, room).map((e, i) => (
                     <li key={i} className={`rounded-md bg-nx-surface-2 px-1.5 py-1 ${e.kind === 'deadline' && e.deadline.doneAt !== null ? 'text-nx-muted line-through' : ''}`}>
                       <span className="block text-nx-muted tabular-nums">
                         {clock(e.at)}
@@ -757,7 +759,7 @@ function AgendaWeek({ rows, now, onOpenApp }: { rows: number; now: number; onOpe
                       </span>
                     </li>
                   ))}
-                  {entries.length > perDay && <li className="text-nx-muted">+{entries.length - perDay} meer</li>}
+                  {entries.length > room && <li className="text-nx-muted">+{entries.length - room} meer</li>}
                 </ul>
               )}
             </li>
