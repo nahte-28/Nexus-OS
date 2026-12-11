@@ -477,6 +477,46 @@ h3 {
 }
 
 /*
+ * Done moment: a copper ring that flashes once around a card that was just ticked off.
+ * Put class nx-done on the card and data-glow={useDoneGlow(done)}; only opacity and transform.
+ */
+.nx-done {
+  position: relative;
+}
+.nx-done::after {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border: 2px solid var(--nx-accent);
+  border-radius: inherit;
+  box-shadow: var(--nx-trace-glow);
+  opacity: 0;
+  pointer-events: none;
+}
+.nx-done[data-glow='true']::after {
+  animation: nx-done-ring 900ms var(--ease-out) forwards;
+}
+@keyframes nx-done-ring {
+  0% {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+  25% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.015);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nx-done[data-glow='true']::after {
+    animation: none;
+  }
+}
+
+/*
  * Binnenkomen. Alleen wat af en toe opent beweegt; zoeken (Ctrl+K) en snel vastleggen openen meteen,
  * omdat je ze tientallen keren per dag met het toetsenbord oproept. Alleen opacity en transform, zodat
  * het vloeiend blijft. Wie minder beweging vraagt, krijgt alles meteen (zie onderaan).

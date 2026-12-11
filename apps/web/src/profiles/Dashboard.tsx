@@ -9,6 +9,7 @@ import {
   quietRows,
   dayTimeline,
   type TimedEntry,
+  type Habit,
   fillGaps,
   isDone,
   isDue,
@@ -58,6 +59,7 @@ import { profilesStore, useProfiles } from './store'
 import { visibleAgendaDay, visibleAllDay } from './agendaFeed'
 import { AboutMe } from './AboutMe'
 import { CountUp } from '../ui/CountUp'
+import { useDoneGlow } from '../ui/doneGlow'
 import { useSpotlight } from '../ui/spotlight'
 import { useEmptyWidgets } from './emptyWidgets'
 import { PROFILE_ICONS, reasonText } from './ui'
@@ -915,6 +917,24 @@ function ProfileWidget({ onOpenApp }: { onOpenApp: OpenApp }) {
   )
 }
 
+/** One habit on the dashboard; the row flashes a copper ring when it gets ticked off. */
+function HabitCheck({ habit, now }: { habit: Habit; now: number }) {
+  const done = isDone(habit, now)
+  const glow = useDoneGlow(done)
+  return (
+    <li data-glow={glow} className="nx-done rounded-md">
+      <label className="flex items-center gap-2">
+        <input
+          type="checkbox"
+          checked={done}
+          onChange={() => habitsStore.update((s) => ({ ...s, habits: s.habits.map((x) => (x.id === habit.id ? toggleDone(x, Date.now()) : x)) }))}
+        />
+        <span className={`truncate ${done ? 'text-nx-muted line-through' : ''}`}>{habit.name}</span>
+      </label>
+    </li>
+  )
+}
+
 /** Today's habits, ticked off right here. */
 function HabitsWidget({ rows, now, onOpenApp }: { rows: number; now: number; onOpenApp: OpenApp }) {
   const state = useSyncExternalStore(habitsStore.subscribe, habitsStore.getSnapshot)
@@ -931,16 +951,7 @@ function HabitsWidget({ rows, now, onOpenApp }: { rows: number; now: number; onO
           </p>
           <ul className="space-y-1 text-sm">
             {today.slice(0, 4 * rows).map((h) => (
-              <li key={h.id}>
-                <label className="flex items-center gap-2">
-                  <input
-                    type="checkbox"
-                    checked={isDone(h, now)}
-                    onChange={() => habitsStore.update((s) => ({ ...s, habits: s.habits.map((x) => (x.id === h.id ? toggleDone(x, Date.now()) : x)) }))}
-                  />
-                  <span className={`truncate ${isDone(h, now) ? 'text-nx-muted line-through' : ''}`}>{h.name}</span>
-                </label>
-              </li>
+              <HabitCheck key={h.id} habit={h} now={now} />
             ))}
           </ul>
         </>
