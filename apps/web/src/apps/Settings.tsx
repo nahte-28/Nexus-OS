@@ -8,6 +8,7 @@ import { startTour } from '../onboarding/Tour'
 import { setDeveloperMode, useDeveloperMode } from '../devtools/log'
 import { setFlowStudioEnabled, useFlowStudioEnabled } from '../flows/store'
 import { desktopAppName, desktopOsName, isAutostartEnabled, isDesktopApp, setAutostart } from '../platform/desktop'
+import { micaAvailable, micaWanted, setMica } from '../platform/mica'
 import { OVERLAY_KEY, overlayAvailable, overlayWanted, setOverlay } from '../platform/overlay'
 import { checkForUpdate, installUpdate, useUpdate } from '../platform/update'
 import { FxSettings } from '../ui/FxSettings'
@@ -133,6 +134,7 @@ function WindowsSettings() {
         het NEXUS-icoon in het systeemvak.
       </p>
       {overlayAvailable && <OverlaySetting />}
+      {micaAvailable && <MicaSetting />}
       <UpdateSettings />
     </fieldset>
   )
@@ -166,6 +168,42 @@ function OverlaySetting() {
         Een klein venster dat boven je andere programma&apos;s blijft en je actieve profiel toont, bijvoorbeeld tijdens een shift.
         Klik erop om NEXUS te openen; met het kruisje verberg je het weer.
       </p>
+    </>
+  )
+}
+
+/** Windows 11 glass behind the window. Windows 10 has none: then the switch goes back off. */
+function MicaSetting() {
+  const [on, setOn] = useState(micaWanted)
+  const [failed, setFailed] = useState(false)
+  return (
+    <>
+      <label className="flex items-center gap-2 text-sm">
+        <input
+          type="checkbox"
+          role="switch"
+          checked={on}
+          onChange={(e) => {
+            const next = e.target.checked
+            setOn(next)
+            setFailed(false)
+            void setMica(next).then((now) => {
+              setOn(now)
+              setFailed(next && !now)
+            })
+          }}
+          className="nx-switch"
+        />
+        Windows-glas (Mica)
+      </label>
+      <p className="text-sm text-nx-muted">
+        Laat het bureaublad en de taakbalk doorschijnen, zodat de kleur van je Windows-achtergrond meekleurt. Dit werkt alleen op Windows 11.
+      </p>
+      {failed && (
+        <p role="status" className="text-sm">
+          Dit lukte niet. Windows-glas vraagt Windows 11; als je dat hebt, staat de oorzaak in het logboek. Het staat weer uit.
+        </p>
+      )}
     </>
   )
 }

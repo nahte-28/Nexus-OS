@@ -51,6 +51,7 @@ if (hasPendingConsent()) void import('./oauth/pending').then((m) => m.resumePend
 if (isDesktopApp) void import('./platform/deepLinks').then((m) => m.startDeepLinks())
 // Windows app: the overlay on top of other windows comes back when it was on.
 if (isDesktopApp) void import('./platform/overlay').then((m) => m.restoreOverlay())
+if (isDesktopApp) void import('./platform/mica').then((m) => m.restoreMica())
 // Back from logging in to Spotify (/spotify?code=…): finish the link and show Instellingen.
 if (window.location.pathname === '/spotify') {
   void Promise.all([import('./spotify/spotify'), import('./shell/openApp')]).then(([{ finishSpotifyLogin }, { openApp }]) =>

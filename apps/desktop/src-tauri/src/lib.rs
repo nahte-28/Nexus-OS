@@ -8,6 +8,7 @@ mod dictate;
 mod discord;
 mod hardware;
 mod jarvis;
+mod mica;
 mod overlay;
 mod pc;
 mod session;
@@ -108,6 +109,7 @@ pub fn run() {
             store::store_update_all,
             discord::discord_set_activity,
             discord::discord_clear,
+            mica::mica_set,
             overlay::overlay_set,
             overlay::overlay_open_main
         ])
