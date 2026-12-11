@@ -1,6 +1,7 @@
 import { useState, useSyncExternalStore } from 'react'
 import { activeHabits, ALL_DAYS, completion, dateKey, isDone, isDue, streak, toggleDone, type Habit } from '@nexus/core'
 import { habitsStore, habitsSyncProblem } from '../habits/store'
+import { useDoneGlow } from '../ui/doneGlow'
 
 const field = 'w-full min-w-0 rounded-md border border-nx-border bg-nx-surface px-2 py-1.5 outline-none'
 const smallButton = 'rounded-md border border-nx-border px-2 py-1 text-xs hover:bg-nx-surface-2'
@@ -69,8 +70,9 @@ export function Habits() {
 function TodayRow({ habit, now }: { habit: Habit; now: number }) {
   const done = isDone(habit, now)
   const days = streak(habit, now)
+  const glow = useDoneGlow(done)
   return (
-    <li className="flex items-center gap-3 rounded-lg border border-nx-border bg-nx-surface-2 p-3">
+    <li data-glow={glow} className="nx-done flex items-center gap-3 rounded-lg border border-nx-border bg-nx-surface-2 p-3">
       <input type="checkbox" className="size-5" checked={done} aria-label={`${habit.name} gedaan`} onChange={() => changeHabit(habit.id, (h) => toggleDone(h, now))} />
       <span className={`min-w-0 flex-1 ${done ? 'text-nx-muted line-through' : 'font-medium'}`}>{habit.name}</span>
       {days > 0 && (
