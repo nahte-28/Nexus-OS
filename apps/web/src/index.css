@@ -156,6 +156,21 @@ h3 {
 }
 
 /*
+ * Windows 11 glass (Instellingen > Windows-glas): the Windows app sets data-mica on <html> and makes
+ * the page see-through; the desktop and the glass bars then let the system backdrop through.
+ * App windows stay solid, so what you read never sits on a changing background.
+ */
+[data-mica='true'] body {
+  background: transparent;
+}
+[data-mica='true'] .nx-wallpaper {
+  background-color: color-mix(in srgb, var(--nx-bg) 58%, transparent);
+}
+[data-mica='true'] .nx-taskbar {
+  background: color-mix(in srgb, var(--nx-surface) 72%, transparent);
+}
+
+/*
  * Dashboard 2.0: rustige tegels. Hoofdwidgets (je dag, de week, deadlines) gebruiken .nx-glass en
  * liggen hoger op het bord; de rest is een vlakke tegel zonder schaduw, net doorschijnend genoeg om
  * bij het bord te horen, maar zonder dat de gaatjes achter de tekst meelezen.

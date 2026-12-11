@@ -44,7 +44,7 @@ export function Taskbar({ onOpenApp, onSearch }: { onOpenApp: (id: AppId) => voi
   return (
     <footer
       style={{ height: TASKBAR_HEIGHT }}
-      className="nx-glass @container absolute inset-x-0 bottom-0 z-[10000] flex items-center gap-1 border-t border-nx-border px-1.5"
+      className="nx-glass nx-taskbar @container absolute inset-x-0 bottom-0 z-[10000] flex items-center gap-1 border-t border-nx-border px-1.5"
     >
       <button
         type="button"
