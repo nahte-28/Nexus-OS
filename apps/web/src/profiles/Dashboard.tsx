@@ -25,6 +25,9 @@ import {
   WIDGET_IDS,
   WIDGET_TITLES,
   defaultDashboard,
+  DASHBOARD_PRESETS,
+  presetDashboard,
+  type DashboardPresetId,
   hideWidgetOn,
   showWidgetOn,
   widgetsOnDevice,
@@ -390,6 +393,13 @@ function WidgetGrid({ compact, editing, now, onOpenApp }: { compact: boolean; ed
   const save = (patch: Partial<Pick<Profile, 'widgets' | 'layout' | 'hiddenOn'>>) => profilesStore.updateProfile(active.id, patch)
   const move = (id: WidgetId, to: number) => save({ widgets: moveWidget(active.widgets, shown, id, to) })
   const [undo, setUndo] = useState<Pick<Profile, 'widgets' | 'layout' | 'hiddenOn'> | null>(null)
+  const [undoNote, setUndoNote] = useState('Standaardindeling gezet.')
+  const applyArrangement = (next: Pick<Profile, 'widgets' | 'layout' | 'hiddenOn'>, note: string) => {
+    setUndo({ widgets: active.widgets, layout, hiddenOn: active.hiddenOn ?? {} })
+    setUndoNote(note)
+    save(next)
+  }
+  const applyPreset = (id: DashboardPresetId, label: string) => applyArrangement(presetDashboard(state, active.id, id), `${label} gezet.`)
   useEffect(() => setUndo(null), [editing, active.id])
   const standard = defaultDashboard(state, active.id)
   const isStandard =
@@ -495,7 +505,7 @@ function WidgetGrid({ compact, editing, now, onOpenApp }: { compact: boolean; ed
             {undo ? (
               <span className="flex items-center gap-2">
                 <span className="text-nx-muted" role="status">
-                  Standaardindeling gezet.
+                  {undoNote}
                 </span>
                 <button
                   type="button"
@@ -514,14 +524,19 @@ function WidgetGrid({ compact, editing, now, onOpenApp }: { compact: boolean; ed
                 className={small}
                 disabled={isStandard}
                 title="Je dag, de week en deadlines bovenaan, zoals NEXUS het voor dit profiel voorstelt"
-                onClick={() => {
-                  setUndo({ widgets: active.widgets, layout, hiddenOn: active.hiddenOn ?? {} })
-                  save(standard)
-                }}
+                onClick={() => applyArrangement(standard, 'Standaardindeling gezet.')}
               >
                 Standaardindeling
               </button>
             )}
+          </div>
+          <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Kant-en-klare indelingen">
+            <span className="text-nx-muted">Indeling kiezen:</span>
+            {DASHBOARD_PRESETS.map((p) => (
+              <button key={p.id} type="button" className={small} title={p.description} aria-label={`Indeling ${p.label}`} onClick={() => applyPreset(p.id, p.label)}>
+                {p.label}
+              </button>
+            ))}
           </div>
           {hidden.length > 0 && (
             <div className="flex flex-wrap items-center gap-1">

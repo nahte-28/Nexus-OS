@@ -61,6 +61,20 @@ describe('Workspace Studio 2.0 dashboard', () => {
     expect(active().layout).toEqual({ notes: { w: 3, h: 1 } })
   })
 
+  it('picks a ready-made layout with one click, and can undo that', () => {
+    const id = active().id
+    profilesStore.updateProfile(id, { widgets: ['clock', 'notes'], layout: { notes: { w: 3, h: 1 } } })
+    render(<Dashboard onOpenApp={() => {}} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Indeling aanpassen' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Indeling Focus' }))
+    expect(active().widgets[0]).toBe('today')
+    expect(active().widgets).not.toContain('clock')
+    expect(screen.getByRole('status').textContent).toBe('Focus gezet.')
+    fireEvent.click(screen.getByRole('button', { name: 'Ongedaan maken' }))
+    expect(active().widgets).toEqual(['clock', 'notes'])
+    expect(active().layout).toEqual({ notes: { w: 3, h: 1 } })
+  })
+
   it('keeps a different set of widgets on the phone than on the computer', () => {
     profilesStore.updateProfile(active().id, { widgets: ['deadlines', 'clock', 'shortcuts'], layout: {}, hiddenOn: {} })
     const { unmount } = render(<Dashboard onOpenApp={() => {}} />)
