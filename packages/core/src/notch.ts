@@ -82,13 +82,14 @@ export function notchView(i: NotchInput): NotchView {
   return { mode: 'rest', label: 'NEXUS', detail: '', progress: null }
 }
 
-export type NotchSize = 'off' | 'standard' | 'minimal'
+export type NotchSize = 'off' | 'standard' | 'minimal' | 'edge'
 
 export const NOTCH_SIZES: Array<{ id: NotchSize; label: string; description: string }> = [
   { id: 'standard', label: 'Standaard', description: 'Altijd een kleine pil bovenaan, met tekst als er iets gebeurt.' },
   { id: 'minimal', label: 'Minimaal', description: 'Alleen zichtbaar als er iets gebeurt; anders weg.' },
+  { id: 'edge', label: 'Bovenrand', description: 'Een klein bolletje bovenaan; beweeg je muis naar boven en de pil klapt open.' },
   { id: 'off', label: 'Uit', description: 'Geen notch. Meldingen komen weer in de taakbalk.' },
 ]
 
 /** Tolerant of old or broken data: anything unknown is the default. */
-export const parseNotchSize = (raw: unknown): NotchSize => (raw === 'off' || raw === 'minimal' || raw === 'standard' ? raw : 'standard')
+export const parseNotchSize = (raw: unknown): NotchSize => (raw === 'off' || raw === 'minimal' || raw === 'standard' || raw === 'edge' ? raw : 'standard')

@@ -76,7 +76,7 @@ function NotchSettings() {
       <p className="text-nx-muted">
         De pil bovenaan het bureaublad die bijhoudt wat er speelt: meldingen, NEXUS AI, je focusronde en je volgende les of afspraak. Op dit toestel.
       </p>
-      <div className="grid gap-2 @md:grid-cols-3">
+      <div className="grid gap-2 @md:grid-cols-2 @3xl:grid-cols-4">
         {NOTCH_SIZES.map((n) => (
           <label key={n.id} className="flex cursor-pointer flex-col rounded-lg border border-nx-border p-3 has-[:checked]:border-nx-accent has-[:checked]:bg-nx-surface-2">
             <span className="flex items-center gap-2 font-medium">

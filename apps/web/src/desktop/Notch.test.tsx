@@ -30,6 +30,36 @@ describe('Notch', () => {
     expect(screen.queryByRole('button')).toBeNull()
   })
 
+  it('edge mode keeps a small dot and unfolds on hover', () => {
+    vi.useFakeTimers()
+    act(() => setNotchSize('edge'))
+    render(<Notch />)
+    const pill = screen.getByRole('button', { name: /NEXUS-notch: NEXUS/ })
+    expect(pill.className).toContain('w-8')
+    fireEvent.pointerEnter(pill)
+    expect(pill.className).toContain('h-8')
+    fireEvent.pointerLeave(pill)
+    act(() => {
+      vi.advanceTimersByTime(700)
+    })
+    expect(pill.className).toContain('w-8')
+    vi.useRealTimers()
+  })
+
+  it('edge mode unfolds from the top strip and folds back when the pointer never reaches the pill', () => {
+    vi.useFakeTimers()
+    act(() => setNotchSize('edge'))
+    render(<Notch />)
+    const pill = screen.getByRole('button', { name: /NEXUS-notch: NEXUS/ })
+    fireEvent.pointerEnter(screen.getByTestId('notch-edge'))
+    expect(pill.className).toContain('h-8')
+    act(() => {
+      vi.advanceTimersByTime(700)
+    })
+    expect(pill.className).toContain('w-8')
+    vi.useRealTimers()
+  })
+
   it('shows a notice first and opens Meldingen on click', () => {
     render(<Notch />)
     act(() => announce({ title: 'Wiskunde', body: 'Taak tegen morgen', tag: 'x:1' }))

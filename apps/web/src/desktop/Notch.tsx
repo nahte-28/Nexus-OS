@@ -52,15 +52,16 @@ function useAgendaEntries(now: number): AgendaEntry[] {
  * NEXUS AI at work, your focus round, the lesson or appointment that is on now or starts within the
  * hour. Click it (or Enter) for a small panel with the same things and a few buttons. Standard always
  * shows a quiet pill; minimal only shows it when something is going on; off puts notifications back
- * in the taskbar.
+ * in the taskbar. Edge keeps only a small dot at the top (so it never covers browser tabs) and unfolds
+ * when the pointer or keyboard focus reaches it.
  */
 export function Notch() {
   const size = useNotchSize()
   if (size === 'off') return null
-  return <NotchBar minimal={size === 'minimal'} />
+  return <NotchBar minimal={size === 'minimal'} edge={size === 'edge'} />
 }
 
-function NotchBar({ minimal }: { minimal: boolean }) {
+function NotchBar({ minimal, edge }: { minimal: boolean; edge: boolean }) {
   const notice = useIsland()
   const ai = useAiCoreState()
   const focus = useSyncExternalStore(focusStore.subscribe, focusStore.getSnapshot)
@@ -83,6 +84,23 @@ function NotchBar({ minimal }: { minimal: boolean }) {
   const root = useRef<HTMLDivElement>(null)
   const pill = useRef<HTMLButtonElement>(null)
   const panelId = useId()
+
+  // Edge mode: the pill unfolds while the pointer or focus is on it, and folds back shortly after.
+  const [peek, setPeek] = useState(false)
+  const fold = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const keepPeek = () => {
+    if (fold.current) clearTimeout(fold.current)
+    fold.current = null
+    setPeek(true)
+  }
+  const letGo = () => {
+    if (fold.current) clearTimeout(fold.current)
+    fold.current = setTimeout(() => setPeek(false), 600)
+  }
+  useEffect(() => () => {
+    if (fold.current) clearTimeout(fold.current)
+  }, [])
+  const dot = edge && !peek && !open && view.mode !== 'notice'
 
   // A notice stays while the panel is open, so it cannot vanish under the pointer.
   useEffect(() => {
@@ -119,7 +137,7 @@ function NotchBar({ minimal }: { minimal: boolean }) {
   return (
     <div
       ref={root}
-      className="pointer-events-none absolute inset-x-0 top-1 z-[9000] flex flex-col items-center"
+      className={`pointer-events-none absolute inset-x-0 ${edge ? 'top-0' : 'top-1'} z-[9000] flex flex-col items-center`}
       onKeyDown={(e) => {
         if (e.key === 'Escape' && open) {
           setOpen(false)
@@ -131,36 +149,64 @@ function NotchBar({ minimal }: { minimal: boolean }) {
       <p role="status" aria-live="polite" className="sr-only">
         {view.mode === 'rest' ? '' : `${view.label}${view.mode === 'focus' ? '' : view.detail ? `, ${view.detail}` : ''}`}
       </p>
+      {dot && <div
+          aria-hidden
+          data-testid="notch-edge"
+          className="pointer-events-auto absolute top-0 left-1/2 h-2 w-56 -translate-x-1/2"
+          onPointerEnter={() => {
+            // The strip is wider than the pill: fold back by itself unless the pointer reaches the pill.
+            keepPeek()
+            letGo()
+          }}
+        />}
       <button
         ref={pill}
         type="button"
         onClick={onPill}
-        onPointerEnter={() => view.mode === 'notice' && holdNotice(true)}
-        onPointerLeave={() => !open && holdNotice(false)}
+        onPointerEnter={() => {
+          if (edge) keepPeek()
+          if (view.mode === 'notice') holdNotice(true)
+        }}
+        onPointerLeave={() => {
+          if (edge) letGo()
+          if (!open) holdNotice(false)
+        }}
         onPointerCancel={() => !open && holdNotice(false)}
-        onFocus={() => view.mode === 'notice' && holdNotice(true)}
-        onBlur={() => !open && holdNotice(false)}
+        onFocus={() => {
+          if (edge) keepPeek()
+          if (view.mode === 'notice') holdNotice(true)
+        }}
+        onBlur={() => {
+          if (edge) letGo()
+          if (!open) holdNotice(false)
+        }}
         aria-expanded={view.mode === 'notice' ? undefined : open}
         aria-controls={view.mode === 'notice' ? undefined : panelId}
         aria-label={view.mode === 'notice' ? `Melding: ${view.label}. Openen` : `NEXUS-notch: ${view.label}${view.detail ? `, ${view.detail}` : ''}`}
         data-mode={view.mode}
-        className={`nx-notch pointer-events-auto relative flex h-8 max-w-[min(24rem,70%)] min-w-24 items-center gap-2 overflow-hidden rounded-full border bg-nx-surface-2 px-3 text-[13px] ${
-          view.mode === 'rest' ? 'text-nx-muted' : 'text-nx-text'
-        }`}
+        className={`nx-notch pointer-events-auto relative flex items-center overflow-hidden rounded-full border bg-nx-surface-2 text-[13px] ${
+          dot ? 'mt-0 h-2.5 w-8 justify-center' : 'h-8 max-w-[min(24rem,70%)] min-w-24 gap-2 px-3'
+        } ${view.mode === 'rest' ? 'text-nx-muted' : 'text-nx-text'}`}
       >
-        <NotchIcon view={view} ai={ai} />
-        <span aria-hidden className="min-w-0 truncate">
-          <span className={view.mode === 'rest' ? 'font-medium tracking-wide' : 'font-semibold'}>{view.label}</span>
-          {view.detail && <span className="text-nx-muted tabular-nums"> · {view.detail}</span>}
-        </span>
-        {view.progress !== null && (
+        {dot ? (
+          <span aria-hidden className={`h-1 w-4 rounded-full ${view.mode === 'rest' ? 'bg-nx-border' : 'bg-nx-accent'}`} />
+        ) : (
+          <>
+            <NotchIcon view={view} ai={ai} />
+            <span aria-hidden className="min-w-0 truncate">
+              <span className={view.mode === 'rest' ? 'font-medium tracking-wide' : 'font-semibold'}>{view.label}</span>
+              {view.detail && <span className="text-nx-muted tabular-nums"> · {view.detail}</span>}
+            </span>
+          </>
+        )}
+        {!dot && view.progress !== null && (
           <span aria-hidden className="absolute inset-x-3 bottom-0 h-0.5 overflow-hidden rounded-full bg-nx-border">
             <span className="block h-full origin-left bg-nx-accent" style={{ transform: `scaleX(${view.progress})` }} />
           </span>
         )}
       </button>
       {open && (
-        <div id={panelId} className="nx-notch-panel pointer-events-auto mt-2 w-80 max-w-[calc(100%-1rem)] rounded-xl border border-nx-border bg-nx-surface p-3 shadow-lg">
+        <div id={panelId} onPointerEnter={() => edge && keepPeek()} onPointerLeave={() => edge && letGo()} className="nx-notch-panel pointer-events-auto mt-2 w-80 max-w-[calc(100%-1rem)] rounded-xl border border-nx-border bg-nx-surface p-3 shadow-lg">
           <Tabs tabs={TABS} value={tab} onChange={setTab} label="NEXUS-notch" variant="inline" />
           <div className="mt-3 min-h-28 text-sm">
             {tab === 'now' && <NowTab view={view} />}
