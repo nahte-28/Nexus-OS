@@ -66,6 +66,7 @@ describe('words', () => {
 
   it('falls back to the standard size for broken data', () => {
     expect(parseNotchSize('minimal')).toBe('minimal')
+    expect(parseNotchSize('edge')).toBe('edge')
     expect(parseNotchSize('boem')).toBe('standard')
     expect(parseNotchSize(undefined)).toBe('standard')
   })
