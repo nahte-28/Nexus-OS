@@ -9,7 +9,7 @@ import { setDeveloperMode, useDeveloperMode } from '../devtools/log'
 import { setFlowStudioEnabled, useFlowStudioEnabled } from '../flows/store'
 import { desktopAppName, desktopOsName, isAutostartEnabled, isDesktopApp, setAutostart } from '../platform/desktop'
 import { micaAvailable, micaWanted, setMica } from '../platform/mica'
-import { OVERLAY_KEY, overlayAvailable, overlayWanted, setOverlay } from '../platform/overlay'
+import { OVERLAY_KEY, OVERLAY_PLACES, overlayAvailable, overlayPlace, overlayWanted, parseOverlayPlace, setOverlay, setOverlayPlace } from '../platform/overlay'
 import { checkForUpdate, installUpdate, useUpdate } from '../platform/update'
 import { FxSettings } from '../ui/FxSettings'
 import { useTheme } from '../theme/ThemeContext'
@@ -143,6 +143,7 @@ function WindowsSettings() {
 /** The small window on top of other windows. Also follows its own cross, which switches it off. */
 function OverlaySetting() {
   const [on, setOn] = useState(overlayWanted)
+  const [place, setPlace] = useState(overlayPlace)
   useEffect(() => {
     const onStorage = (e: StorageEvent) => e.key === OVERLAY_KEY && setOn(overlayWanted())
     window.addEventListener('storage', onStorage)
@@ -162,12 +163,30 @@ function OverlaySetting() {
           }}
           className="nx-switch"
         />
-        Overlay bovenaan het scherm
+        Overlay op het scherm
       </label>
       <p className="text-sm text-nx-muted">
         Een klein venster dat boven je andere programma&apos;s blijft en je actieve profiel toont, bijvoorbeeld tijdens een shift.
         Klik erop om NEXUS te openen; met het kruisje verberg je het weer.
       </p>
+      <label className="flex items-center gap-2 text-sm">
+        Plek
+        <select
+          value={place}
+          onChange={(e) => {
+            const next = parseOverlayPlace(e.target.value)
+            setPlace(next)
+            setOverlayPlace(next)
+          }}
+          className="rounded-md border border-nx-border bg-nx-surface px-2 py-1.5 outline-none"
+        >
+          {OVERLAY_PLACES.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.label}
+            </option>
+          ))}
+        </select>
+      </label>
     </>
   )
 }
