@@ -8,6 +8,28 @@ import { readStorage, writeStorage } from '../state/storage'
 import { isDesktopApp, isLinuxApp } from './desktop'
 
 export const OVERLAY_KEY = 'nexus.overlay'
+export const OVERLAY_PLACE_KEY = 'nexus.overlay.place'
+
+/** Where the overlay sits on the screen (the work area, so never behind the taskbar). */
+export const OVERLAY_PLACES = [
+  { id: 'bottom-right', label: 'Rechtsonder' },
+  { id: 'bottom-left', label: 'Linksonder' },
+  { id: 'top-left', label: 'Linksboven' },
+  { id: 'top-center', label: 'Boven in het midden' },
+] as const
+export type OverlayPlace = (typeof OVERLAY_PLACES)[number]['id']
+
+/** Tolerant of old or broken data: anything unknown is the default, bottom right. */
+export function parseOverlayPlace(raw: unknown): OverlayPlace {
+  return OVERLAY_PLACES.find((p) => p.id === raw)?.id ?? 'bottom-right'
+}
+export const overlayPlace = (): OverlayPlace => parseOverlayPlace(readStorage(OVERLAY_PLACE_KEY))
+
+/** Saves the place; a visible overlay moves there right away. */
+export function setOverlayPlace(place: OverlayPlace): void {
+  writeStorage(OVERLAY_PLACE_KEY, place)
+  if (overlayAvailable && overlayWanted()) void setOverlay(true)
+}
 
 /** Only the Windows app: on Linux the window manager decides what stays on top. */
 export const overlayAvailable = isDesktopApp && !isLinuxApp
@@ -22,7 +44,7 @@ export async function setOverlay(on: boolean): Promise<boolean> {
   writeStorage(OVERLAY_KEY, on ? '1' : '0')
   try {
     const { invoke } = await import('@tauri-apps/api/core')
-    return await invoke<boolean>('overlay_set', { visible: on })
+    return await invoke<boolean>('overlay_set', { visible: on, place: overlayPlace() })
   } catch (err) {
     logEvent('system', `Overlay wisselen mislukt: ${String(err)}`, true)
     writeStorage(OVERLAY_KEY, '0')
