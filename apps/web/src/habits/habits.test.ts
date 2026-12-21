@@ -4,7 +4,7 @@ import { fireHabitNotices } from './alerts'
 
 const evening = new Date(2026, 10, 3, 20, 0).getTime()
 const habit = (over: Partial<Habit> = {}): Habit => ({
-  id: 'h', name: 'Sporten', days: [1, 2, 3, 4, 5, 6, 7], remindAt: '20:00', target: 'phone', done: [], createdAt: 0, updatedAt: 1, deletedAt: null, ...over,
+  id: 'h', name: 'Sporten', days: [1, 2, 3, 4, 5, 6, 7], remindAt: '20:00', target: 'phone', done: [], pauses: [], createdAt: 0, updatedAt: 1, deletedAt: null, ...over,
 })
 
 describe('Gewoontes reminders', () => {

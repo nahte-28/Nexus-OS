@@ -6,7 +6,7 @@ import { buildPlanToday } from './watchToday'
 // Tuesday 17 November 2026, 10:00.
 const now = new Date(2026, 10, 17, 10).getTime()
 const at = (h: number) => new Date(2026, 10, 17, h).getTime()
-const habit = (id: string, name: string, days: number[], done: string[] = []) => ({ id, name, days, remindAt: null, target: 'phone' as const, done, createdAt: 1, updatedAt: 1, deletedAt: null })
+const habit = (id: string, name: string, days: number[], done: string[] = []) => ({ id, name, days, remindAt: null, target: 'phone' as const, done, pauses: [], createdAt: 1, updatedAt: 1, deletedAt: null })
 
 describe('watchToday', () => {
   it('sends today’s agenda, the habits due today and the goals of this semester', () => {

@@ -30,7 +30,7 @@ describe('Vraag het aan je data', () => {
   it('counts habits per week up to today', () => {
     const data = JSON.parse(
       habitsData(
-        { revision: 1, habits: [{ id: 'h', name: 'Sporten', days: [1, 3, 5], remindAt: null, target: 'phone', done: ['2026-10-19', '2026-10-23', '2026-10-26', '2026-10-28'], createdAt: at(1), updatedAt: 1, deletedAt: null }] },
+        { revision: 1, habits: [{ id: 'h', name: 'Sporten', days: [1, 3, 5], remindAt: null, target: 'phone', done: ['2026-10-19', '2026-10-23', '2026-10-26', '2026-10-28'], pauses: [], createdAt: at(1), updatedAt: 1, deletedAt: null }] },
         now,
         2,
       ),
