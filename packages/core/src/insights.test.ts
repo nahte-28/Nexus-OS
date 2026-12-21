@@ -15,7 +15,7 @@ describe('Inzichten', () => {
       {
         now,
         focus: [{ at: at(20), minutes: 50 }, { at: at(26), minutes: 25 }, { at: at(27), minutes: 25 }],
-        habits: { habits: [{ id: 'h', name: 'Sporten', days: [1, 2, 3, 4, 5, 6, 7], remindAt: null, target: 'phone', done: ['2026-10-26', '2026-10-28'], createdAt: at(26, 0), updatedAt: 1, deletedAt: null }], revision: 1 },
+        habits: { habits: [{ id: 'h', name: 'Sporten', days: [1, 2, 3, 4, 5, 6, 7], remindAt: null, target: 'phone', done: ['2026-10-26', '2026-10-28'], pauses: [], createdAt: at(26, 0), updatedAt: 1, deletedAt: null }], revision: 1 },
         items: [deadline('a', at(21), at(20)), deadline('b', at(22), at(23)), deadline('c', at(27), null), deadline('later', at(30), null)],
         flashcards: { ...emptyFlashcards(), decks: [{ id: 'd', name: 'E', createdAt: 0, updatedAt: 1, deletedAt: null }], cards: [newCard('x', 'd', 'v', 'a', 0), { ...newCard('y', 'd', 'v', 'a', 0), interval: 30, due: now + 1 }] },
         grades: { courses: [], revision: 0 },

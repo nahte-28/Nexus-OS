@@ -15,9 +15,16 @@ export interface Habit {
   target: 'phone' | 'this_device'
   /** Local dates (YYYY-MM-DD) it was done. */
   done: string[]
+  /** Periods (both days included, YYYY-MM-DD) in which it is paused: not due, no reminders, the streak stays. */
+  pauses: HabitPause[]
   createdAt: number
   updatedAt: number
   deletedAt: number | null
+}
+
+export interface HabitPause {
+  from: string
+  until: string
 }
 
 export interface HabitsState {
@@ -28,6 +35,7 @@ export interface HabitsState {
 const DAY = 24 * 60 * 60_000
 /** Enough for a year of streaks; older ticks are dropped. */
 const MAX_DONE = 400
+const MAX_PAUSES = 20
 export const ALL_DAYS = [1, 2, 3, 4, 5, 6, 7]
 
 export const emptyHabits = (): HabitsState => ({ habits: [], revision: 0 })
@@ -49,6 +57,15 @@ const shiftDay = (dayStart: number, n: number) => startOfDay(dayStart + n * DAY 
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/
 
+function parsePauses(raw: unknown): HabitPause[] {
+  if (!Array.isArray(raw)) return []
+  return raw
+    .filter((p): p is HabitPause => typeof p === 'object' && p !== null && typeof (p as HabitPause).from === 'string' && typeof (p as HabitPause).until === 'string')
+    .filter((p) => DATE.test(p.from) && DATE.test(p.until) && p.from <= p.until)
+    .map((p) => ({ from: p.from, until: p.until }))
+    .slice(-MAX_PAUSES)
+}
+
 export function parseHabit(raw: unknown): Habit | null {
   if (typeof raw !== 'object' || raw === null) return null
   const h = raw as Partial<Habit>
@@ -61,6 +78,7 @@ export function parseHabit(raw: unknown): Habit | null {
     remindAt: isTime(h.remindAt) ? h.remindAt : null,
     target: h.target === 'this_device' ? 'this_device' : 'phone',
     done: Array.isArray(h.done) ? [...new Set(h.done.filter((d) => typeof d === 'string' && DATE.test(d)))].sort().slice(-MAX_DONE) : [],
+    pauses: parsePauses(h.pauses),
     createdAt: typeof h.createdAt === 'number' ? h.createdAt : h.updatedAt,
     updatedAt: h.updatedAt,
     deletedAt: typeof h.deletedAt === 'number' ? h.deletedAt : null,
@@ -88,7 +106,51 @@ export function mergeHabits(a: HabitsState, b: HabitsState): HabitsState {
 
 export const activeHabits = (s: HabitsState) => s.habits.filter((h) => h.deletedAt === null)
 
-export const isDue = (habit: Habit, t: number) => habit.days.includes(weekday(t))
+/** Whether [habit] is paused on the day of [t]. */
+export const isPaused = (habit: Habit, t: number) => {
+  const key = dateKey(t)
+  return habit.pauses.some((p) => p.from <= key && key <= p.until)
+}
+export const isDue = (habit: Habit, t: number) => habit.days.includes(weekday(t)) && !isPaused(habit, t)
+
+/** The last day of the pause that covers today, or null when [habit] is not paused today. */
+export function pausedUntil(habit: Habit, now: number): string | null {
+  const key = dateKey(now)
+  const covering = habit.pauses.filter((p) => p.from <= key && key <= p.until)
+  return covering.length > 0 ? covering.map((p) => p.until).sort().at(-1) ?? null : null
+}
+
+/**
+ * Pauses [habit] from today up to and including [until] (YYYY-MM-DD), or resumes it when [until] is
+ * null. Days before today keep counting, so a pause never eats an existing streak.
+ */
+export function pauseHabit(habit: Habit, until: string | null, now = Date.now()): Habit {
+  const today = dateKey(now)
+  if (until !== null && (!DATE.test(until) || until < today)) return habit
+  const covering = habit.pauses.filter((p) => p.from <= today && today <= p.until)
+  const rest = habit.pauses.filter((p) => !covering.includes(p))
+  const from = covering.map((p) => p.from).sort()[0] ?? today
+  const yesterday = dateKey(shiftDay(startOfDay(now), -1))
+  const next = until === null ? (from <= yesterday ? [...rest, { from, until: yesterday }] : rest) : [...rest, { from, until }]
+  return { ...habit, pauses: next.slice(-MAX_PAUSES), updatedAt: now }
+}
+
+/** Pauses every habit that is still active, or resumes them all (null). A longer pause of one habit is not cut short. */
+export function pauseAllHabits(state: HabitsState, until: string | null, now = Date.now()): HabitsState {
+  const apply = (h: Habit) => {
+    const current = pausedUntil(h, now)
+    return until !== null && current !== null && current > until ? h : pauseHabit(h, until, now)
+  }
+  return { ...state, habits: state.habits.map((h) => (h.deletedAt === null ? apply(h) : h)) }
+}
+
+/** When every active habit is paused today: the first day any of them is due again after the pause, as its last paused day. */
+export function allPausedUntil(state: HabitsState, now: number): string | null {
+  const active = activeHabits(state)
+  if (active.length === 0) return null
+  const ends = active.map((h) => pausedUntil(h, now))
+  return ends.every((e) => e !== null) ? (ends as string[]).sort()[0] : null
+}
 export const isDone = (habit: Habit, t: number) => habit.done.includes(dateKey(t))
 
 /** Ticks [habit] off for the day of [t], or takes the tick back. */

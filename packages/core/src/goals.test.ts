@@ -52,7 +52,7 @@ describe('doelen', () => {
   })
 
   it('keeps a habit on schedule until the period is over', () => {
-    const habit: Habit = { id: 'h', name: 'Sporten', days: [1, 2, 3, 4, 5, 6, 7], remindAt: null, target: 'phone', done: ['2026-11-16', '2026-11-17', '2026-11-18'], createdAt: at(2026, 11, 1), updatedAt: 1, deletedAt: null }
+    const habit: Habit = { id: 'h', name: 'Sporten', days: [1, 2, 3, 4, 5, 6, 7], remindAt: null, target: 'phone', done: ['2026-11-16', '2026-11-17', '2026-11-18'], pauses: [], createdAt: at(2026, 11, 1), updatedAt: 1, deletedAt: null }
     const goal = newGoal('h', 'habit', at(2026, 11, 15), { target: 75, ref: 'h', end: '2026-11-20' })
     expect(semesterGoalProgress(goal, facts({ habits: { habits: [habit], revision: 1 } }), NOW)).toMatchObject({ status: 'on_track', value: 75 })
     expect(semesterGoalProgress(goal, facts({ habits: { habits: [habit], revision: 1 } }), at(2026, 11, 22)).status).toBe('missed')

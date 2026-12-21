@@ -27,9 +27,9 @@ const input = {
   reminders: [],
   habits: {
     habits: [
-      { id: 'h1', name: 'Lezen', days: [2], remindAt: '21:00', target: 'phone' as const, done: [], createdAt: 0, updatedAt: 0, deletedAt: null },
-      { id: 'h2', name: 'Sporten', days: [2], remindAt: null, target: 'phone' as const, done: ['2026-11-03'], createdAt: 0, updatedAt: 0, deletedAt: null },
-      { id: 'h3', name: 'Zondag', days: [7], remindAt: null, target: 'phone' as const, done: [], createdAt: 0, updatedAt: 0, deletedAt: null },
+      { id: 'h1', name: 'Lezen', days: [2], remindAt: '21:00', target: 'phone' as const, done: [], pauses: [], createdAt: 0, updatedAt: 0, deletedAt: null },
+      { id: 'h2', name: 'Sporten', days: [2], remindAt: null, target: 'phone' as const, done: ['2026-11-03'], pauses: [], createdAt: 0, updatedAt: 0, deletedAt: null },
+      { id: 'h3', name: 'Zondag', days: [7], remindAt: null, target: 'phone' as const, done: [], pauses: [], createdAt: 0, updatedAt: 0, deletedAt: null },
     ],
     revision: 0,
   },

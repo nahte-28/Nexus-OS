@@ -46,7 +46,7 @@ describe('Opvallend: cijfers', () => {
 })
 
 describe('Opvallend: gewoontes', () => {
-  const habit = (done: string[]): Habit => ({ id: 'h', name: 'Sporten', days: [1, 2, 3, 4, 5, 6, 7], remindAt: null, target: 'phone', done, createdAt: day(8, 1), updatedAt: 1, deletedAt: null })
+  const habit = (done: string[]): Habit => ({ id: 'h', name: 'Sporten', days: [1, 2, 3, 4, 5, 6, 7], remindAt: null, target: 'phone', done, pauses: [], createdAt: day(8, 1), updatedAt: 1, deletedAt: null })
   // Every day from 27 Sep to 20 Oct done; the last 7 days until yesterday (21-27 Oct) only twice.
   const before = Array.from({ length: 24 }, (_, i) => key(day(8, 27 + i)))
 

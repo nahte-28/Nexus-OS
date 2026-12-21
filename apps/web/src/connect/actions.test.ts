@@ -12,7 +12,7 @@ describe('actions from the watch', () => {
   it('ticks a habit off for that day, once', async () => {
     habitsStore.update(() => ({
       revision: 0,
-      habits: [{ id: 'h1', name: 'Lezen', days: [1, 2, 3, 4, 5, 6, 7], remindAt: null, target: 'phone', done: [], createdAt: 1, updatedAt: 1, deletedAt: null }],
+      habits: [{ id: 'h1', name: 'Lezen', days: [1, 2, 3, 4, 5, 6, 7], remindAt: null, target: 'phone', done: [], pauses: [], createdAt: 1, updatedAt: 1, deletedAt: null }],
     }))
     const action = { v: 1, kind: 'action', action: 'done', ref: 'habit:h1@2026-11-03', at: 5 } as const
     await applyAction(action)
