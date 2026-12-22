@@ -248,13 +248,15 @@ function WidgetTitle({ children, tier }: { children: ReactNode; tier: WidgetTier
 function Card({ children, title }: { children: ReactNode; title?: string }) {
   const tier = useContext(TierContext)
   return (
-    <div className={`${tileClass(tier)} nx-spot h-full overflow-hidden rounded-xl border p-4`}>
+    <div className={`${tileClass(tier)} nx-spot flex h-full flex-col overflow-hidden rounded-xl border p-4`}>
       {title && (
-        <div className="mb-2">
+        <div className="mb-2 shrink-0">
           <WidgetTitle tier={tier}>{title}</WidgetTitle>
         </div>
       )}
-      {children}
+      {/* The rest of the card: a child with h-full is as high as what is left under the title, so
+          a button at its bottom is not pushed out of the card. */}
+      <div className="min-h-0 flex-1">{children}</div>
     </div>
   )
 }
@@ -307,6 +309,7 @@ const ROW_MIN = '9rem'
 const ROW_MIN_PX = 144
 /** A row where every widget is empty is only as high as its content, at least this. */
 const QUIET_MIN = '5.5rem'
+const QUIET_PX = 88
 /** Rows grow with the screen up to this height; more room than that is for more widgets. */
 const ROW_MAX_PX = 380
 const GAP_PX = 12
@@ -384,11 +387,24 @@ function WidgetGrid({ compact, editing, now, onOpenApp }: { compact: boolean; ed
   const quietCount = quiet.filter(Boolean).length
   const list = useRef<HTMLUListElement>(null)
   const room = useRoomBelow(list, [editing, preview, rows, width])
-  // On a computer the rows share the height of the screen, so the dashboard fills it. Rows keep
-  // the height they would have with every widget at its own size: empty widgets only make the
-  // dashboard shorter, they do not make the other widgets taller.
-  const rowsAsSet = quietCount === 0 ? rows : rowsOf(packWidgets(shown.map((id) => ({ id, size: sizeOf(layout, id, active.id) })), cols))
-  const rowHeight = room === null ? null : Math.round(Math.min(ROW_MAX_PX, Math.max(ROW_MIN_PX, (room - GAP_PX * (rowsAsSet - 1)) / Math.max(1, rowsAsSet))))
+  // On a computer the rows share the height of the screen, so the dashboard fills it. Quiet rows
+  // (every widget in them empty) are low; the rows with content share what is left, up to
+  // ROW_MAX_PX each, so the dashboard still reaches the bottom of the screen.
+  const fullRows = Math.max(1, rows - quietCount)
+  // The real height of the quiet rows (a quiet week of the agenda is higher than a quiet message).
+  const quietKey = quiet.join()
+  const [quietPx, setQuietPx] = useState<number | null>(null)
+  useEffect(() => {
+    const el = list.current
+    if (!el || quietCount === 0) return setQuietPx(null)
+    const tracks = getComputedStyle(el).gridTemplateRows.split(' ').map(parseFloat)
+    setQuietPx(Math.round(quiet.reduce((sum, q, i) => (q ? sum + (Number.isFinite(tracks[i]) ? tracks[i] : QUIET_PX) : sum), 0)))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [quietKey, quietCount, width, cols, editing])
+  const rowHeight =
+    room === null
+      ? null
+      : Math.round(Math.min(ROW_MAX_PX, Math.max(ROW_MIN_PX, (room - GAP_PX * (rows - 1) - (quietPx ?? quietCount * QUIET_PX)) / fullRows)))
   const fullRow = phone || rowHeight === null ? `minmax(${ROW_MIN}, auto)` : `minmax(${rowHeight}px, auto)`
   const save = (patch: Partial<Pick<Profile, 'widgets' | 'layout' | 'hiddenOn'>>) => profilesStore.updateProfile(active.id, patch)
   const move = (id: WidgetId, to: number) => save({ widgets: moveWidget(active.widgets, shown, id, to) })
@@ -1047,7 +1063,7 @@ function FocusMeterWidget({ now, onOpenApp }: { now: number; onOpenApp: OpenApp 
           />
           <circle cx="60" cy="62" r="4" className="fill-nx-text" />
         </svg>
-        <p className="absolute inset-x-0 bottom-0 text-center text-lg font-semibold leading-none">
+        <p className="mt-1 text-center text-lg font-semibold leading-none">
           {meter.today}
           <span className="ml-0.5 text-xs font-normal text-nx-muted">min</span>
         </p>
