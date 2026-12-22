@@ -1,3 +1,4 @@
+import { setTaskbarAutoHide, useTaskbarAutoHide } from '../desktop/taskbarSetting'
 import { useEffect, useState } from 'react'
 import { NOTCH_SIZES, THEMES } from '@nexus/core'
 import { BackupSection } from '../backup/BackupSection'
@@ -49,6 +50,7 @@ export function Settings() {
       <p className="text-sm text-nx-muted">Je keuze wordt bewaard en geldt direct, zonder dat open vensters sluiten.</p>
       <CircuitSettings />
       <NotchSettings />
+      <TaskbarSettings />
       <FxSettings />
       {isDesktopApp && <WindowsSettings />}
       <fieldset className="space-y-2 border-t border-nx-border pt-4 text-sm">
@@ -64,6 +66,21 @@ export function Settings() {
       <BetaSettings />
       <ModuleSettings />
       <DeveloperSettings />
+    </div>
+  )
+}
+
+function TaskbarSettings() {
+  const autoHide = useTaskbarAutoHide()
+  return (
+    <div className="space-y-1">
+      <label className="flex items-center gap-2 text-sm">
+        <input type="checkbox" role="switch" checked={autoHide} onChange={(e) => setTaskbarAutoHide(e.target.checked)} className="nx-switch" />
+        Taakbalk automatisch verbergen
+      </label>
+      <p className="text-sm text-nx-muted">
+        De NEXUS-taakbalk schuift weg en komt terug als je met de muis onderaan het scherm komt. Handig naast een eigen taakbalk of dock. Op dit toestel.
+      </p>
     </div>
   )
 }

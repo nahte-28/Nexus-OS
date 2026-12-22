@@ -336,7 +336,13 @@ function useRoomBelow(ref: RefObject<HTMLElement | null>, deps: unknown[]): numb
     }
     read()
     window.addEventListener('resize', read)
-    return () => window.removeEventListener('resize', read)
+    // The desktop also changes height without the window resizing (the taskbar hides itself).
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(read)
+    observer?.observe(parent)
+    return () => {
+      window.removeEventListener('resize', read)
+      observer?.disconnect()
+    }
   }, [ref, ...deps])
   return room
 }
