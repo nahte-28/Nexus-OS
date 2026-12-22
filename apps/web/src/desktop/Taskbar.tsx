@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { WakeBadge } from '../ai/WakeBadge'
 import type { AppId } from '@nexus/core'
 import { getApp } from '../apps/registry'
@@ -13,12 +13,13 @@ import { CaptureButton } from '../capture/QuickCaptureHost'
 import { StartMenu } from './StartMenu'
 import { NotificationIsland } from './NotificationIsland'
 import { useNotchSize } from './notchSetting'
+import { TASKBAR_HEIGHT, useTaskbarAutoHide } from './taskbarSetting'
 import { useMinute } from '../state/useNow'
 import { NexusGlyph } from '../shell/NexusMark'
 import { useVisibleApps } from '../apps/registry'
 import { useFavorites } from '../controlcenter/store'
 
-export const TASKBAR_HEIGHT = 48
+export { TASKBAR_HEIGHT }
 
 /**
  * Taakbalk 2.0, from left to right: Start and the two quick tools, your pinned favourites, the open
@@ -40,12 +41,36 @@ export function Taskbar({ onOpenApp, onSearch }: { onOpenApp: (id: AppId) => voi
     if (inMenu || document.activeElement === document.body) startButton.current?.focus()
   }
   const focused = state.windows.find((w) => w.id === state.focusedId && !w.minimized)
+  // Hiding itself: the bar slides away and comes back with the pointer at the bottom edge, or with
+  // the keyboard (Tab into it) or while Start is open. Slow to leave, so it does not flicker.
+  const autoHide = useTaskbarAutoHide()
+  const [near, setNear] = useState(false)
+  const leave = useRef<number | undefined>(undefined)
+  const reveal = () => {
+    window.clearTimeout(leave.current)
+    setNear(true)
+  }
+  const letGo = () => {
+    window.clearTimeout(leave.current)
+    leave.current = window.setTimeout(() => setNear(false), 500)
+  }
+  useEffect(() => () => window.clearTimeout(leave.current), [])
+  const hidden = autoHide && !near && !startOpen
 
   return (
-    <footer
-      style={{ height: TASKBAR_HEIGHT }}
-      className="nx-glass nx-taskbar @container absolute inset-x-0 bottom-0 z-[10000] flex items-center gap-1 border-t border-nx-border px-1.5"
-    >
+    <>
+      {hidden && <div aria-hidden data-testid="taskbar-edge" className="absolute inset-x-0 bottom-0 z-[10000] h-1.5" onPointerEnter={reveal} />}
+      <footer
+        style={{ height: TASKBAR_HEIGHT }}
+        data-autohide={autoHide ? (hidden ? 'hidden' : 'shown') : undefined}
+        onPointerEnter={autoHide ? reveal : undefined}
+        onPointerLeave={autoHide ? letGo : undefined}
+        onFocus={autoHide ? reveal : undefined}
+        onBlur={autoHide ? letGo : undefined}
+        className={`nx-glass nx-taskbar @container absolute inset-x-0 bottom-0 z-[10000] flex items-center gap-1 border-t border-nx-border px-1.5 ${
+          autoHide ? 'transition-transform duration-150 ease-out' : ''
+        } ${hidden ? 'translate-y-full' : ''}`}
+      >
       <button
         type="button"
         ref={startButton}
@@ -100,7 +125,8 @@ export function Taskbar({ onOpenApp, onSearch }: { onOpenApp: (id: AppId) => voi
           }}
         />
       )}
-    </footer>
+      </footer>
+    </>
   )
 }
 

@@ -17,7 +17,8 @@ import { useDictation } from '../ai/dictation'
 import { useWakeWord } from '../ai/wake'
 import { useSearchShortcut } from '../search/SearchButton'
 import { Notch } from './Notch'
-import { Taskbar, TASKBAR_HEIGHT } from './Taskbar'
+import { Taskbar } from './Taskbar'
+import { taskbarReserve, useTaskbarReserve } from './taskbarSetting'
 import { Window } from './Window'
 import { placeOf } from './windowPlaces'
 import { useWindowKeys } from './windowKeys'
@@ -31,10 +32,11 @@ const WhatsNew = lazy(() => import('../shell/WhatsNew').then((m) => ({ default: 
 const SearchPalette = lazy(() => import('../search/SearchPalette').then((m) => ({ default: m.SearchPalette })))
 
 /** The part of the screen windows live in, above the taskbar. */
-const desktopArea = () => ({ width: window.innerWidth, height: window.innerHeight - TASKBAR_HEIGHT })
+const desktopArea = () => ({ width: window.innerWidth, height: window.innerHeight - taskbarReserve() })
 
 export function Desktop() {
   const { state, dispatch } = useWindows()
+  const reserve = useTaskbarReserve()
   const apps = useVisibleApps()
   // null: closed; otherwise what to search for (empty from Ctrl+K, your words from Start).
   const [searching, setSearching] = useState<string | null>(null)
@@ -50,7 +52,7 @@ export function Desktop() {
       const app = getApp(appId)
       usageStore.record(appId)
       if (app.launch) return app.launch()
-      const area = { width: window.innerWidth, height: window.innerHeight - TASKBAR_HEIGHT }
+      const area = desktopArea()
       dispatch({ type: 'open', appId, title: app.title, rect: placeOf(appId, area) ?? openRect(app.defaultSize, area, state.windows.length, app.fill) })
     },
     [dispatch, state.windows.length],
@@ -71,7 +73,7 @@ export function Desktop() {
   return (
     <div className="nx-wallpaper relative h-full overflow-hidden">
       <CircuitFlow />
-      <div className="absolute inset-x-0 top-0 flex" style={{ bottom: TASKBAR_HEIGHT }}>
+      <div className="absolute inset-x-0 top-0 flex" style={{ bottom: reserve }}>
         <main className="relative min-w-0 flex-1 overflow-hidden" aria-label="Bureaublad">
           <div className="h-full overflow-auto">
             <Dashboard onOpenApp={openApp} shortcuts={<HomeShortcuts apps={apps} onOpenApp={openApp} />} />
@@ -91,11 +93,11 @@ export function Desktop() {
       )}
       <Tour onOpenApp={openApp} />
       <QuickCaptureHost />
-      <OfflineBanner bottom={TASKBAR_HEIGHT + 8} />
-      <UpdatePrompt bottom={TASKBAR_HEIGHT + 8} />
-      <StorageNotice bottom={TASKBAR_HEIGHT + 8} />
+      <OfflineBanner bottom={reserve + 8} />
+      <UpdatePrompt bottom={reserve + 8} />
+      <StorageNotice bottom={reserve + 8} />
       <Suspense fallback={null}>
-        <WhatsNew bottom={TASKBAR_HEIGHT + 8} />
+        <WhatsNew bottom={reserve + 8} />
       </Suspense>
       <AskName />
     </div>

@@ -68,3 +68,36 @@ describe('Taskbar meldingseiland en notch', () => {
     resetIsland()
   })
 })
+
+describe('Taakbalk automatisch verbergen', () => {
+  it('staat standaard altijd in beeld', async () => {
+    const { setTaskbarAutoHide } = await import('./taskbarSetting')
+    const { act } = await import('@testing-library/react')
+    act(() => setTaskbarAutoHide(false))
+    taskbar()
+    expect(screen.getByRole('contentinfo').getAttribute('data-autohide')).toBeNull()
+    expect(screen.queryByTestId('taskbar-edge')).toBeNull()
+  })
+
+  it('verbergt zich en komt terug met de muis', async () => {
+    const { setTaskbarAutoHide } = await import('./taskbarSetting')
+    const { act } = await import('@testing-library/react')
+    act(() => setTaskbarAutoHide(true))
+    taskbar()
+    const bar = screen.getByRole('contentinfo')
+    expect(bar.getAttribute('data-autohide')).toBe('hidden')
+    fireEvent.pointerEnter(screen.getByTestId('taskbar-edge'))
+    expect(bar.getAttribute('data-autohide')).toBe('shown')
+    act(() => setTaskbarAutoHide(false))
+  })
+
+  it('blijft in beeld zolang Start open staat', async () => {
+    const { setTaskbarAutoHide } = await import('./taskbarSetting')
+    const { act } = await import('@testing-library/react')
+    act(() => setTaskbarAutoHide(true))
+    taskbar()
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }))
+    expect(screen.getByRole('contentinfo').getAttribute('data-autohide')).toBe('shown')
+    act(() => setTaskbarAutoHide(false))
+  })
+})
