@@ -17,7 +17,7 @@ import { useDictation } from '../ai/dictation'
 import { useWakeWord } from '../ai/wake'
 import { useSearchShortcut } from '../search/SearchButton'
 import { Notch } from './Notch'
-import { Snow } from './Snow'
+import { SeasonFx } from './SeasonFx'
 import { Taskbar } from './Taskbar'
 import { taskbarReserve, useTaskbarReserve } from './taskbarSetting'
 import { Window } from './Window'
@@ -79,7 +79,7 @@ export function Desktop() {
           <div className="h-full overflow-auto">
             <Dashboard onOpenApp={openApp} shortcuts={<HomeShortcuts apps={apps} onOpenApp={openApp} />} />
           </div>
-          <Snow />
+          <SeasonFx />
           {state.windows.map((win) => (
             <Window key={win.id} win={win} focused={state.focusedId === win.id} />
           ))}
