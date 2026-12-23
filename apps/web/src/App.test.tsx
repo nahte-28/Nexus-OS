@@ -8,6 +8,7 @@ import { setFeature } from './features/store'
 import { profilesStore } from './profiles/store'
 import { getAll } from './state/db'
 import { ThemeProvider } from './theme/ThemeContext'
+import { setChristmasMode } from './desktop/christmasSetting'
 
 function mockViewport(mobile: boolean) {
   vi.stubGlobal(
@@ -51,6 +52,8 @@ describe('App shell', () => {
   beforeAll(preloadApps)
 
   beforeEach(() => {
+    // The Christmas theme (automatic in December) would colour every accent red.
+    setChristmasMode('off')
     localStorage.clear()
     // Outside the schedule, so tests do not depend on the clock.
     profilesStore.update(() => ({ ...defaultProfilesState(), schedule: { ...defaultProfilesState().schedule, enabled: false } }))

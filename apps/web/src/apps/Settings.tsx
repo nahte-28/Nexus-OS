@@ -1,6 +1,5 @@
-import { setTaskbarAutoHide, useTaskbarAutoHide } from '../desktop/taskbarSetting'
 import { useEffect, useState } from 'react'
-import { NOTCH_SIZES, THEMES } from '@nexus/core'
+import { CHRISTMAS_MODES, NOTCH_SIZES, THEMES, parseChristmasMode } from '@nexus/core'
 import { BackupSection } from '../backup/BackupSection'
 import { ModuleSettings } from '../features/ModuleSettings'
 import { SpotifySettings } from '../spotify/SpotifySettings'
@@ -16,6 +15,8 @@ import { FxSettings } from '../ui/FxSettings'
 import { useTheme } from '../theme/ThemeContext'
 import { setCircuitMotion, useCircuitMotion } from '../desktop/circuitSetting'
 import { setNotchSize, useNotchSize } from '../desktop/notchSetting'
+import { setChristmasMode, useChristmasMode } from '../desktop/christmasSetting'
+import { setTaskbarAutoHide, useTaskbarAutoHide } from '../desktop/taskbarSetting'
 
 export function Settings() {
   const { theme, setTheme } = useTheme()
@@ -51,6 +52,7 @@ export function Settings() {
       <CircuitSettings />
       <NotchSettings />
       <TaskbarSettings />
+      <ChristmasSettings />
       <FxSettings />
       {isDesktopApp && <WindowsSettings />}
       <fieldset className="space-y-2 border-t border-nx-border pt-4 text-sm">
@@ -66,6 +68,29 @@ export function Settings() {
       <BetaSettings />
       <ModuleSettings />
       <DeveloperSettings />
+    </div>
+  )
+}
+
+function ChristmasSettings() {
+  const mode = useChristmasMode()
+  return (
+    <div className="space-y-1">
+      <label className="flex flex-wrap items-center gap-2 text-sm">
+        Kerstthema
+        <select
+          value={mode}
+          onChange={(e) => setChristmasMode(parseChristmasMode(e.target.value))}
+          className="rounded-md border border-nx-border bg-nx-surface px-2 py-1.5 outline-none"
+        >
+          {CHRISTMAS_MODES.map((m) => (
+            <option key={m.id} value={m.id}>
+              {m.label}
+            </option>
+          ))}
+        </select>
+      </label>
+      <p className="text-sm text-nx-muted">Zachte sneeuw op het bureaublad en een rood accent. Met &quot;beweging beperken&quot; in je systeem staat de sneeuw stil. Op dit toestel.</p>
     </div>
   )
 }

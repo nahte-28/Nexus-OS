@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useState, type ReactNode } from 'react'
+import { Snow } from '../desktop/Snow'
 import { WakeBadge } from '../ai/WakeBadge'
 import { useWakeWord } from '../ai/wake'
 import { groupApps, type AppId } from '@nexus/core'
@@ -69,6 +70,7 @@ export function MobileShell() {
   return (
     <div className="nx-wallpaper relative flex h-full flex-col">
       <CircuitFlow quiet />
+      <Snow quiet />
       <header className="nx-glass nx-safe-top relative flex h-14 shrink-0 items-center gap-2 border-b border-nx-border px-2">
         {app ? (
           <button type="button" aria-label="Terug" onClick={goHome} className="grid size-11 place-items-center rounded-lg">
