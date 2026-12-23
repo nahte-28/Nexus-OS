@@ -97,6 +97,11 @@ function SeasonSettings() {
         Zachte vormpjes op het bureaublad (sneeuw, hartjes, eitjes, confetti) en een passend accent in plaats van het accent van je profiel.
         {choice === 'auto' ? (now ? ` Nu aan: ${now.label}.` : ' Nu is er geen feest.') : ''} Met &quot;beweging beperken&quot; in je systeem staan ze stil. Op dit toestel.
       </p>
+      {(choice === 'christmas' || now?.id === 'christmas') && (
+        <p className="text-sm text-nx-muted">
+          Speel in de sneeuw: veeg met de muis door de laag onderaan om te scheppen en raak vallende vlokken aan. Houd Alt ingedrukt en klik voor een sneeuwpop, of sleep en laat los om een sneeuwbal te gooien.
+        </p>
+      )}
       <details className="text-sm text-nx-muted">
         <summary className="cursor-pointer">Wanneer is welk feest aan?</summary>
         <ul className="mt-1 space-y-0.5">

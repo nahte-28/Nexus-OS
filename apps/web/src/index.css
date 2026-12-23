@@ -229,6 +229,10 @@ h3 {
     transform: scaleY(1);
   }
 }
+/* A flake the mouse caught is gone for a while. */
+.nx-flake[data-popped='true'] {
+  visibility: hidden;
+}
 @keyframes nx-fall {
   from {
     transform: translate3d(0, 0, 0) rotate(0deg);
