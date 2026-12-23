@@ -149,6 +149,43 @@ h3 {
   mask-image: linear-gradient(to right, #000, transparent 28%, transparent 72%, #000);
 }
 
+/*
+ * Kerstthema: sneeuw op het bureaublad. Alleen transform beweegt; de vlokken starten verspreid
+ * (negatieve vertraging) en vallen traag. Met "beweging beperken" staan ze stil, als sterren.
+ */
+.nx-snow {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.nx-flake {
+  position: absolute;
+  top: -12px;
+  border-radius: 9999px;
+  background: #fff;
+  animation: nx-snowfall var(--d) linear var(--delay) infinite;
+}
+[data-theme='focus'] .nx-flake {
+  background: #dbe8f5;
+  box-shadow: 0 0 0 1px rgb(60 90 130 / 0.3);
+}
+@keyframes nx-snowfall {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(var(--drift), calc(100vh + 24px), 0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nx-flake {
+    animation: none;
+    transform: translate3d(0, var(--y), 0);
+  }
+}
+
 .nx-glass {
   background: var(--nx-surface);
   backdrop-filter: blur(var(--nx-blur));
