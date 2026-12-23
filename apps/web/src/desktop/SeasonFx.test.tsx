@@ -25,6 +25,16 @@ describe('SeasonFx', () => {
     expect(fx.querySelectorAll('.nx-flake').length).toBe(SEASONS.find((s) => s.id === 'christmas')!.count)
   })
 
+  it('laat alleen sneeuw opstapelen', () => {
+    act(() => setSeasonChoice('christmas'))
+    const { unmount } = render(<SeasonFx />)
+    expect(screen.getByTestId('season-pile')).toBeTruthy()
+    unmount()
+    act(() => setSeasonChoice('valentine'))
+    render(<SeasonFx />)
+    expect(screen.queryByTestId('season-pile')).toBeNull()
+  })
+
   it('geeft Valentijn hartjes die opstijgen', () => {
     act(() => setSeasonChoice('valentine'))
     render(<SeasonFx />)

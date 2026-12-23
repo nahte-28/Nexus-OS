@@ -31,6 +31,8 @@ export interface Season {
   count: number
   /** The shapes float up instead of falling. */
   rise?: boolean
+  /** The shapes pile up along the bottom edge (snow). */
+  pile?: boolean
   /** Over the profile's own accent, per theme: [colour, text on it]. */
   accent: { focus: AccentPair; pulse: AccentPair }
 }
@@ -65,6 +67,7 @@ export const SEASONS: Season[] = [
     colors: ['#ffffff'],
     size: [3, 6],
     count: 46,
+    pile: true,
     accent: { focus: ['#b91c1c', '#ffffff'], pulse: ['#f87171', '#1a0404'] },
   },
   {
