@@ -90,7 +90,7 @@ function ChristmasSettings() {
           ))}
         </select>
       </label>
-      <p className="text-sm text-nx-muted">Zachte sneeuw op het bureaublad en een rood accent. Met &quot;beweging beperken&quot; in je systeem staat de sneeuw stil. Op dit toestel.</p>
+      <p className="text-sm text-nx-muted">Zachte sneeuw op het bureaublad en een rood accent in plaats van het accent van je profiel. Met &quot;beweging beperken&quot; in je systeem staat de sneeuw stil. Op dit toestel.</p>
     </div>
   )
 }

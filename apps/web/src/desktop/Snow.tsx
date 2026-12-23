@@ -3,8 +3,8 @@ import { snowflakes } from '@nexus/core'
 import { useChristmas } from './christmasSetting'
 
 /**
- * Snow on the desktop (Christmas theme): a few dozen small flakes that fall slowly behind the
- * dashboard and the windows. Only transform moves (CSS animation, see .nx-flake); with "reduce
+ * Snow on the desktop (Christmas theme): a few dozen small flakes that fall slowly over the
+ * dashboard, under the windows. Only transform moves (CSS animation, see .nx-flake); with "reduce
  * motion" the flakes stand still, like stars.
  */
 export function Snow({ quiet = false }: { quiet?: boolean }) {
