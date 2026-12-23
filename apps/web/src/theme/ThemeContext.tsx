@@ -3,7 +3,7 @@ import type { ThemeId } from '@nexus/core'
 import { profilesStore, useProfiles } from '../profiles/store'
 import { writeStorage } from '../state/storage'
 import { applyAccent } from './accents'
-import { useChristmas } from '../desktop/christmasSetting'
+import { useSeason } from '../desktop/seasonSetting'
 import { listenForThemeClicks, revealTheme } from './reveal'
 
 const STORAGE_KEY = 'nexus.theme'
@@ -23,14 +23,14 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const theme = active.theme
   const setTheme = useCallback((next: ThemeId) => profilesStore.updateProfile(profilesStore.getSnapshot().active.id, { theme: next }), [])
 
-  const christmas = useChristmas()
+  const season = useSeason()
   const shown = useRef<ThemeId | null>(null)
   useEffect(listenForThemeClicks, [])
   useEffect(() => {
     // Theme and accent change together, so the old picture of the page has the old accent.
     const apply = () => {
       document.documentElement.dataset.theme = theme
-      applyAccent(active.accent, theme, document.documentElement, christmas)
+      applyAccent(active.accent, theme, document.documentElement, season)
     }
     // The first paint takes the theme as it is; a later switch grows in from where you clicked.
     if (shown.current === null || shown.current === theme || document.documentElement.dataset.theme === theme) apply()
@@ -38,7 +38,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     shown.current = theme
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', THEME_COLORS[theme])
     writeStorage(STORAGE_KEY, theme)
-  }, [theme, active.accent, christmas])
+  }, [theme, active.accent, season])
 
   return <ThemeContext.Provider value={{ theme, setTheme }}>{children}</ThemeContext.Provider>
 }

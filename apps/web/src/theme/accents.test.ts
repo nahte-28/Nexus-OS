@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { SEASONS } from '@nexus/core'
 import { applyAccent } from './accents'
 
 describe('applyAccent', () => {
@@ -15,11 +16,14 @@ describe('applyAccent', () => {
     expect(root.style.getPropertyValue('--nx-accent')).toBe('')
   })
 
-  it('geeft het kerstthema rood, ook boven een profielaccent', () => {
+  it('geeft het feest zijn eigen accent, ook boven een profielaccent', () => {
     const root = document.createElement('div')
-    applyAccent('green', 'pulse', root, true)
+    const christmas = SEASONS.find((x) => x.id === 'christmas')!
+    applyAccent('green', 'pulse', root, christmas)
     expect(root.style.getPropertyValue('--nx-accent')).toBe('#f87171')
-    applyAccent(null, 'focus', root, true)
+    applyAccent(null, 'focus', root, christmas)
     expect(root.style.getPropertyValue('--nx-accent')).toBe('#b91c1c')
+    applyAccent('green', 'pulse', root, null)
+    expect(root.style.getPropertyValue('--nx-accent')).toBe('#4ade80')
   })
 })

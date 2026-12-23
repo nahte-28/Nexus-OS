@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { CHRISTMAS_MODES, NOTCH_SIZES, THEMES, parseChristmasMode } from '@nexus/core'
+import { NOTCH_SIZES, SEASONS, THEMES, parseSeasonChoice } from '@nexus/core'
 import { BackupSection } from '../backup/BackupSection'
 import { ModuleSettings } from '../features/ModuleSettings'
 import { SpotifySettings } from '../spotify/SpotifySettings'
@@ -15,7 +15,7 @@ import { FxSettings } from '../ui/FxSettings'
 import { useTheme } from '../theme/ThemeContext'
 import { setCircuitMotion, useCircuitMotion } from '../desktop/circuitSetting'
 import { setNotchSize, useNotchSize } from '../desktop/notchSetting'
-import { setChristmasMode, useChristmasMode } from '../desktop/christmasSetting'
+import { setSeasonChoice, useSeason, useSeasonChoice } from '../desktop/seasonSetting'
 import { setTaskbarAutoHide, useTaskbarAutoHide } from '../desktop/taskbarSetting'
 
 export function Settings() {
@@ -52,7 +52,7 @@ export function Settings() {
       <CircuitSettings />
       <NotchSettings />
       <TaskbarSettings />
-      <ChristmasSettings />
+      <SeasonSettings />
       <FxSettings />
       {isDesktopApp && <WindowsSettings />}
       <fieldset className="space-y-2 border-t border-nx-border pt-4 text-sm">
@@ -72,25 +72,41 @@ export function Settings() {
   )
 }
 
-function ChristmasSettings() {
-  const mode = useChristmasMode()
+function SeasonSettings() {
+  const choice = useSeasonChoice()
+  const now = useSeason()
   return (
     <div className="space-y-1">
       <label className="flex flex-wrap items-center gap-2 text-sm">
-        Kerstthema
+        Feestthema
         <select
-          value={mode}
-          onChange={(e) => setChristmasMode(parseChristmasMode(e.target.value))}
+          value={choice}
+          onChange={(e) => setSeasonChoice(parseSeasonChoice(e.target.value))}
           className="rounded-md border border-nx-border bg-nx-surface px-2 py-1.5 outline-none"
         >
-          {CHRISTMAS_MODES.map((m) => (
-            <option key={m.id} value={m.id}>
-              {m.label}
+          <option value="auto">Automatisch (volgt de kalender)</option>
+          <option value="off">Uit</option>
+          {SEASONS.map((s) => (
+            <option key={s.id} value={s.id}>
+              {s.label} (altijd aan)
             </option>
           ))}
         </select>
       </label>
-      <p className="text-sm text-nx-muted">Zachte sneeuw op het bureaublad en een rood accent in plaats van het accent van je profiel. Met &quot;beweging beperken&quot; in je systeem staat de sneeuw stil. Op dit toestel.</p>
+      <p className="text-sm text-nx-muted">
+        Zachte vormpjes op het bureaublad (sneeuw, hartjes, eitjes, confetti) en een passend accent in plaats van het accent van je profiel.
+        {choice === 'auto' ? (now ? ` Nu aan: ${now.label}.` : ' Nu is er geen feest.') : ''} Met &quot;beweging beperken&quot; in je systeem staan ze stil. Op dit toestel.
+      </p>
+      <details className="text-sm text-nx-muted">
+        <summary className="cursor-pointer">Wanneer is welk feest aan?</summary>
+        <ul className="mt-1 space-y-0.5">
+          {SEASONS.map((s) => (
+            <li key={s.id}>
+              {s.label}: {s.period}
+            </li>
+          ))}
+        </ul>
+      </details>
     </div>
   )
 }

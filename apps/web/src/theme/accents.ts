@@ -1,4 +1,4 @@
-import type { AccentId, ThemeId } from '@nexus/core'
+import type { AccentId, Season, ThemeId } from '@nexus/core'
 
 /** Accent colours per theme: deeper on the light Focus theme, brighter on the dark Pulse theme. */
 export const ACCENTS: Record<AccentId, { label: string; focus: [string, string]; pulse: [string, string] }> = {
@@ -10,23 +10,14 @@ export const ACCENTS: Record<AccentId, { label: string; focus: [string, string];
   pink: { label: 'Roze', focus: ['#be185d', '#ffffff'], pulse: ['#f472b6', '#1a0410'] },
 }
 
-/** The Christmas theme's red, over every profile's own accent. */
-const CHRISTMAS_ACCENT: Record<ThemeId, [string, string]> = { focus: ['#b91c1c', '#ffffff'], pulse: ['#f87171', '#1a0404'] }
-
-/** Sets the profile's accent over the theme's own (or Christmas red), or clears it again. */
-export function applyAccent(accent: AccentId | null, theme: ThemeId, root: HTMLElement = document.documentElement, christmas = false): void {
-  if (christmas) {
-    const [color, text] = CHRISTMAS_ACCENT[theme]
-    root.style.setProperty('--nx-accent', color)
-    root.style.setProperty('--nx-accent-text', text)
-    return
-  }
-  if (!accent) {
+/** Sets the profile's accent over the theme's own (or the season's accent, which wins), or clears it again. */
+export function applyAccent(accent: AccentId | null, theme: ThemeId, root: HTMLElement = document.documentElement, season: Season | null = null): void {
+  const pair = season ? season.accent[theme] : accent ? ACCENTS[accent][theme] : null
+  if (!pair) {
     root.style.removeProperty('--nx-accent')
     root.style.removeProperty('--nx-accent-text')
     return
   }
-  const [color, text] = ACCENTS[accent][theme]
-  root.style.setProperty('--nx-accent', color)
-  root.style.setProperty('--nx-accent-text', text)
+  root.style.setProperty('--nx-accent', pair[0])
+  root.style.setProperty('--nx-accent-text', pair[1])
 }
