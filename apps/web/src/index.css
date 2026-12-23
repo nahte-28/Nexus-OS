@@ -197,6 +197,38 @@ h3 {
   background: #dbe8f5;
   box-shadow: 0 0 0 1px rgb(60 90 130 / 0.3);
 }
+/* Snow piles up along the bottom: it grows (transform only) for two minutes, then stays. */
+.nx-pile {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 30px;
+  transform-origin: bottom;
+  animation: nx-pile-grow 120s ease-out forwards;
+}
+.nx-pile path {
+  fill: #fff;
+  fill-opacity: 0.92;
+}
+/* On the phone the tab bar covers the bottom edge, so the snow lies on top of it. */
+.nx-snow[data-quiet='true'] .nx-pile {
+  bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+  height: 20px;
+}
+[data-theme='focus'] .nx-pile path {
+  fill: #dbe8f5;
+  stroke: rgb(60 90 130 / 0.3);
+  stroke-width: 1px;
+}
+@keyframes nx-pile-grow {
+  from {
+    transform: scaleY(0.04);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
 @keyframes nx-fall {
   from {
     transform: translate3d(0, 0, 0) rotate(0deg);
@@ -218,6 +250,9 @@ h3 {
   .nx-flake[data-rise='true'] {
     animation: none;
     top: var(--y);
+  }
+  .nx-pile {
+    animation: none;
   }
 }
 

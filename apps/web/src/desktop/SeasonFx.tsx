@@ -4,7 +4,7 @@ import { useSeason } from './seasonSetting'
 
 /**
  * The shapes of the season's theme on the desktop: snow at Christmas, hearts at Valentine, eggs at
- * Easter and so on. They fall (or rise) slowly over the dashboard, under the windows. Only
+ * Easter and so on. Snow also piles up along the bottom edge, growing for a couple of minutes after you open NEXUS. They fall (or rise) slowly over the dashboard, under the windows. Only
  * transform moves (CSS animation, see .nx-flake); with "reduce motion" they stand still, like stars.
  */
 export function SeasonFx({ quiet = false }: { quiet?: boolean }) {
@@ -13,7 +13,7 @@ export function SeasonFx({ quiet = false }: { quiet?: boolean }) {
   const items = useMemo(() => (season ? particles(season, quiet ? Math.ceil(season.count / 2) : season.count) : []), [id, quiet]) // eslint-disable-line react-hooks/exhaustive-deps
   if (!season) return null
   return (
-    <div aria-hidden data-testid="season-fx" data-season={season.id} className="nx-snow">
+    <div aria-hidden data-testid="season-fx" data-season={season.id} data-quiet={quiet ? 'true' : undefined} className="nx-snow">
       {items.map((p, i) => (
         <span
           key={i}
@@ -37,6 +37,11 @@ export function SeasonFx({ quiet = false }: { quiet?: boolean }) {
           }
         />
       ))}
+      {season.pile && (
+        <svg className="nx-pile" data-testid="season-pile" viewBox="0 0 1000 40" preserveAspectRatio="none" focusable="false">
+          <path d="M0 40 L0 22 Q60 8 120 20 T240 18 T360 22 T480 16 T600 21 T720 17 T840 22 T960 18 L1000 20 L1000 40 Z" vectorEffect="non-scaling-stroke" />
+        </svg>
+      )}
     </div>
   )
 }

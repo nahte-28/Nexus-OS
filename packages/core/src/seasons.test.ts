@@ -73,6 +73,12 @@ describe('feestperiodes', () => {
   })
 })
 
+describe('sneeuwlaag', () => {
+  it('stapelt alleen bij sneeuw op', () => {
+    expect(SEASONS.filter((s) => s.pile).map((s) => s.id)).toEqual(['christmas'])
+  })
+})
+
 describe('vormpjes', () => {
   it('geeft telkens dezelfde vormpjes binnen het scherm, in de kleuren van het feest', () => {
     for (const season of SEASONS) {
