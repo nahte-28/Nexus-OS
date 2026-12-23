@@ -28,11 +28,17 @@ describe('SeasonFx', () => {
   it('laat alleen sneeuw opstapelen', () => {
     act(() => setSeasonChoice('christmas'))
     const { unmount } = render(<SeasonFx />)
-    expect(screen.getByTestId('season-pile')).toBeTruthy()
+    expect(screen.getByTestId('season-pile').tagName).toBe('CANVAS')
     unmount()
     act(() => setSeasonChoice('valentine'))
     render(<SeasonFx />)
     expect(screen.queryByTestId('season-pile')).toBeNull()
+  })
+
+  it('legt de sneeuw op de telefoon als vaste laag boven de tabbalk', () => {
+    act(() => setSeasonChoice('christmas'))
+    render(<SeasonFx quiet />)
+    expect(screen.getByTestId('season-pile').tagName.toLowerCase()).toBe('svg')
   })
 
   it('geeft Valentijn hartjes die opstijgen', () => {
