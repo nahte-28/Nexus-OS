@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { liveLoose, newLooseFinish, setLooseFinish, validFinish, type LooseFinish } from '@nexus/core'
 import { checkLoose, getLoosePhoto, removeLoosePhoto, saveLoosePhoto, shrinkPhoto, updateLoose } from './photos'
 import { dartsStore, useDarts } from './store'
@@ -76,7 +76,11 @@ function LooseRow({ finish, doubleOut, autoCheck }: { finish: LooseFinish; doubl
   const [error, setError] = useState<string | null>(null)
   const [big, setBig] = useState(false)
   const [typed, setTyped] = useState(finish.finish === null ? '' : String(finish.finish))
-  useEffect(() => setTyped(finish.finish === null ? '' : String(finish.finish)), [finish.finish])
+  const field = useRef<HTMLInputElement>(null)
+  // A finish NEXUS AI read does not overwrite what the person is typing right now.
+  useEffect(() => {
+    if (document.activeElement !== field.current) setTyped(finish.finish === null ? '' : String(finish.finish))
+  }, [finish.finish])
 
   const check = async (data: string) => {
     setBusy(true)
@@ -126,6 +130,7 @@ function LooseRow({ finish, doubleOut, autoCheck }: { finish: LooseFinish; doubl
         <label className="flex items-center gap-1 text-sm">
           Finish
           <input
+            ref={field}
             type="number"
             inputMode="numeric"
             min={2}
