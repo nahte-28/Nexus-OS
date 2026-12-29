@@ -14,17 +14,23 @@ export interface BotLevelInfo {
   label: string
   /** Roughly the 3-dart average this level throws, to show when you pick it. */
   average: number
-  /** Spread of a dart around the aim, in mm (standard deviation per axis). */
+  /** Spread of a scoring dart around the aim, in mm (standard deviation per axis). */
   spread: number
+  /** Spread of a dart on the way out (170 or less left), in mm. */
+  finishSpread: number
 }
 
-/** The levels, easiest first. Spreads are tuned so the averages hold over many legs (see the tests). */
+/**
+ * The levels, easiest first. Both spreads are tuned so the average holds while the bot is scoring
+ * (what you see during a leg) and over whole legs including the checkout (see the tests). A single
+ * spread made the bot score far above its level and only lose that again on the doubles.
+ */
 export const BOT_LEVELS: BotLevelInfo[] = [
-  { id: 'beginner', label: 'Beginner', average: 30, spread: 25.7 },
-  { id: 'gevorderd', label: 'Gevorderd', average: 45, spread: 17.7 },
-  { id: 'club', label: 'Clubspeler', average: 60, spread: 13 },
-  { id: 'sterk', label: 'Sterk', average: 75, spread: 10 },
-  { id: 'pro', label: 'Pro', average: 90, spread: 7.7 },
+  { id: 'beginner', label: 'Beginner', average: 30, spread: 62.8, finishSpread: 18.7 },
+  { id: 'gevorderd', label: 'Gevorderd', average: 45, spread: 24.8, finishSpread: 12.5 },
+  { id: 'club', label: 'Clubspeler', average: 60, spread: 16.2, finishSpread: 9.6 },
+  { id: 'sterk', label: 'Sterk', average: 75, spread: 12.5, finishSpread: 6.5 },
+  { id: 'pro', label: 'Pro', average: 90, spread: 9.6, finishSpread: 5.2 },
 ]
 
 export const botLevel = (id: unknown): BotLevelInfo | null => BOT_LEVELS.find((l) => l.id === id) ?? null
@@ -92,6 +98,11 @@ export function throwAt(label: string, spread: number, rand: () => number): BotD
   return scoreAt(a.x + gauss(rand) * spread, a.y + gauss(rand) * spread)
 }
 
+/** From this rest on the bot is on its way out and throws with its finishing spread. */
+const FINISH_FROM = 170
+/** The same without double-out, where the way out is easier: only the last darts need aim. */
+const SINGLE_FINISH_FROM = 60
+
 const LEAVES = [40, 32, 16, 36, 24, 20, 8, 12, 28, 38, 34, 30, 26, 22, 18, 14, 10, 6, 4, 2]
 
 /** What the bot aims at with [rest] left and [darts] darts in hand. */
@@ -106,14 +117,16 @@ export function botTarget(rest: number, doubleOut: boolean, darts: number): stri
 
 /** The visit the bot throws with [rest] left. */
 export function botVisit(rest: number, doubleOut: boolean, level: BotLevel, rand: () => number = Math.random): BotVisit {
-  const spread = botLevel(level)?.spread ?? BOT_LEVELS[2].spread
+  const info = botLevel(level) ?? BOT_LEVELS[2]
   const thrown: BotDart[] = []
   let left = rest
   let doubles = 0
   for (let k = 0; k < 3; k++) {
     const target = botTarget(left, doubleOut, 3 - k)
     if (doubleOut && (target[0] === 'D' || target === 'Bull') && isDouble(left) && (target === 'Bull' ? 50 : Number(target.slice(1)) * 2) === left) doubles++
-    const dart = throwAt(target, spread, rand)
+    // Scoring darts and darts on a checkout have their own spread, so the bot scores at its level
+    // while scoring and still finishes a leg at roughly the same average.
+    const dart = throwAt(target, left <= (doubleOut ? FINISH_FROM : SINGLE_FINISH_FROM) ? info.finishSpread : info.spread, rand)
     thrown.push(dart)
     left -= dart.value
     const bust = left < 0 || (doubleOut && left === 1) || (left === 0 && doubleOut && !dart.double)

@@ -7,19 +7,20 @@ const ok = (m: DartsMatch | { error: string }): DartsMatch => {
   return m
 }
 
-/** The 3-dart average of [level] over [legs] legs of 501. */
-function average(level: (typeof BOT_LEVELS)[number]['id'], legs: number) {
+/** The 3-dart average of [level] over [legs] legs of 501, or only while scoring (more than 170 left). */
+function average(level: (typeof BOT_LEVELS)[number]['id'], legs: number, scoringOnly = false, mode = 501, doubleOut = true) {
   const rand = seeded(42)
   let points = 0
   let darts = 0
   for (let g = 0; g < legs; g++) {
-    let rest = 501
+    let rest = mode
     while (rest > 0) {
-      const v = botVisit(rest, true, level, rand)
-      darts += v.darts
+      const v = botVisit(rest, doubleOut, level, rand)
+      const counts = !scoringOnly || rest > 170
+      if (counts) darts += v.darts
       if (!v.bust) {
+        if (counts) points += v.score
         rest -= v.score
-        points += v.score
       }
     }
   }
@@ -51,7 +52,11 @@ describe('darts bot', () => {
   })
 
   it('throws averages that fit the levels', () => {
-    for (const l of BOT_LEVELS) expect(Math.abs(average(l.id, 150) - l.average)).toBeLessThan(l.average * 0.15)
+    for (const l of BOT_LEVELS) expect(Math.abs(average(l.id, 150) - l.average)).toBeLessThan(l.average * 0.1)
+    // While scoring, too: the bot must not throw far above its level and only lose it on the doubles.
+    for (const l of BOT_LEVELS) expect(Math.abs(average(l.id, 150, true) - l.average)).toBeLessThan(l.average * 0.1)
+    // And without double-out, in 301 as well.
+    for (const l of BOT_LEVELS) expect(Math.abs(average(l.id, 300, false, 301, false) - l.average)).toBeLessThan(l.average * 0.1)
     expect(average('pro', 100)).toBeGreaterThan(average('beginner', 100) * 2)
   })
 
