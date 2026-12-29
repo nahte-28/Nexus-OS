@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { addVisit, newMatch, parseDarts, undoVisit, type DartsMatch } from './darts'
-import { dartValue, highFinishes, judgeProof, parsePhotoReading, photoVisit, withoutProof, withProof } from './dartsPhoto'
+import { dartValue, highFinishes, judgeProof, liveLoose, mergeLoose, newLooseFinish, parsePhotoReading, photoVisit, readLooseFinish, setLooseFinish, validFinish, withoutProof, withProof } from './dartsPhoto'
 
 const ok = (m: DartsMatch | { error: string }): DartsMatch => {
   if ('error' in m) throw new Error(m.error)
@@ -51,5 +51,39 @@ describe('checkout proof', () => {
     expect(withoutProof(m, 0, 6).proofs).toBeUndefined()
     m = undoVisit(m, 7)
     expect(m.proofs).toBeUndefined()
+  })
+})
+
+describe('loose finishes', () => {
+  const reading = { darts: ['T20', 'T20', 'D10'], note: '' }
+
+  it('takes the total of the darts as finish and judges it', () => {
+    const f = readLooseFinish(newLooseFinish('a', 1), reading, true, 2)
+    expect(f).toEqual({ id: 'a', at: 1, updatedAt: 2, deletedAt: null, finish: 140, verdict: 'ok', darts: ['T20', 'T20', 'D10'] })
+    expect(readLooseFinish(newLooseFinish('b', 1), { darts: ['T20', 'T20', '20'], note: '' }, true, 2).verdict).toBe('nok')
+    expect(readLooseFinish(newLooseFinish('c', 1), { darts: [], note: 'Wazig' }, true, 2)).toMatchObject({ finish: null, verdict: 'unclear', note: 'Wazig' })
+  })
+
+  it('checks the darts against a finish the person typed', () => {
+    const typed = setLooseFinish(newLooseFinish('a', 1), 121, true, 2)
+    expect(typed).toMatchObject({ finish: 121, verdict: null })
+    expect(readLooseFinish(typed, reading, true, 3)).toMatchObject({ finish: 121, verdict: 'nok' })
+    const read = readLooseFinish(newLooseFinish('b', 1), reading, true, 2)
+    expect(setLooseFinish(read, 120, true, 3).verdict).toBe('nok')
+    expect(setLooseFinish(read, 140, true, 4).verdict).toBe('ok')
+    expect(setLooseFinish(read, 999, true, 5)).toMatchObject({ finish: null, verdict: 'unclear' })
+    expect(validFinish(170)).toBe(true)
+    expect(validFinish(171)).toBe(false)
+  })
+
+  it('syncs: parses, merges by updatedAt and keeps deletions', () => {
+    const a = readLooseFinish(newLooseFinish('a', 1), reading, true, 2)
+    const state = parseDarts({ loose: [a, { id: 'b', at: 5, finish: 'x', darts: ['T99', 'D16'], verdict: 'maybe' }, { at: 3 }] })
+    expect(state.loose).toEqual([a, { id: 'b', at: 5, updatedAt: 5, deletedAt: null, finish: null, verdict: null, darts: ['D16'] }])
+    const gone = { ...a, deletedAt: 9, updatedAt: 9 }
+    expect(mergeLoose([a], [gone])).toEqual([gone])
+    expect(mergeLoose([gone], [a])).toEqual([gone])
+    expect(liveLoose(mergeLoose([gone], state.loose)).map((f) => f.id)).toEqual(['b'])
+    expect(parseDarts({}).loose).toEqual([])
   })
 })
