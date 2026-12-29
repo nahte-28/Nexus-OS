@@ -4,13 +4,17 @@ import { emptyDarts } from '@nexus/core'
 import { BOT_PAUSE, Darts } from './Darts'
 import { dartsStore } from '../darts/store'
 
-vi.mock('../darts/photos', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../darts/photos')>()),
+vi.mock('../darts/photos', async (importOriginal) => {
+  const original = await importOriginal<typeof import('../darts/photos')>()
+  return {
+  ...original,
+  checkLoose: (id: string, data: string, out: boolean) => original.checkLoose(id, data, out, async () => ({ darts: ['T20', 'T11', 'D14'], note: '' })),
   // jsdom draws no images, and NEXUS AI is not reachable in a test.
   shrinkPhoto: async () => 'data:image/jpeg;base64,AAAA',
   readPhoto: async () => ({ darts: ['T20', 'T11', 'D14'], note: '' }),
   checkProof: async (f: { leg: number }, _out: boolean, _data: string, at: number) => ({ leg: f.leg, at, verdict: 'ok', darts: ['T20', 'T11', 'D14'] }),
-}))
+  }
+})
 
 const throwScore = (n: number) => {
   fireEvent.change(screen.getByRole('textbox', { name: 'Score van deze beurt' }), { target: { value: String(n) } })
@@ -136,6 +140,23 @@ describe('Darts', () => {
     fireEvent.click(within(proofs).getByRole('button', { name: 'Bewijsfoto van 121 weghalen' }))
     expect(await within(proofs).findByLabelText('Bewijsfoto voor 121')).toBeTruthy()
     expect(dartsStore.getSnapshot().matches[0].proofs).toBeUndefined()
+  })
+
+  it('keeps a loose finish with a photo, read by NEXUS AI, outside a match', async () => {
+    render(<Darts />)
+    const loose = screen.getByRole('region', { name: 'Losse finishes' })
+    fireEvent.change(within(loose).getByLabelText('Foto van een finish'), { target: { files: [new File(['x'], 'bord.jpg', { type: 'image/jpeg' })] } })
+    expect(await within(loose).findByText('✓ Klopt volgens NEXUS AI: T20 T11 D14')).toBeTruthy()
+    expect(within(loose).getByRole('img', { name: 'Bord na de finish van 121' })).toBeTruthy()
+    expect(dartsStore.getSnapshot().loose).toMatchObject([{ finish: 121, verdict: 'ok', darts: ['T20', 'T11', 'D14'], deletedAt: null }])
+    // Typing another finish judges the same darts again.
+    const input = within(loose).getByRole('spinbutton', { name: /Finish van de foto/ })
+    fireEvent.change(input, { target: { value: '120' } })
+    fireEvent.blur(input)
+    expect(within(loose).getByText('✗ Klopt niet volgens NEXUS AI: zag T20 T11 D14')).toBeTruthy()
+    fireEvent.click(within(loose).getByRole('button', { name: /weghalen/ }))
+    await vi.waitFor(() => expect(dartsStore.getSnapshot().loose[0].deletedAt).not.toBeNull())
+    expect(within(loose).queryByRole('listitem')).toBeNull()
   })
 
   it('reads the score of a visit from a photo and keeps a high finish as proof', async () => {

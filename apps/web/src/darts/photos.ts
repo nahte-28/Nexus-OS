@@ -1,4 +1,4 @@
-import { highFinishes, judgeProof, parsePhotoReading, proofPhotoId, withProof, type CheckoutProof, type HighFinish, type PhotoReading } from '@nexus/core'
+import { highFinishes, judgeProof, loosePhotoId, parsePhotoReading, proofPhotoId, readLooseFinish, withProof, type CheckoutProof, type HighFinish, type LooseFinish, type PhotoReading } from '@nexus/core'
 import { aiHeaders } from '../ai/ownKey'
 import { logEvent } from '../devtools/log'
 import { readAiStream } from '../files/study'
@@ -14,7 +14,9 @@ import { supabase } from '../sync/supabase'
 
 export interface DartsPhoto {
   id: string
+  /** The match of a proof; '' for a loose finish. */
   matchId: string
+  /** The leg of a proof; -1 for a loose finish. */
   leg: number
   /** A JPEG as data URL, at most MAX_SIDE px. */
   data: string
@@ -89,4 +91,26 @@ export function storeProof(matchId: string, proof: CheckoutProof, finish: number
     ...s,
     matches: s.matches.map((m) => (m.id === matchId && highFinishes(m).some((f) => f.leg === proof.leg && f.finish === finish) ? withProof(m, proof, Date.now()) : m)),
   }))
+}
+
+// Loose finishes: thrown outside a match, kept with a photo of the board -----------------------------
+
+export const getLoosePhoto = (id: string) => getValue<DartsPhoto>('dartsPhotos', loosePhotoId(id))
+
+export async function saveLoosePhoto(id: string, data: string, at: number): Promise<void> {
+  await update('dartsPhotos', { put: [{ id: loosePhotoId(id), matchId: '', leg: -1, data, at } satisfies DartsPhoto] })
+}
+
+export const removeLoosePhoto = (id: string) => update('dartsPhotos', { remove: [loosePhotoId(id)] })
+
+/** Changes loose finish [id] as it is now in the store; nothing happens once it is deleted. */
+export function updateLoose(id: string, change: (f: LooseFinish) => LooseFinish): void {
+  dartsStore.update((s) => ({ ...s, loose: s.loose.map((f) => (f.id === id && f.deletedAt === null ? change(f) : f)) }))
+}
+
+/** Has NEXUS AI read the darts on the photo of loose finish [id] and keeps what it saw. */
+export async function checkLoose(id: string, data: string, doubleOut: boolean, read = readPhoto): Promise<void> {
+  const reading = await read(data)
+  logEvent('ai', 'Darts-foto van een losse finish gelezen')
+  updateLoose(id, (f) => readLooseFinish(f, reading, doubleOut, Date.now()))
 }

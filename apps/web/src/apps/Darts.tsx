@@ -79,6 +79,7 @@ import { CricketScoreboard, CricketSummary, NewCricket, cricketRunning, saveCric
 import { useProfiles } from '../profiles/store'
 import { Online } from '../darts/Online'
 import { CheckoutProofs } from '../darts/Proofs'
+import { LooseFinishes } from '../darts/LooseFinishes'
 import { PhotoScoreButton, type PhotoScore } from '../darts/PhotoScore'
 import { savePhoto, storeProof } from '../darts/photos'
 import { readStorage, writeStorage } from '../state/storage'
@@ -613,6 +614,7 @@ function Play() {
             ))}
           </div>
           {game === 'x01' ? <NewMatch /> : <NewCricket />}
+          <LooseFinishes />
         </>
       )}
     </div>

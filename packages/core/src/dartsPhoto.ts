@@ -154,3 +154,85 @@ export function photoVisit(reading: PhotoReading): { total: number; darts: numbe
   while (used > 1 && reading.darts[used - 1] === 'Mis') used--
   return { total, darts: Math.min(3, Math.max(1, used)) }
 }
+
+// Loose finishes -----------------------------------------------------------------------------------
+
+/** Loose finishes an account keeps; the oldest drop off. */
+export const MAX_LOOSE = 200
+
+/**
+ * A finish thrown outside a match or practice round, kept with a photo of the board. Like a proof,
+ * the photo stays on the device and the finish keeps what NEXUS AI read, so every device shows it.
+ */
+export interface LooseFinish {
+  id: string
+  /** When the photo was taken. */
+  at: number
+  updatedAt: number
+  deletedAt: number | null
+  /** The finish thrown; null until the person typed it or NEXUS AI read it. */
+  finish: number | null
+  /** Null until NEXUS AI has checked the photo. */
+  verdict: ProofVerdict | null
+  darts?: string[]
+  note?: string
+}
+
+/** A new loose finish for a photo taken at [now]. */
+export const newLooseFinish = (id: string, now: number): LooseFinish => ({ id, at: now, updatedAt: now, deletedAt: null, finish: null, verdict: null })
+
+/** Whether [n] is a total three darts can finish on (2 to 170). */
+export const validFinish = (n: unknown): n is number => typeof n === 'number' && Number.isInteger(n) && n >= 2 && n <= 170
+
+/**
+ * [f] with what NEXUS AI read on its photo. Without a finish yet, the darts' total becomes the
+ * finish; the verdict says whether the darts make that finish (with a double last when [doubleOut]).
+ */
+export function readLooseFinish(f: LooseFinish, reading: PhotoReading, doubleOut: boolean, now: number): LooseFinish {
+  const total = photoVisit(reading).total
+  const finish = f.finish ?? (validFinish(total) ? total : null)
+  const verdict = finish === null ? 'unclear' : judgeProof(reading, finish, 3, doubleOut)
+  const { darts: _d, note: _n, ...rest } = f
+  return { ...rest, finish, verdict, ...(reading.darts.length > 0 ? { darts: reading.darts } : {}), ...(reading.note ? { note: reading.note } : {}), updatedAt: now }
+}
+
+/** [f] with the finish the person typed; a verdict for another finish no longer holds. */
+export function setLooseFinish(f: LooseFinish, finish: number | null, doubleOut: boolean, now: number): LooseFinish {
+  const next = validFinish(finish) ? finish : null
+  // Without darts read there is nothing to judge again: keep the verdict (none yet, or unreadable).
+  const verdict = !f.darts ? f.verdict : next === null ? 'unclear' : judgeProof({ darts: f.darts, note: '' }, next, 3, doubleOut)
+  return { ...f, finish: next, verdict, updatedAt: now }
+}
+
+/** The loose finishes not deleted, newest first. */
+export const liveLoose = (list: LooseFinish[]) => list.filter((f) => f.deletedAt === null).sort((a, b) => b.at - a.at)
+
+export function parseLoose(raw: unknown): LooseFinish | null {
+  const p = raw as Record<string, unknown> | null
+  if (!p || typeof p.id !== 'string' || !p.id || p.id.length > 64) return null
+  const n = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : null)
+  const at = n(p.at) ?? 0
+  const darts = Array.isArray(p.darts) ? p.darts.filter((d): d is string => typeof d === 'string' && dartValue(d) !== null).slice(0, 3) : []
+  return {
+    id: p.id,
+    at,
+    updatedAt: n(p.updatedAt) ?? at,
+    deletedAt: n(p.deletedAt),
+    finish: validFinish(p.finish) ? p.finish : null,
+    verdict: VERDICTS.find((v) => v === p.verdict) ?? null,
+    ...(darts.length > 0 ? { darts } : {}),
+    ...(typeof p.note === 'string' && p.note ? { note: p.note.slice(0, 300) } : {}),
+  }
+}
+
+export function mergeLoose(a: LooseFinish[], b: LooseFinish[]): LooseFinish[] {
+  const byId = new Map(a.map((f) => [f.id, f]))
+  for (const f of b) {
+    const mine = byId.get(f.id)
+    if (!mine || f.updatedAt > mine.updatedAt) byId.set(f.id, f)
+  }
+  return [...byId.values()].sort((x, y) => y.at - x.at).slice(0, MAX_LOOSE)
+}
+
+/** The id of the photo of loose finish [id] on this device. */
+export const loosePhotoId = (id: string) => `los:${id}`
