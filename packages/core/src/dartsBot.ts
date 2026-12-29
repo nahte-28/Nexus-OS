@@ -100,6 +100,8 @@ export function throwAt(label: string, spread: number, rand: () => number): BotD
 
 /** From this rest on the bot is on its way out and throws with its finishing spread. */
 const FINISH_FROM = 170
+/** The same without double-out, where the way out is easier: only the last darts need aim. */
+const SINGLE_FINISH_FROM = 60
 
 const LEAVES = [40, 32, 16, 36, 24, 20, 8, 12, 28, 38, 34, 30, 26, 22, 18, 14, 10, 6, 4, 2]
 
@@ -124,7 +126,7 @@ export function botVisit(rest: number, doubleOut: boolean, level: BotLevel, rand
     if (doubleOut && (target[0] === 'D' || target === 'Bull') && isDouble(left) && (target === 'Bull' ? 50 : Number(target.slice(1)) * 2) === left) doubles++
     // Scoring darts and darts on a checkout have their own spread, so the bot scores at its level
     // while scoring and still finishes a leg at roughly the same average.
-    const dart = throwAt(target, left <= FINISH_FROM ? info.finishSpread : info.spread, rand)
+    const dart = throwAt(target, left <= (doubleOut ? FINISH_FROM : SINGLE_FINISH_FROM) ? info.finishSpread : info.spread, rand)
     thrown.push(dart)
     left -= dart.value
     const bust = left < 0 || (doubleOut && left === 1) || (left === 0 && doubleOut && !dart.double)
